@@ -90,6 +90,7 @@ class DebugGoal : BroadcastReceiver() {
             vision = flag("vision", current.vision) ?: current.vision,
             ocr = flag("ocr", current.ocr) ?: current.ocr,
             treeRanker = flag("treeRanker", false) ?: false,
+            hybridLadder = flag("hybridLadder", current.hybridLadder) ?: current.hybridLadder,
             notifyAnswers = false,
         )
         container.settings.update { next }
@@ -99,6 +100,18 @@ class DebugGoal : BroadcastReceiver() {
         }
         if (intent.getBooleanExtra("resetBudget", false)) {
             container.tokenBudget.clear()
+        }
+        if (intent.hasExtra("hybridMmbertUrl")) {
+            container.evalHybridMmbertUrl = intent.getStringExtra("hybridMmbertUrl").orEmpty().trim()
+        }
+        if (intent.hasExtra("hybridVlmUrl")) {
+            container.evalHybridVlmUrl = intent.getStringExtra("hybridVlmUrl").orEmpty().trim()
+        }
+        if (intent.hasExtra("hybridMmbertEnabled")) {
+            container.evalHybridMmbertEnabled = intent.getBooleanExtra("hybridMmbertEnabled", true)
+        }
+        if (intent.hasExtra("hybridVlmEnabled")) {
+            container.evalHybridVlmEnabled = intent.getBooleanExtra("hybridVlmEnabled", true)
         }
         // Keep the floating mascot off the benchmark screen.
         runCatching { container.floatingEntry.setEnabled(false) }
@@ -114,6 +127,11 @@ class DebugGoal : BroadcastReceiver() {
             put("instantCommands", next.instantCommands)
             put("planFirst", next.planFirst)
             put("cloudFallback", next.cloudFallback)
+            put("hybridLadder", next.hybridLadder)
+            put("hybridMmbertEnabled", container.evalHybridMmbertEnabled)
+            put("hybridVlmEnabled", container.evalHybridVlmEnabled)
+            put("hybridMmbertUrl", container.evalHybridMmbertUrl)
+            put("hybridVlmUrl", container.evalHybridVlmUrl)
             put("vision", next.vision)
             put("accessibilityAllowed", next.accessibilityAllowed)
             put("hasKey", !key.isNullOrBlank())

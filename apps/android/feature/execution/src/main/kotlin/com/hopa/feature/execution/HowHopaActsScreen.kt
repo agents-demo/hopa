@@ -77,6 +77,7 @@ fun HowHopaActsScreen(
     onStepSource: (String) -> Unit,
     onPlannerFirst: (Boolean) -> Unit,
     onTreeRanker: (Boolean) -> Unit,
+    onHybridLadder: (Boolean) -> Unit,
     onOcr: (Boolean) -> Unit,
     floatingHidden: Boolean,
     onFloatingHiddenChange: (Boolean) -> Unit,
@@ -321,6 +322,37 @@ fun HowHopaActsScreen(
                         checked = state.settings.treeRanker,
                         onCheckedChange = onTreeRanker,
                         enabled = !state.treeRankerBusy,
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            "Hybrid ladder (experimental)",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = HopaColor.TextPrimary,
+                        )
+                        Text(
+                            if (state.settings.hybridLadder) {
+                                "On. Anchors fall back to packed mmBERT, then remote."
+                            } else {
+                                "Off. Uses the standard anchor fallback path."
+                            },
+                            fontSize = 11.sp,
+                            color = HopaColor.TextHint,
+                        )
+                    }
+                    Switch(
+                        checked = state.settings.hybridLadder,
+                        onCheckedChange = onHybridLadder,
                     )
                 }
                 Row(

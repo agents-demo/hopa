@@ -88,6 +88,12 @@ class TurnRunner(
     /** The tree ranker rung, between commands and the model; null disables it. */
     private val tree: DecisionPolicy? = null,
     /**
+     * Optional per-turn factory returning the Hybrid (packed mmBERT + lazy VLM)
+     * chain policy when `hybridLadder` is enabled. Used for non-anchor goals in
+     * both `modelStep` and the classic turn chain so they don't bypass Hybrid.
+     */
+    private val hybridChain: (() -> DecisionPolicy?)? = null,
+    /**
      * Wraps an anchor rung with the on-device decision-model fallback (anchor
      * error, timeout or ASK_MODEL latches to the tree ranker); null keeps the
      * anchor alone, exactly as before.
@@ -455,6 +461,7 @@ class TurnRunner(
             )
             return outcome.copy(usage = outcome.usage.plus(preUsage))
         }
+        val hybrid = if (graphOnly) null else hybridChain?.invoke()
         val policy = when {
             graphOnly -> ChainDecisionPolicy(
                 listOfNotNull(
@@ -476,21 +483,25 @@ class TurnRunner(
                     ColorCanvasDecisionPolicy(),
                     ListDeleteDecisionPolicy(),
                     CredentialLoginDecisionPolicy(),
-                    tree,
+                    hybrid ?: tree,
                     model,
                     cloud,
                 ),
             )
         }
-        val outcome = fromModel(
-            request,
-            started,
-            isCancelled,
-            tables,
-            policy,
-            graph != null || anchor != null,
-            beforeStep,
-        )
+        val outcome = try {
+            fromModel(
+                request,
+                started,
+                isCancelled,
+                tables,
+                policy,
+                graph != null || anchor != null,
+                beforeStep,
+            )
+        } finally {
+            (hybrid as? java.io.Closeable)?.close()
+        }
         return outcome.copy(usage = outcome.usage.plus(preUsage))
     }
 
@@ -710,6 +721,7 @@ class TurnRunner(
         } else {
             null
         }
+        val hybrid = hybridChain?.invoke()
         val policy = ChainDecisionPolicy(
             listOfNotNull(
                 recipe,
@@ -718,7 +730,7 @@ class TurnRunner(
                 ColorCanvasDecisionPolicy(),
                 ListDeleteDecisionPolicy(),
                 CredentialLoginDecisionPolicy(),
-                tree,
+                hybrid ?: tree,
                 model,
                 cloud,
             ),
@@ -741,31 +753,35 @@ class TurnRunner(
             },
             trail = trail,
         )
-        return loop.run(
-            runId = "${request.runId}-model",
-            traceId = request.traceId,
-            context = TurnContext(
-                goal = goal,
-                // The planner's step names one app, but the model must still
-                // know the whole task so it gathers only what later steps need.
-                taskGoal = request.goal.takeIf { it.isNotBlank() && it != goal }.orEmpty(),
-                history = request.history,
-                memory = request.memory,
-                skills = request.skills,
-                installedApps = request.installedApps,
-                platform = request.platform,
-                vision = request.vision,
-                appFunctions = request.appFunctions,
-                providers = request.providers,
-                phoneAccess = request.phoneAccess,
-                routePreferences = request.routePreferences,
-                stopOnAppFailure = false,
-                planSteps = emptyList(),
-            ),
-            isCancelled = isCancelled,
-            onProgress = request.onProgress,
-            beforeStep = beforeStep,
-        )
+        return try {
+            loop.run(
+                runId = "${request.runId}-model",
+                traceId = request.traceId,
+                context = TurnContext(
+                    goal = goal,
+                    // The planner's step names one app, but the model must still
+                    // know the whole task so it gathers only what later steps need.
+                    taskGoal = request.goal.takeIf { it.isNotBlank() && it != goal }.orEmpty(),
+                    history = request.history,
+                    memory = request.memory,
+                    skills = request.skills,
+                    installedApps = request.installedApps,
+                    platform = request.platform,
+                    vision = request.vision,
+                    appFunctions = request.appFunctions,
+                    providers = request.providers,
+                    phoneAccess = request.phoneAccess,
+                    routePreferences = request.routePreferences,
+                    stopOnAppFailure = false,
+                    planSteps = emptyList(),
+                ),
+                isCancelled = isCancelled,
+                onProgress = request.onProgress,
+                beforeStep = beforeStep,
+            )
+        } finally {
+            (hybrid as? java.io.Closeable)?.close()
+        }
     }
 
     private suspend fun fromModel(
@@ -963,7 +979,7 @@ class TurnRunner(
         "I stopped after ${timeoutMillis / 1_000} seconds."
     }
 
-    private companion object {
+    internal companion object {
         /** One sentence per source, for the turn-level trail entry. */
         val SOURCE_WHY = mapOf(
             TurnSource.RECIPE to "A recipe that worked before matched this request, so it was replayed.",
@@ -973,6 +989,7 @@ class TurnRunner(
             TurnSource.GRAPH to "A known path for this app ran the steps.",
             TurnSource.SCENARIO to "A planned chain of anchor and app steps ran; each step reported what it did.",
             TurnSource.TREE to "The on-device ranker chose at least one step.",
+            TurnSource.HYBRID to "Packed mmBERT and the lazy local VLM handled at least one step.",
             TurnSource.UNAVAILABLE to "No screen answered.",
             TurnSource.BUDGET to "The daily budget is used.",
         )
@@ -987,8 +1004,9 @@ class TurnRunner(
          */
         fun sourceOf(graphInChain: Boolean, sources: Set<String>): TurnSource = when {
             "recipe" in sources -> TurnSource.RECIPE
-            "tree" in sources -> TurnSource.TREE
             "model" in sources -> TurnSource.MODEL
+            sources.any { it in com.hopa.agent.decision.hybrid.HybridVlmDecisionPolicy.POLICY_NAMES } -> TurnSource.HYBRID
+            "tree" in sources -> TurnSource.TREE
             "command" in sources -> TurnSource.COMMAND
             "anchors" in sources -> TurnSource.GRAPH
             sources.isEmpty() && graphInChain -> TurnSource.GRAPH

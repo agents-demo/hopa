@@ -22,8 +22,9 @@ class ChainDecisionPolicy(
         // Why each rung passed, so the step that runs says who gave up before it.
         val passed = mutableListOf<String>()
         val handoffs = mutableListOf<String>()
+        var currentInput = input
         for (policy in policies) {
-            val outcome = policy.decide(input)
+            val outcome = policy.decide(currentInput)
             if (outcome.decision !is Decision.NoPath) {
                 // The trail names the rungs that had nothing, so "why the model"
                 // reads "the graph and the command had no path" instead of nothing.
@@ -34,6 +35,20 @@ class ChainDecisionPolicy(
             }
             passed += policy.name
             handoffs += outcome.handoffs
+            // Forward concise escalation context (e.g. Hybrid failure reason + summary)
+            // into downstream Tier 3 remote prompts.
+            val note = outcome.handoffs.filter { it.startsWith("hybrid") }.joinToString(" | ")
+            if (note.isNotEmpty()) {
+                val baseMem = currentInput.context.memory
+                val merged = if (baseMem.contains(note)) {
+                    baseMem
+                } else if (baseMem.isBlank()) {
+                    "Prior escalation: $note"
+                } else {
+                    "$baseMem\n\nPrior escalation: $note"
+                }
+                currentInput = currentInput.copy(context = currentInput.context.copy(memory = merged))
+            }
             last = outcome
         }
         return (last ?: DecisionOutcome(Decision.NoPath)).copy(

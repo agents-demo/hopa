@@ -60,6 +60,7 @@ fun HowHopaActsRoute(
         onStepSource = viewModel::setStepSource,
         onPlannerFirst = viewModel::setPlannerFirst,
         onTreeRanker = viewModel::setTreeRanker,
+        onHybridLadder = viewModel::setHybridLadder,
         onOcr = viewModel::setOcr,
         floatingHidden = floatingHidden,
         onFloatingHiddenChange = container::setFloatingHidden,
