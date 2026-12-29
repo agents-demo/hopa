@@ -494,7 +494,7 @@ class TurnRunner(
                     ColorCanvasDecisionPolicy(),
                     ListDeleteDecisionPolicy(),
                     CredentialLoginDecisionPolicy(),
-                    tree,
+                    tree?.takeIf { !request.compactPrompt },
                     model,
                     cloud,
                 ),

@@ -87,8 +87,7 @@ class ModelDecisionPolicy(
             .toSet()
         val goalText = routeGoal.lowercase()
         val targets = CatalogRoutes.withInstalled(catalogTargets, context.installedApps) { app ->
-            app.packageName.lowercase() in preferred ||
-                goalText.contains(app.label.lowercase())
+            app.packageName.lowercase() in preferred || appMatchesGoal(app, goalText)
         }
         val route = AppRouter.route(routeGoal, targets, context.routePreferences)
         val known = catalogTargets.filter { it.bundle.isNotBlank() }.map { it.bundle.lowercase() }.toSet()
@@ -108,11 +107,16 @@ class ModelDecisionPolicy(
                 .distinctBy { it.packageName }
                 .sortedWith(
                     compareByDescending<com.hopa.contracts.ports.InstalledApp> {
-                        goalLower.contains(it.label.lowercase()) ||
-                            goalLower.contains(it.packageName.lowercase())
+                        appMatchesGoal(it, goalLower)
                     }.thenBy { it.label.lowercase() },
                 )
-                .take(COMPACT_APPS_LIMIT)
+                .take(
+                    if (route.target?.bundle?.isNotBlank() == true) {
+                        COMPACT_ROUTED_APPS_LIMIT
+                    } else {
+                        COMPACT_APPS_LIMIT
+                    },
+                )
                 .toList()
             val appList = if (compactApps.isEmpty()) {
                 ""
@@ -161,9 +165,18 @@ class ModelDecisionPolicy(
             )
         }
         val notesForModel = budget.fit(input.notes).let { if (compact) it.takeLast(COMPACT_NOTES) else it }
+        val fittedHistory = if (compact) {
+            budget.fit(context.history)
+                .takeLast(COMPACT_HISTORY_MESSAGES)
+                .map { message ->
+                    message.copy(content = message.content.take(COMPACT_HISTORY_CHARS))
+                }
+        } else {
+            budget.fit(context.history)
+        }
         val messages = buildList {
             add(ModelMessage("system", system))
-            addAll(budget.fit(context.history))
+            addAll(fittedHistory)
             add(ModelMessage("user", goalPrompt))
             // Old notes are trimmed like history: every step's screen would
             // otherwise pile up into hundreds of thousands of prompt tokens.
@@ -403,13 +416,43 @@ class ModelDecisionPolicy(
             "You have reached the step limit. Summarize what happened and answer in plain text."
         const val MAX_PARSE_ATTEMPTS = 3
         const val COMPACT_APPS_LIMIT = 100
+        const val COMPACT_ROUTED_APPS_LIMIT = 16
         const val COMPACT_NOTES = 3
-        const val COMPACT_MEMORY_CHARS = 800
+        const val COMPACT_HISTORY_MESSAGES = 2
+        const val COMPACT_HISTORY_CHARS = 240
+        const val COMPACT_MEMORY_CHARS = 500
         const val COMPACT_PLAN_CHARS = 800
-        const val COMPACT_SKILLS_CHARS = 600
+        const val COMPACT_SKILLS_CHARS = 300
         const val COMPACT_TYPED_CHARS = 1_200
-        const val COMPACT_PROVIDERS_CHARS = 600
+        const val COMPACT_PROVIDERS_CHARS = 300
         fun hasAnyRef(node: ObservationNode): Boolean = node.ref.isNotBlank() || node.children.any(::hasAnyRef)
+
+        /**
+         * A word-level app match: the goal "open files" still names "My Files",
+         * and "open my notes app" names "Zebra Notes". Whole-label substring
+         * matching missed both and left the model without the right package.
+         */
+        fun appMatchesGoal(app: com.hopa.contracts.ports.InstalledApp, goalLower: String): Boolean {
+            val label = app.label.trim().lowercase()
+            val packageName = app.packageName.trim().lowercase()
+            if (label.isNotEmpty() && goalLower.contains(label)) return true
+            if (packageName.isNotEmpty() && goalLower.contains(packageName)) return true
+            val goalWords = words(goalLower) - GOAL_STOP_WORDS
+            if (goalWords.isEmpty()) return false
+            val labelWords = words(label).filter { it.length >= 3 && it !in GOAL_STOP_WORDS }
+            if (labelWords.any { it in goalWords }) return true
+            val tailWords = words(packageName.substringAfterLast('.'))
+            return tailWords.any { it.length >= 3 && it in goalWords }
+        }
+
+        fun words(value: String): Set<String> =
+            value.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.toSet()
+
+        val GOAL_STOP_WORDS = setOf(
+            "open", "the", "and", "for", "with", "from", "this", "that", "screen",
+            "phone", "app", "apps", "use", "into", "onto", "then", "show", "tell",
+            "what", "you", "see", "please", "my",
+        )
 
         val SCREEN_REF_KINDS = setOf(
             "ui.tap",

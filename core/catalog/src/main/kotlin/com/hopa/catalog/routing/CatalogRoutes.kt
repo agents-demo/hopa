@@ -119,10 +119,49 @@ object CatalogRoutes {
         if (installed.isEmpty()) {
             return ""
         }
-        val names = (listOf(display) + aliases).map { it.trim().lowercase() }.filter { it.isNotEmpty() }
-        return installed.firstOrNull { app ->
-            val label = app.label.trim().lowercase()
-            label.isNotEmpty() && names.contains(label)
-        }?.packageName.orEmpty()
+        val names = (listOf(display) + aliases).map(::normalizedLabel).filter { it.isNotEmpty() }
+        installed.firstOrNull { app ->
+            names.contains(normalizedLabel(app.label))
+        }?.let { return it.packageName }
+        // The same app can carry extra words on an OEM build: the catalog's
+        // "Files" is Samsung's "My Files", and "Drive" can be "Google Drive".
+        // Match at word level so the router names the installed package
+        // instead of telling the model the app is missing.
+        return installed.mapNotNull { app ->
+            val label = normalizedLabel(app.label)
+            if (label.isEmpty()) {
+                return@mapNotNull null
+            }
+            val labelWords = wordsOf(label)
+            var extraWords = Int.MAX_VALUE
+            for (name in names) {
+                val nameWords = wordsOf(name)
+                if (nameWords.isEmpty()) {
+                    continue
+                }
+                when {
+                    labelWords.containsAll(nameWords) ->
+                        extraWords = minOf(extraWords, labelWords.size - nameWords.size)
+                    nameWords.containsAll(labelWords) && labelWords.any { it.length >= 3 } ->
+                        extraWords = minOf(extraWords, nameWords.size - labelWords.size)
+                }
+            }
+            if (extraWords == Int.MAX_VALUE) {
+                null
+            } else {
+                app to extraWords
+            }
+        }.sortedWith(
+            compareBy(
+                { it.second },
+                { it.first.label.length },
+                { it.first.packageName },
+            ),
+        ).firstOrNull()?.first?.packageName.orEmpty()
     }
+
+    private fun normalizedLabel(value: String): String = value.trim().lowercase()
+
+    private fun wordsOf(value: String): Set<String> =
+        value.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.toSet()
 }

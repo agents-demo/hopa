@@ -1057,16 +1057,11 @@ class AgentLoop(
             }
             narration += RunNarrator.line(action, result.record.executed, result.record.error, names)
             observation = result.observation
-            clock.sleep(config.settleMillis)
             // The immediate post-action read can land mid-transition (a dialog
             // fading out, a new screen animating in) and hand the model stale
             // refs and text. Re-read after the settle so the next decision
             // sees the screen the person would see now.
-            runCatching { device.observe() }.getOrNull()?.let { settled ->
-                if (settled.app.isNotEmpty() || settled.tree.children.isNotEmpty()) {
-                    observation = settled
-                }
-            }
+            settleObservation()?.let { settled -> observation = settled }
             // The next model call receives the fresh screen as its last
             // message; notes only carry whether this step took effect.
             val outcomeLine = when {
@@ -1475,9 +1470,36 @@ class AgentLoop(
         return null
     }
 
+    /**
+     * Read the screen after a settle, and again while it is still sparse:
+     * some folder/list screens draw their toolbar first and fill the content
+     * a few seconds later. Waiting here keeps a small model from navigating
+     * back from a blank screen.
+     */
+    private suspend fun settleObservation(): Observation? {
+        clock.sleep(config.settleMillis)
+        var current = runCatching { device.observe() }.getOrNull() ?: return null
+        if (current.app.isEmpty() && current.tree.children.isEmpty()) return null
+        var waits = 0
+        while (
+            config.settleMillis > 0 && waits < 3 &&
+            current.text.lines().count { it.isNotBlank() } <= SPARSE_SCREEN_LINES
+        ) {
+            clock.sleep(config.settleMillis)
+            val again = runCatching { device.observe() }.getOrNull() ?: break
+            if (again.app.isEmpty() && again.tree.children.isEmpty()) break
+            current = again
+            waits += 1
+        }
+        return current
+    }
+
     private companion object {
         /** Enough for the card; the full JSON stays in the answer if needed. */
         const val MAX_FUNCTION_PAYLOAD = 800
+
+        /** Screens with at most this many text lines are still drawing their content. */
+        const val SPARSE_SCREEN_LINES = 7
 
         /** Author of a decision made by a rule in this loop, not by a policy. */
         const val CODE_LOOP = "code:AgentLoop"

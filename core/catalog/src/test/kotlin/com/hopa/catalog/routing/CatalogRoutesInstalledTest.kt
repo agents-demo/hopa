@@ -123,6 +123,35 @@ class CatalogRoutesInstalledTest {
     }
 
     @Test
+    fun a_catalog_app_matches_an_installed_label_with_extra_words() {
+        val empty = CatalogTarget(id = "", detail = "", verified = false)
+        val knowledge = CatalogSnapshot(
+            version = "test",
+            catalog = listOf(
+                CatalogApp(
+                    id = "files",
+                    display = "Files",
+                    aliases = emptyList(),
+                    purpose = "",
+                    actions = emptyList(),
+                    harmonyos = empty,
+                    android = CatalogTarget("com.google.android.documentsui", "", false),
+                    windows = empty,
+                ),
+            ),
+            sites = emptyList(),
+            approval = ApprovalPolicyData,
+            promptRules = emptyList(),
+        )
+        val phone = listOf(InstalledApp("com.sec.android.app.myfiles", "My Files"))
+
+        val files = targets(phone, platform = "android", knowledge = knowledge).single()
+
+        assertEquals("com.sec.android.app.myfiles", files.bundle)
+        assertEquals("ready", files.status)
+    }
+
+    @Test
     fun the_router_hint_names_the_android_package() {
         val route = AppRouter.route("open bilibili", targets(installed, platform = "android"))
         assertTrue(RouterHint.text(route).contains("\"app\":\"tv.danmaku.bili\""))

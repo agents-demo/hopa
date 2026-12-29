@@ -39,6 +39,8 @@ object CompactSystemPrompt {
           SCREEN. If an edit form still has an empty required field or Save/Create button,
           continue instead of saying done.
         - If the last action did not change the screen, try a different action.
+        - If CURRENT SCREEN shows only a toolbar or loading text with no content yet, use
+          {"schemaVersion":"1","kind":"ui.wait","timeoutMs":2000} instead of navigating back.
         - When the task is complete, reply with one short plain sentence and no JSON.
         - Do not ask questions unless the task cannot be completed without the user.
     """.trimIndent()

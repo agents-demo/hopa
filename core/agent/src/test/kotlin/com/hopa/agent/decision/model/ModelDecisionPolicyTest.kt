@@ -78,6 +78,46 @@ class ModelDecisionPolicyTest {
     }
 
     @Test
+    fun a_compact_prompt_routes_files_to_an_oem_files_app_by_label_words() = runBlocking {
+        val empty = com.hopa.catalog.data.CatalogTarget(id = "", detail = "", verified = false)
+        val knowledge = com.hopa.catalog.store.CatalogSnapshot(
+            version = "test",
+            catalog = listOf(
+                com.hopa.catalog.data.CatalogApp(
+                    id = "files",
+                    display = "Files",
+                    aliases = emptyList(),
+                    purpose = "",
+                    actions = emptyList(),
+                    harmonyos = empty,
+                    android = com.hopa.catalog.data.CatalogTarget(
+                        "com.google.android.documentsui",
+                        "",
+                        false,
+                    ),
+                    windows = empty,
+                ),
+            ),
+            sites = emptyList(),
+            approval = com.hopa.catalog.data.ApprovalPolicyData,
+            promptRules = emptyList(),
+        )
+        val capture = Capture("""{"kind":"ui.launch","app":"com.sec.android.app.myfiles"}""")
+        val policy = ModelDecisionPolicy(steps = capture, knowledge = { knowledge }, compact = true)
+        val context = TurnContext(
+            goal = "Open Files and navigate to Downloads folder",
+            installedApps = listOf(InstalledApp("com.sec.android.app.myfiles", "My Files")),
+            platform = "android",
+        )
+
+        policy.decide(DecisionInput(context = context, observation = null, step = 0))
+
+        val system = capture.last!!.messages.first().content
+        assertTrue(system.contains("ROUTER SUGGESTION"))
+        assertTrue(system.contains("\"app\":\"com.sec.android.app.myfiles\""))
+    }
+
+    @Test
     fun a_plan_step_routes_its_own_app() = runBlocking {
         val capture = Capture("""{"kind":"ui.launch","app":"com.google.android.contacts"}""")
         val policy = ModelDecisionPolicy(steps = capture, knowledge = { TestCatalog.value })
