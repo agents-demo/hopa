@@ -68,8 +68,7 @@ class CameraVideoDecisionPolicy : DecisionPolicy {
         return act(tap(shutter))
     }
 
-    private fun act(action: Action): DecisionOutcome =
-        DecisionOutcome(Decision.Act(action), policy = name)
+    private fun act(action: Action): DecisionOutcome = DecisionOutcome(Decision.Act(action), policy = name)
 
     private fun noPath(): DecisionOutcome = DecisionOutcome(Decision.NoPath, policy = name)
 
@@ -129,9 +128,11 @@ class CameraVideoDecisionPolicy : DecisionPolicy {
                     switchToVideo = node
                 }
                 if (node.clickable &&
-                    (description.equals("Shutter", true) ||
-                        text.equals("Shutter", true) ||
-                        id.contains("shutter_button", true))
+                    (
+                        description.equals("Shutter", true) ||
+                            text.equals("Shutter", true) ||
+                            id.contains("shutter_button", true)
+                        )
                 ) {
                     shutter = node
                 }

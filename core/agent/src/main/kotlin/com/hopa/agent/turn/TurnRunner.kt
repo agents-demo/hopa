@@ -10,11 +10,11 @@ import com.hopa.agent.decision.camera.CameraVideoDecisionPolicy
 import com.hopa.agent.decision.canvas.ColorCanvasDecisionPolicy
 import com.hopa.agent.decision.command.CommandDecisionPolicy
 import com.hopa.agent.decision.credentials.CredentialLoginDecisionPolicy
-import com.hopa.agent.decision.list.ListDeleteDecisionPolicy
 import com.hopa.agent.decision.fallback.FallbackDecisionPolicy
 import com.hopa.agent.decision.graph.ChainDecisionPolicy
 import com.hopa.agent.decision.graph.HandGraphDecisionPolicy
 import com.hopa.agent.decision.graph.SayDecisionPolicy
+import com.hopa.agent.decision.list.ListDeleteDecisionPolicy
 import com.hopa.agent.decision.model.ModelDecisionPolicy
 import com.hopa.agent.goal.GoalVerification
 import com.hopa.agent.goal.GoalVerifier

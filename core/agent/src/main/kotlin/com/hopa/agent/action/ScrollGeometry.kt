@@ -9,12 +9,7 @@ import com.hopa.contracts.wire.ScreenSize
  * on the navigation handle would open Home instead of scrolling.
  */
 class ScrollGeometry {
-    fun swipe(
-        screen: ScreenSize,
-        direction: String,
-        anchorX: Int? = null,
-        anchorY: Int? = null,
-    ): IntArray {
+    fun swipe(screen: ScreenSize, direction: String, anchorX: Int? = null, anchorY: Int? = null): IntArray {
         val width = if (screen.width > 0) screen.width else 1080
         val height = if (screen.height > 0) screen.height else 2400
         val midX = (anchorX ?: (width / 2)).coerceIn(0, width)

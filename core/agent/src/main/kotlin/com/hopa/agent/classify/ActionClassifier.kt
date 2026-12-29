@@ -249,16 +249,14 @@ class ActionClassifier {
         return local.ifBlank { full }
     }
 
-    private fun idLabel(id: String): String =
-        id.substringAfterLast('/')
-            .replace(Regex("([a-z0-9])([A-Z])"), "$1 $2")
-            .replace(Regex("[-_]"), " ")
-            .replace(Regex("\\s+"), " ")
-            .trim()
+    private fun idLabel(id: String): String = id.substringAfterLast('/')
+        .replace(Regex("([a-z0-9])([A-Z])"), "$1 $2")
+        .replace(Regex("[-_]"), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
 
-    private fun camelSpaced(text: String): String =
-        text.replace(Regex("([a-z0-9])([A-Z])"), "$1 $2")
-            .replace(Regex("([A-Z]+)([A-Z][a-z])"), "$1 $2")
+    private fun camelSpaced(text: String): String = text.replace(Regex("([a-z0-9])([A-Z])"), "$1 $2")
+        .replace(Regex("([A-Z]+)([A-Z][a-z])"), "$1 $2")
 
     fun extractPaymentContext(observation: Observation?): PaymentContext {
         val text = textOf(observation) ?: return PaymentContext(
@@ -373,11 +371,10 @@ class ActionClassifier {
     }
 
     /** A control whose own label is just "Payment" or "Pay" still ends a transaction. */
-    private fun isBarePaymentLabel(local: String): Boolean =
-        local.lines().any { line ->
-            val trimmed = line.trim().lowercase()
-            trimmed == "payment" || trimmed == "pay"
-        }
+    private fun isBarePaymentLabel(local: String): Boolean = local.lines().any { line ->
+        val trimmed = line.trim().lowercase()
+        trimmed == "payment" || trimmed == "pay"
+    }
 
     /** The tree as a flat list with parent links, for the row the tap lands on. */
     private fun flatten(root: ObservationNode): List<Flat> {

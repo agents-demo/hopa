@@ -1323,7 +1323,8 @@ class AgentLoop(
                             kind = "ui.tap",
                             ref = moreRef,
                             timeoutMs = action.timeoutMs,
-                        ) to "This record matches one already seen in every field, so HOPA opened More options to delete this extra copy."
+                        ) to "This record matches one already seen in every field, so HOPA " +
+                            "opened More options to delete this extra copy."
                     }
                 } else if (priorKey == null || priorKey.first != currentKey.first) {
                     state.detailCardKey[detailText] = currentKey
@@ -1362,7 +1363,8 @@ class AgentLoop(
                         kind = "ui.scroll",
                         direction = "down",
                         timeoutMs = action.timeoutMs,
-                    ) to "That card did not open where expected; scrolling down to bring the next recipe card into view."
+                    ) to "That card did not open where expected; scrolling down to bring the next " +
+                        "recipe card into view."
                 }
                 if (next != null) {
                     state.lastTapRef = next.first
@@ -1418,7 +1420,8 @@ class AgentLoop(
                     kind = "ui.tap",
                     ref = confirmRef,
                     timeoutMs = action.timeoutMs,
-                ) to "Deleted one duplicate copy; keep the remaining copy and do not delete another copy of this same record."
+                ) to "Deleted one duplicate copy; keep the remaining copy and do not delete " +
+                    "another copy of this same record."
             } else if (isDetail) {
                 state.deletePhase = 0
             }
@@ -1435,7 +1438,8 @@ class AgentLoop(
         if (state.waitPending) {
             state.waitPending = false
             return com.hopa.contracts.wire.Action(kind = "ui.wait", timeoutMs = 3000) to
-                "Waiting for the folder scan to finish so the media library indexes the files before adding them to a playlist."
+                "Waiting for the folder scan to finish so the media library indexes the " +
+                "files before adding them to a playlist."
         }
         if (state.phase == 0 &&
             screen.contains("Internal memory") &&
@@ -1512,10 +1516,9 @@ class AgentLoop(
                 return null
             }
             val matches = mutableListOf<String>()
-            fun labelOf(node: ObservationNode): String =
-                (node.text.ifBlank { node.description })
-                    .replace(Regex("""\s+"""), " ")
-                    .trim()
+            fun labelOf(node: ObservationNode): String = (node.text.ifBlank { node.description })
+                .replace(Regex("""\s+"""), " ")
+                .trim()
             fun walk(node: ObservationNode) {
                 if (node.clickable && node.ref.isNotBlank()) {
                     val label = labelOf(node)
@@ -1566,10 +1569,7 @@ class AgentLoop(
         }
 
         /** Ref of the first clickable control whose own or descendant text matches. */
-        private fun clickableRefByLabel(
-            observation: Observation,
-            predicate: (String) -> Boolean,
-        ): String? {
+        private fun clickableRefByLabel(observation: Observation, predicate: (String) -> Boolean): String? {
             fun firstText(node: ObservationNode): String {
                 node.text.trim().takeIf { it.isNotEmpty() }?.let { return it }
                 node.description.trim().takeIf { it.isNotEmpty() }?.let { return it }

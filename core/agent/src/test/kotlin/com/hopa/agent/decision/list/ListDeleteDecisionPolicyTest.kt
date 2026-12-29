@@ -13,34 +13,32 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ListDeleteDecisionPolicyTest {
-    private fun observation(vararg children: ObservationNode): Observation =
-        Observation(
-            id = "obs",
-            timestamp = 0,
-            screenSize = ScreenSize(1080, 2400),
-            tree = ObservationNode(type = "root", children = children.toList()),
-        )
+    private fun observation(vararg children: ObservationNode): Observation = Observation(
+        id = "obs",
+        timestamp = 0,
+        screenSize = ScreenSize(1080, 2400),
+        tree = ObservationNode(type = "root", children = children.toList()),
+    )
 
-    private fun row(name: String, date: String, amount: String, deleteRef: String): ObservationNode =
-        ObservationNode(
-            type = "View",
-            clickable = true,
-            bounds = listOf(0, 0, 1080, 180),
-            children = listOf(
-                ObservationNode(text = name),
-                ObservationNode(text = date),
-                ObservationNode(text = amount),
-                ObservationNode(text = "$"),
-                ObservationNode(
-                    ref = deleteRef,
-                    type = "ImageView",
-                    description = "delete icon",
-                    clickable = true,
-                    bounds = listOf(925, 50, 1017, 140),
-                ),
-                ObservationNode(text = "Delete"),
+    private fun row(name: String, date: String, amount: String, deleteRef: String): ObservationNode = ObservationNode(
+        type = "View",
+        clickable = true,
+        bounds = listOf(0, 0, 1080, 180),
+        children = listOf(
+            ObservationNode(text = name),
+            ObservationNode(text = date),
+            ObservationNode(text = amount),
+            ObservationNode(text = "$"),
+            ObservationNode(
+                ref = deleteRef,
+                type = "ImageView",
+                description = "delete icon",
+                clickable = true,
+                bounds = listOf(925, 50, 1017, 140),
             ),
-        )
+            ObservationNode(text = "Delete"),
+        ),
+    )
 
     private fun button(label: String, ref: String): ObservationNode =
         ObservationNode(ref = ref, type = "Button", text = label, clickable = true, bounds = listOf(0, 0, 100, 100))

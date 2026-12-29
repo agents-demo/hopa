@@ -368,8 +368,7 @@ class ModelDecisionPolicy(
         const val MAX_PARSE_ATTEMPTS = 3
         const val COMPACT_APPS_CHARS = 1_600
         const val COMPACT_NOTES = 3
-        fun hasAnyRef(node: ObservationNode): Boolean =
-            node.ref.isNotBlank() || node.children.any(::hasAnyRef)
+        fun hasAnyRef(node: ObservationNode): Boolean = node.ref.isNotBlank() || node.children.any(::hasAnyRef)
 
         val SCREEN_REF_KINDS = setOf(
             "ui.tap",

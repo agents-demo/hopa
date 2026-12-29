@@ -229,8 +229,7 @@ class CredentialLoginDecisionPolicy : DecisionPolicy {
         return Form(fields, chosenSubmit, signature)
     }
 
-    private fun act(action: Action): DecisionOutcome =
-        DecisionOutcome(Decision.Act(action), policy = name)
+    private fun act(action: Action): DecisionOutcome = DecisionOutcome(Decision.Act(action), policy = name)
 
     private fun noPath(): DecisionOutcome = DecisionOutcome(Decision.NoPath, policy = name)
 

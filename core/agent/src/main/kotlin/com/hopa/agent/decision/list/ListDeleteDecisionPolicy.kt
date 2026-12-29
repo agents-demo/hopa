@@ -163,11 +163,12 @@ class ListDeleteDecisionPolicy : DecisionPolicy {
         return rows.sortedBy { it.top }
     }
 
-    private fun isDeleteControl(node: ObservationNode): Boolean =
-        node.clickable &&
-            !node.text.equals("Delete", ignoreCase = true) &&
-            (node.description.contains("delete", ignoreCase = true) ||
-                node.id.contains("delete", ignoreCase = true))
+    private fun isDeleteControl(node: ObservationNode): Boolean = node.clickable &&
+        !node.text.equals("Delete", ignoreCase = true) &&
+        (
+            node.description.contains("delete", ignoreCase = true) ||
+                node.id.contains("delete", ignoreCase = true)
+            )
 
     private fun confirmButton(observation: Observation): ObservationNode? {
         var found: ObservationNode? = null
@@ -206,8 +207,7 @@ class ListDeleteDecisionPolicy : DecisionPolicy {
         return out
     }
 
-    private fun act(action: Action): DecisionOutcome =
-        DecisionOutcome(Decision.Act(action), policy = name)
+    private fun act(action: Action): DecisionOutcome = DecisionOutcome(Decision.Act(action), policy = name)
 
     private fun noPath(): DecisionOutcome = DecisionOutcome(Decision.NoPath, policy = name)
 
