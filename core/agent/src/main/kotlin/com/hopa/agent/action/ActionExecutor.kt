@@ -191,7 +191,10 @@ class ActionExecutor(
                 val after = runCatching { device.observe() }.getOrDefault(before)
                 val afterHash = ObservationHasher.hashOf(after)
                 val changed = afterHash != beforeHash
-                val verified = text.isNotEmpty() || attempt.action.kind in setOf(
+                val verified = (
+                    text.isNotEmpty() &&
+                        attempt.action.kind != "system.addEvent"
+                    ) || attempt.action.kind in setOf(
                     // device.type already waited until the field carried the
                     // value; some apps do not expose that value back in the
                     // accessibility tree, so a same-hash observation must not

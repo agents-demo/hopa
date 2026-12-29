@@ -31,6 +31,53 @@ class ModelDecisionPolicyTest {
     )
 
     @Test
+    fun a_compact_prompt_names_the_routed_app_package() = runBlocking {
+        val capture = Capture("""{"kind":"ui.launch","app":"com.jiuwen.digitalmate.debug"}""")
+        val policy = ModelDecisionPolicy(
+            steps = capture,
+            knowledge = { TestCatalog.value },
+            compact = true,
+        )
+        val apps = listOf(InstalledApp("com.jiuwen.digitalmate.debug", "DigitalMate"))
+        val context = TurnContext(
+            goal = "Open DigitalMate and describe what you see on the screen.",
+            installedApps = apps,
+            platform = "android",
+        )
+
+        policy.decide(DecisionInput(context = context, observation = null, step = 0))
+
+        val system = capture.last!!.messages.first().content
+        assertTrue(system.contains("ROUTER SUGGESTION"))
+        assertTrue(system.contains("com.jiuwen.digitalmate.debug"))
+        assertTrue(system.contains("launch the named app first"))
+    }
+
+    @Test
+    fun a_compact_prompt_keeps_every_installed_app_label_and_package() = runBlocking {
+        val capture = Capture("""{"kind":"ui.launch","app":"com.example.last"}""")
+        val policy = ModelDecisionPolicy(
+            steps = capture,
+            knowledge = { TestCatalog.value },
+            compact = true,
+        )
+        val many = (1..80).map { index ->
+            InstalledApp("com.example.app$index", "Example App $index")
+        } + InstalledApp("com.example.last", "Zebra Notes")
+        val context = TurnContext(
+            goal = "open my notes app",
+            installedApps = many,
+            platform = "android",
+        )
+
+        policy.decide(DecisionInput(context = context, observation = null, step = 0))
+
+        val system = capture.last!!.messages.first().content
+        assertTrue(system.contains("Example App 1 - com.example.app1"))
+        assertTrue(system.contains("Zebra Notes - com.example.last"))
+    }
+
+    @Test
     fun a_plan_step_routes_its_own_app() = runBlocking {
         val capture = Capture("""{"kind":"ui.launch","app":"com.google.android.contacts"}""")
         val policy = ModelDecisionPolicy(steps = capture, knowledge = { TestCatalog.value })

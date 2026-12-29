@@ -56,6 +56,20 @@ class CalendarEventTimeTest {
     }
 
     @Test
+    fun `a bare time means today at that clock time`() {
+        val millis = CalendarEventTime.parse(
+            "Open Calendar and set meeting for 16:30 - choose anything for details",
+            now,
+            zone,
+        )
+
+        assertEquals(
+            LocalDateTime.of(2026, 12, 1, 16, 30).atZone(zone).toInstant().toEpochMilli(),
+            millis,
+        )
+    }
+
+    @Test
     fun `a goal without a day word has no time`() {
         assertNull(CalendarEventTime.parse("Add a coffee shop to my calendar", now, zone))
     }

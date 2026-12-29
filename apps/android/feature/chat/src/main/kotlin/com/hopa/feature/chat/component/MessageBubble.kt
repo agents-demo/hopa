@@ -108,7 +108,9 @@ fun MessageBubble(
                         fontSize = 15.sp,
                         lineHeight = 22.sp,
                     )
-                    message.proof?.takeIf { it.executed > 0 }?.let { proof ->
+                    message.proof?.takeIf {
+                        it.executed > 0 || it.functionStatus.isNotBlank() || it.source == "model"
+                    }?.let { proof ->
                         ProofReceipt(
                             proof = proof,
                             goal = goal,
@@ -276,8 +278,16 @@ private fun ProofReceipt(
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
+                val showModel = proof.model.isNotBlank() &&
+                    proof.source !in setOf("command", "graph", "recipe", "plan")
+                val sourcePrefix = if (proof.source == "model" && showModel) {
+                    "${proof.model} \u00B7 "
+                } else {
                     sourceLabel(proof.source) +
+                        (if (showModel) "${proof.model} \u00B7 " else "")
+                }
+                Text(
+                    sourcePrefix +
                         (if (proof.executed == 1) "1 step" else "${proof.executed} steps") +
                         " \u00B7 ${proof.verified} confirmed \u00B7 " +
                         tokensText(proof.tokens),

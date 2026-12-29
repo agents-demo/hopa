@@ -126,9 +126,8 @@ class RunCoordinator(
             skills = runCatching { container.skills.promptText() }.getOrDefault(""),
             vision = settings.vision,
             compactPrompt = compact,
-            // The compact prompt carries no typed-function block, so paying
-            // for the platform catalogue and a dead helper connect on every
-            // local turn only slowed the first token down.
+            // Non-typed local turns do not need the platform function catalogue;
+            // fetching it on every turn only slowed the first token down.
             appFunctions = appFunctions ?: if (compact && !typed) "" else typedFunctions(device, goal),
             providers = runCatching { container.providerPrompt() }.getOrDefault(""),
             phoneAccess = phoneAccess ?: (device.sourceName != "fallback"),

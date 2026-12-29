@@ -358,8 +358,11 @@ class TurnRunner(
 
         // A stored recipe is the first rung: its steps already worked once. It
         // asks the same loop for one recorded action per pass and gives up
-        // quietly when an anchor is gone.
-        val recipe = if (!graphOnly && request.replay) {
+        // quietly when an anchor is gone. A report/question goal ("describe
+        // what you see") needs the answer from the final screen, so replaying
+        // taps alone would replace the answer with a canned sentence; keep it
+        // on the model path.
+        val recipe = if (!graphOnly && request.replay && !asksForReport(request.goal)) {
             runCatching { recipes?.find(request.goal) }.getOrNull()
                 ?.takeIf { it.replayable }
                 ?.takeIf { it.supports(request.installedApps) }
@@ -497,6 +500,9 @@ class TurnRunner(
         )
         return outcome.copy(usage = outcome.usage.plus(preUsage))
     }
+
+    /** A goal whose answer comes from the final screen, not from its taps. */
+    private fun asksForReport(goal: String): Boolean = REPORT_GOAL.containsMatchIn(goal)
 
     /** True when some anchor app has a pattern this goal fully matches. */
     private fun coveredByAnchors(goal: String): Boolean = anchors.any { app ->
@@ -972,7 +978,7 @@ class TurnRunner(
         verification: GoalVerification?,
     ): Boolean {
         val store = recipes ?: return false
-        if (error != null || options.isNotEmpty()) {
+        if (error != null || options.isNotEmpty() || asksForReport(request.goal)) {
             return false
         }
         // A turn that ended on a refusal is not a working recipe: replaying it
@@ -1058,11 +1064,11 @@ class TurnRunner(
          * command outranks anchors, and anchors outranks the refusal sentence.
          */
         fun sourceOf(graphInChain: Boolean, sources: Set<String>): TurnSource = when {
-            "recipe" in sources -> TurnSource.RECIPE
             "tree" in sources -> TurnSource.TREE
             "model" in sources -> TurnSource.MODEL
             "command" in sources -> TurnSource.COMMAND
             "anchors" in sources -> TurnSource.GRAPH
+            "recipe" in sources -> TurnSource.RECIPE
             sources.isEmpty() && graphInChain -> TurnSource.GRAPH
             sources.isEmpty() -> TurnSource.MODEL
             else -> TurnSource.GRAPH
@@ -1071,6 +1077,11 @@ class TurnRunner(
         /** The policy name `ModelDecisionPolicy` reports; the receipt names its input. */
         const val MODEL_INPUT = "model"
         const val MODEL_INPUT_TREE = "uia-tree"
+
+        val REPORT_GOAL = Regex(
+            """(?i)\b(describe|explain|tell me|what|which|how many|how much|where|when|who|""" +
+                """read|report|summarize)\b|опиши|расскажи|что|какой|сколько|где|когда|кто|объясни""",
+        )
 
         /**
          * How long one local step may run when the API is waiting behind it.

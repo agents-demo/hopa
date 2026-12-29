@@ -431,9 +431,20 @@ class ChatViewModel @Inject constructor(
     ) {
         val conversation = _state.value.current ?: return
         val body = text.ifBlank { attachment?.let(AttachmentRules::describe).orEmpty() }
-        if (planApprovedFor.isNotEmpty() && planApprovedFor != body) {
+        val approvedPlan = planApprovedFor.isNotEmpty() && planApprovedFor == body
+        if (planApprovedFor.isNotEmpty() && !approvedPlan) {
             planApprovedFor = ""
         }
+        // A task delivered to the other device may hold the phone. Two loops on
+        // one screen would fight over it and cancel each other. Claim first so a
+        // refusal keeps the typed message and attachment in the composer.
+        if (!container.runGate.claim(body, com.hopa.runtime.RunSource.CHAT)) {
+            _state.update {
+                it.copy(error = "HOPA is busy with a task from your other device", busy = false)
+            }
+            return
+        }
+        if (approvedPlan) planApprovedFor = ""
         _state.update {
             it.copy(
                 input = "",
@@ -451,16 +462,9 @@ class ChatViewModel @Inject constructor(
         }
         container.pendingAttachment.value = null
         container.pendingNotice.value = null
-        // A task delivered to the other device may hold the phone. Two loops on
-        // one screen would fight over it and cancel each other.
-        if (!container.runGate.claim(body, com.hopa.runtime.RunSource.CHAT)) {
-            _state.update {
-                it.copy(error = "HOPA is busy with a task from your other device", busy = false)
-            }
-            return
-        }
         container.startRunService()
         viewModelScope.launch {
+            try {
             val now = System.currentTimeMillis()
             if (appendUser) appendUserMessage(conversation.id, body, attachment, now)
             val history = conversation.messages.map { ModelMessage(it.role, it.text) }
@@ -507,18 +511,14 @@ class ChatViewModel @Inject constructor(
                         container.updateRun(line)
                     },
                 )
-                val outcome = try {
-                    container.runTurn(request) { container.runGate.isCancelled() }
-                } finally {
-                    container.stopRunService()
-                }
+                val outcome = container.runTurn(request) { container.runGate.isCancelled() }
                 recordTurn(outcome, body, conversation.id, now, preferred, history)
                 return@launch
             }
 
             // Plan-first gate: show the plan before anything is tapped. A plan
             // asks for steps, so no surface is opened and nothing is observed.
-            if (current.planFirst && planApprovedFor != body && graphTarget == null) {
+            if (current.planFirst && !approvedPlan && graphTarget == null) {
                 val outcome = container.runTurn(
                     container.planRequest(
                         goal = body,
@@ -526,8 +526,6 @@ class ChatViewModel @Inject constructor(
                         traceId = UUID.randomUUID().toString(),
                     ),
                 )
-                container.runGate.finish()
-                container.stopRunService()
                 if (outcome.pendingPlan.isEmpty()) {
                     _state.update {
                         it.copy(liveText = "", busy = false, error = outcome.error?.message ?: "No plan came back")
@@ -559,16 +557,7 @@ class ChatViewModel @Inject constructor(
                 },
                 appPlan = plan,
             ).copy(conversationId = conversation.id)
-            val outcome = try {
-                container.runTurn(request) { container.runGate.isCancelled() }
-            } finally {
-                container.stopRunService()
-                // The hidden display closes with a blocking helper call; keep
-                // it off the main thread so a slow helper cannot become an ANR.
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    container.releaseSurfaces()
-                }
-            }
+            val outcome = container.runTurn(request) { container.runGate.isCancelled() }
             when (outcome.source) {
                 TurnSource.PLAN -> {
                     // The scenario gate (ADR-0037) asks for approval of a
@@ -603,7 +592,29 @@ class ChatViewModel @Inject constructor(
                 ->
                     recordTurn(outcome, body, conversation.id, now, preferred, history)
             }
-        }.invokeOnCompletion { container.runGate.finish() }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        liveText = "",
+                        liveStep = "",
+                        error = error.message ?: "Something went wrong.",
+                    )
+                }
+            } finally {
+                container.stopRunService()
+                // The hidden display closes with a blocking helper call; keep
+                // it off the main thread so a slow helper cannot become an ANR.
+                runCatching {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        container.releaseSurfaces()
+                    }
+                }
+                container.runGate.finish()
+            }
+        }
     }
 
     // ── sendText helpers ──────────────────────────────────────────────────────
@@ -614,7 +625,6 @@ class ChatViewModel @Inject constructor(
         preferred: ScreenPath,
         conversationId: String,
     ) {
-        container.runGate.finish()
         container.stopRunService()
         container.conversations.append(
             conversationId,
@@ -648,7 +658,6 @@ class ChatViewModel @Inject constructor(
 
     /** The daily token budget refused the turn before it started. */
     private suspend fun handleBudget(outcome: TurnOutcome, conversationId: String) {
-        container.runGate.finish()
         container.stopRunService()
         container.conversations.append(
             conversationId,
@@ -677,8 +686,9 @@ class ChatViewModel @Inject constructor(
         now: Long,
         preferred: ScreenPath,
     ) {
-        container.runGate.finish()
         val replayed = outcome.replaySteps.size
+        val hiddenWasRunning =
+            container.helperStatus.value is com.hopa.capabilities.display.client.HelperStatus.Running
         container.conversations.append(
             conversationId,
             ChatMessage(
@@ -688,15 +698,14 @@ class ChatViewModel @Inject constructor(
                 timestamp = System.currentTimeMillis(),
                 proof = com.hopa.contracts.chat.MessageProof(
                     path = outcome.surfaceName,
-                    executed = replayed,
-                    verified = replayed,
+                    executed = outcome.executed,
+                    verified = outcome.verified,
                     tokens = outcome.usage.totalTokens,
                     millis = System.currentTimeMillis() - now,
                     steps = outcome.replaySteps,
                     fellBack = preferred == ScreenPath.AUTO &&
-                        outcome.surfaceName == "accessibility",
+                        outcome.surfaceName == "accessibility" && hiddenWasRunning,
                     knowledgeVersion = outcome.knowledgeVersion,
-                    model = _state.value.receiptModel,
                     source = outcome.source.name.lowercase(),
                 ),
             ),
@@ -718,8 +727,11 @@ class ChatViewModel @Inject constructor(
                 current = shown.firstOrNull { item -> item.id == conversationId },
                 conversations = shown,
                 busy = false,
+                liveStep = "",
             )
         }
+        answerOutsideApp(outcome.answer)
+        container.publishWatchResult(outcome.answer)
     }
 
     /** Appends the user message to the DB and immediately reflects it in state. */
@@ -753,7 +765,12 @@ class ChatViewModel @Inject constructor(
     /** " · Anchors" or " · Model (anchors: unknown screen)": who chose this step, and who passed it on. */
     private fun whoDecided(result: TurnOutcome, step: Int): String {
         val source = result.stepSources[step] ?: return ""
-        val label = source.replaceFirstChar { it.uppercase() }
+        val model = _state.value.receiptModel
+        val label = if (source.equals("model", ignoreCase = true) && model.isNotBlank()) {
+            model
+        } else {
+            source.replaceFirstChar { it.uppercase() }
+        }
         val passed = result.handoffs[step].orEmpty()
         return " · $label" + if (passed.isEmpty()) "" else " (${passed.joinToString("; ")})"
     }
@@ -802,6 +819,10 @@ class ChatViewModel @Inject constructor(
                 whoDecided(result, record.step)
         } + endedBy(result)
         recordUsage(result, body)
+        val modelUsed = result.source == TurnSource.MODEL ||
+            result.stepSources.values.any { it.equals("model", ignoreCase = true) }
+        val hiddenWasRunning =
+            container.helperStatus.value is com.hopa.capabilities.display.client.HelperStatus.Running
         val proof = com.hopa.contracts.chat.MessageProof(
             path = result.surfaceName,
             // A refused typed call has no successful action, but the receipt
@@ -816,10 +837,17 @@ class ChatViewModel @Inject constructor(
             millis = System.currentTimeMillis() - now,
             steps = steps,
             appSummaries = com.hopa.agent.turn.AppRunSummary.of(result.records).map { it.line },
-            fellBack = preferred == ScreenPath.AUTO && result.surfaceName == "accessibility",
+            fellBack = preferred == ScreenPath.AUTO &&
+                result.surfaceName == "accessibility" && hiddenWasRunning,
             knowledgeVersion = result.knowledgeVersion,
-            model = _state.value.receiptModel,
-            source = result.source.name.lowercase(),
+            model = if (modelUsed) _state.value.receiptModel else "",
+            source = if (modelUsed && result.source == TurnSource.SCENARIO &&
+                result.records.isEmpty()
+            ) {
+                "model"
+            } else {
+                result.source.name.lowercase()
+            },
             functionApp = result.functionResults.lastOrNull()?.app.orEmpty(),
             functionName = result.functionResults.lastOrNull()?.function.orEmpty(),
             functionStatus = result.functionResults.lastOrNull()?.status.orEmpty(),
@@ -832,11 +860,14 @@ class ChatViewModel @Inject constructor(
                 role = "assistant",
                 text = answer,
                 timestamp = System.currentTimeMillis(),
-                proof = proof.takeIf { it.executed > 0 || it.functionStatus.isNotBlank() },
+                proof = proof.takeIf {
+                    it.executed > 0 ||
+                        it.functionStatus.isNotBlank() ||
+                        (modelUsed && proof.path.isNotBlank())
+                },
             ),
         )
         val all = container.conversations.all()
-        container.runGate.finish()
         runCatching {
             container.runHistory.record(
                 at = System.currentTimeMillis(),

@@ -64,6 +64,18 @@ class EventTextTest {
     }
 
     @Test
+    fun `a bare clock time means today`() {
+        val event = EventText.parse("Meeting|16:30|1h|details", now)!!
+
+        assertEquals(
+            LocalDateTime.of(2026, 12, 1, 16, 30)
+                .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(),
+            event.startMillis,
+        )
+        assertEquals("details", event.description)
+    }
+
+    @Test
     fun `a missing separator or time is refused`() {
         assertNull(EventText.parse("Coffee", now))
         assertNull(EventText.parse("|tomorrow 10:00", now))

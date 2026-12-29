@@ -101,10 +101,46 @@ class ModelDecisionPolicy(
             ""
         }
         val system = if (compact) {
-            val appList = installed.take(COMPACT_APPS_CHARS).takeIf { it.isNotBlank() }
-                ?.let { "\n\nAPPS:\n$it" }
+            val goalLower = routeGoal.lowercase()
+            val compactApps = context.installedApps.asSequence()
+                .filter { it.label.isNotBlank() && it.packageName.isNotBlank() }
+                .filter { it.packageName.lowercase() !in known }
+                .distinctBy { it.packageName }
+                .sortedWith(
+                    compareByDescending<com.hopa.contracts.ports.InstalledApp> {
+                        goalLower.contains(it.label.lowercase()) ||
+                            goalLower.contains(it.packageName.lowercase())
+                    }.thenBy { it.label.lowercase() },
+                )
+                .take(COMPACT_APPS_LIMIT)
+                .toList()
+            val appList = if (compactApps.isEmpty()) {
+                ""
+            } else {
+                "\n\nAPPS:\n" + "label - package:\n" +
+                    compactApps.joinToString("\n") {
+                        "${it.label.take(40)} - ${it.packageName}"
+                    }
+            }
+            val routerHint = RouterHint.text(route, input.webAvailable, input.visibleWeb)
+                .takeIf { it.isNotBlank() }
+                ?.let { "\n\n$it" }
                 .orEmpty()
-            CompactSystemPrompt.TEXT + appList
+            val extras = buildList {
+                context.memory.trim().takeIf { it.isNotEmpty() }?.let {
+                    add("CONTEXT:\n" + it.take(COMPACT_MEMORY_CHARS))
+                }
+                val plan = PlanBlock.text(context.planSteps, planStep).trim()
+                if (plan.isNotEmpty()) add(plan.take(COMPACT_PLAN_CHARS))
+                val skills = context.skills.trim()
+                if (skills.isNotEmpty()) add("SKILLS:\n" + skills.take(COMPACT_SKILLS_CHARS))
+                val typed = typedFunctions(context.appFunctions).trim()
+                if (typed.isNotEmpty()) add(typed.take(COMPACT_TYPED_CHARS))
+                val providers = context.providers.trim()
+                if (providers.isNotEmpty()) add(providers.take(COMPACT_PROVIDERS_CHARS))
+            }.joinToString("\n\n")
+            val extrasBlock = if (extras.isEmpty()) "" else "\n\n$extras"
+            CompactSystemPrompt.TEXT + appList + routerHint + extrasBlock
         } else {
             promptBuilder.build(
                 memory = context.memory,
@@ -366,8 +402,13 @@ class ModelDecisionPolicy(
         const val STEP_LIMIT =
             "You have reached the step limit. Summarize what happened and answer in plain text."
         const val MAX_PARSE_ATTEMPTS = 3
-        const val COMPACT_APPS_CHARS = 1_600
+        const val COMPACT_APPS_LIMIT = 100
         const val COMPACT_NOTES = 3
+        const val COMPACT_MEMORY_CHARS = 800
+        const val COMPACT_PLAN_CHARS = 800
+        const val COMPACT_SKILLS_CHARS = 600
+        const val COMPACT_TYPED_CHARS = 1_200
+        const val COMPACT_PROVIDERS_CHARS = 600
         fun hasAnyRef(node: ObservationNode): Boolean = node.ref.isNotBlank() || node.children.any(::hasAnyRef)
 
         val SCREEN_REF_KINDS = setOf(

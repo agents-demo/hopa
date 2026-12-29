@@ -387,6 +387,28 @@ class TurnRunnerTest {
     }
 
     @Test
+    fun a_report_goal_does_not_replay_or_save_a_recipe() = runBlocking {
+        val goal = "Open DigitalMate and describe what you see on the screen."
+        val store = store()
+        store.save(
+            goal = goal,
+            steps = listOf(Action(kind = "ui.launch", app = SETTINGS)),
+        )
+        val harness = Harness(
+            screens = listOf(labelled("Home")),
+            replies = listOf("The home screen is visible."),
+            store = store,
+        )
+
+        val outcome = harness.runner.run(harness.request(goal))
+
+        assertEquals(TurnSource.MODEL, outcome.source)
+        assertEquals(1, harness.policy.calls)
+        assertTrue(harness.device.launches.isEmpty())
+        assertFalse(outcome.recipeSaved)
+    }
+
+    @Test
     fun a_model_turn_is_answered_and_its_steps_are_saved() = runBlocking {
         val store = store()
         val harness = Harness(

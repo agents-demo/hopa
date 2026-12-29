@@ -69,10 +69,17 @@ object EventText {
         } else {
             value
         }
-        val day = when {
-            lower.startsWith("tomorrow") -> now.toLocalDate().plusDays(1)
-            lower.startsWith("today") -> now.toLocalDate()
-            else -> return runCatching { LocalDateTime.parse(normalized) }.getOrNull()
+        if (!lower.startsWith("tomorrow") && !lower.startsWith("today")) {
+            runCatching { LocalDateTime.parse(normalized) }.getOrNull()?.let { return it }
+            val time = runCatching {
+                LocalTime.parse(value.trim().removePrefix("at").trim(), TIME)
+            }.getOrNull() ?: return null
+            return now.toLocalDate().atTime(time)
+        }
+        val day = if (lower.startsWith("tomorrow")) {
+            now.toLocalDate().plusDays(1)
+        } else {
+            now.toLocalDate()
         }
         val clock = lower
             .removePrefix("tomorrow")

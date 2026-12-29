@@ -81,7 +81,10 @@ class HelperSupervisor(
             failedAt = null
             HelperStatus.Running
         } else {
-            fail("The hidden screen stopped answering.")
+            // A health probe is not a start failure: do not hold the start
+            // path in the cooldown when the person explicitly asks to start it.
+            _status.value = HelperStatus.Failed("The hidden screen stopped answering.")
+            _status.value
         }
     }
 

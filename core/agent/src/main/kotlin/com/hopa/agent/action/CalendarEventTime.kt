@@ -15,6 +15,10 @@ object CalendarEventTime {
         """\b(tomorrow|today)(?:\s+at)?\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b""",
         RegexOption.IGNORE_CASE,
     )
+    private val BARE_TIME = Regex(
+        """\b(?:at|for|@)\s+(\d{1,2}):(\d{2})\s*(am|pm)?\b""",
+        RegexOption.IGNORE_CASE,
+    )
 
     fun parse(goal: String, now: LocalDateTime = LocalDateTime.now(), zone: ZoneId = ZoneId.systemDefault()): Long? =
         start(goal, now)?.atZone(zone)?.toInstant()?.toEpochMilli()
@@ -27,18 +31,27 @@ object CalendarEventTime {
             val minute = match.groupValues[3].toIntOrNull() ?: return null
             return at(date, hour, minute)
         }
-        val match = DAY_TIME.find(goal) ?: return null
-        val day = if (match.groupValues[1].equals("tomorrow", true)) {
-            now.toLocalDate().plusDays(1)
-        } else {
-            now.toLocalDate()
+        val match = DAY_TIME.find(goal)
+        if (match != null) {
+            val day = if (match.groupValues[1].equals("tomorrow", true)) {
+                now.toLocalDate().plusDays(1)
+            } else {
+                now.toLocalDate()
+            }
+            val hour = withMeridiem(
+                match.groupValues[2].toIntOrNull() ?: return null,
+                match.groupValues[4],
+            )
+            val minute = match.groupValues[3].toIntOrNull() ?: 0
+            return at(day, hour, minute)
         }
+        val bare = BARE_TIME.find(goal) ?: return null
         val hour = withMeridiem(
-            match.groupValues[2].toIntOrNull() ?: return null,
-            match.groupValues[4],
+            bare.groupValues[1].toIntOrNull() ?: return null,
+            bare.groupValues[3],
         )
-        val minute = match.groupValues[3].toIntOrNull() ?: 0
-        return at(day, hour, minute)
+        val minute = bare.groupValues[2].toIntOrNull() ?: return null
+        return at(now.toLocalDate(), hour, minute)
     }
 
     private fun withMeridiem(hour: Int, meridiem: String): Int = when {

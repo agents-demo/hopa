@@ -55,6 +55,8 @@ interface ChatDependencies {
     val runGate: RunGate
     val surfaces: suspend (AppSettings) -> ScreenSourceDevice
     val voice: VoiceRecorder
+    val helperStatus: StateFlow<com.hopa.capabilities.display.client.HelperStatus>
+        get() = MutableStateFlow(com.hopa.capabilities.display.client.HelperStatus.Stopped)
 
     val pendingApproval: StateFlow<ApprovalRequest?>
     val tasks: StateFlow<List<TaskItem>>

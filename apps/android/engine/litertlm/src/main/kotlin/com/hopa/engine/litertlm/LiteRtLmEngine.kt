@@ -1,5 +1,6 @@
 package com.hopa.engine.litertlm
 
+import android.util.Base64
 import android.util.Log
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Content
@@ -48,6 +49,9 @@ class LiteRtLmEngine(
     @Volatile
     private var activeConversation: Conversation? = null
 
+    @Volatile
+    private var releasePending = false
+
     private val _tokens = MutableSharedFlow<String>(extraBufferCapacity = 128)
     val tokens: SharedFlow<String> = _tokens.asSharedFlow()
 
@@ -56,6 +60,21 @@ class LiteRtLmEngine(
     }
 
     fun release() {
+        runCatching { activeConversation?.cancelProcess() }
+        if (lock.tryLock()) {
+            try {
+                releaseLocked()
+            } finally {
+                lock.unlock()
+            }
+        } else {
+            // A generation is using the native engine: let its owner close it
+            // after the conversation finishes instead of racing on Main.
+            releasePending = true
+        }
+    }
+
+    private fun releaseLocked() {
         runCatching { engine?.close() }
         engine = null
         loadedPath = ""
@@ -77,6 +96,7 @@ class LiteRtLmEngine(
                 val userMessage = request.messages
                     .filterNot { it.role.equals("system", ignoreCase = true) }
                     .joinToString("\n\n") { "${it.role}: ${it.content}" }
+                val started = System.currentTimeMillis()
                 val conversation = loaded.createConversation(
                     ConversationConfig(
                         systemInstruction = Contents.of(systemPrompt),
@@ -89,15 +109,35 @@ class LiteRtLmEngine(
                 )
                 activeConversation = conversation
                 try {
-                    val reply = conversation.sendMessage(userMessage)
+                    val images = request.images.mapNotNull { encoded ->
+                        runCatching { Base64.decode(encoded, Base64.DEFAULT) }.getOrNull()
+                    }
+                    val reply = if (images.isEmpty()) {
+                        conversation.sendMessage(userMessage)
+                    } else {
+                        conversation.sendMessage(
+                            Contents.of(
+                                listOf(Content.Text(userMessage)) +
+                                    images.map { Content.ImageBytes(it) },
+                            ),
+                        )
+                    }
                     val text = reply.contents.contents
                         .filterIsInstance<Content.Text>()
                         .joinToString("") { it.text }
+                    Log.i(
+                        TAG,
+                        "answered on $loadedBackend in ${System.currentTimeMillis() - started} ms",
+                    )
                     if (text.isNotEmpty()) _tokens.tryEmit(text)
                     ModelReply(text = text)
                 } finally {
                     activeConversation = null
                     runCatching { conversation.close() }
+                    if (releasePending) {
+                        releasePending = false
+                        releaseLocked()
+                    }
                 }
             }
         }
@@ -115,7 +155,9 @@ class LiteRtLmEngine(
     }
 
     private fun ensureLoaded(path: String): Engine {
-        engine?.let { if (loadedPath == path) return it else release() }
+        engine?.let {
+            if (loadedPath == path) return it else releaseLocked()
+        }
         var lastError: Throwable? = null
         for (backend in listOf(Backend.GPU(), Backend.CPU())) {
             try {

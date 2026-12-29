@@ -99,22 +99,48 @@ class NodeTreeReader(
      */
     private fun applicationRoots(): List<AccessibilityNodeInfo> {
         val own = service.packageName
-        val roots = service.windows
+        val windows = service.windows
             .asSequence()
             .filter { it.type != android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD }
-            .sortedByDescending { it.layer }
             .mapNotNull { window ->
                 val root = window.root ?: return@mapNotNull null
                 val pkg = root.packageName?.toString().orEmpty()
                 if (pkg == own || pkg == "com.android.systemui" || pkg.isEmpty()) {
                     null
                 } else {
-                    root
+                    RootWindow(pkg, window.isActive, window.layer, root)
                 }
             }
+            .sortedWith(
+                compareByDescending<RootWindow> { it.active }.thenByDescending { it.layer },
+            )
             .toList()
-        return roots.ifEmpty { listOfNotNull(service.activeRoot()) }
+        if (windows.isEmpty()) {
+            return listOfNotNull(service.activeRoot())
+        }
+        // The active application is the screen the person is looking at; a
+        // stale launcher window can still sit higher in the layer list on some
+        // OEM builds. Keep its own windows (dialogs, popups) and anything
+        // genuinely above it, instead of merging an inactive launcher's edge
+        // panels into a task app's screen.
+        val primary = windows.first()
+        return buildList {
+            add(primary)
+            addAll(windows.drop(1).filter { it.packageName == primary.packageName })
+            addAll(
+                windows.drop(1).filter {
+                    it.packageName != primary.packageName && it.layer > primary.layer
+                },
+            )
+        }.map { it.root }
     }
+
+    private class RootWindow(
+        val packageName: String,
+        val active: Boolean,
+        val layer: Int,
+        val root: AccessibilityNodeInfo,
+    )
 
     private fun convert(info: AccessibilityNodeInfo): ObservationNode? {
         if (counter >= maxNodes) {

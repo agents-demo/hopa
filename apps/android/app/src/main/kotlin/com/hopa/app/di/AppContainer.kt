@@ -805,6 +805,14 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     )
     override val helperStatus = helper.status
 
+    init {
+        // The helper process outlives an app restart; seed its cached status so
+        // auto/typed calls can use it without a per-message socket probe.
+        appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { helper.health() }
+        }
+    }
+
     /** Ask the phone's own adbd first; fall back to the paired PC. */
     private suspend fun startHelperOnPhone(): Boolean {
         val startedHere = runCatching { wireless.connectAndStartHelper(displayToken.value) }
@@ -879,7 +887,9 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
 
     /** Free the model's memory when Android is short or the app is in the background. */
     fun releaseLocalModel() {
-        localEngine.release()
+        appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { localEngine.release() }
+        }
     }
 
     override val modelFactory: ModelFactory = ModelFactory(localEngine = localEngine)
@@ -1183,7 +1193,10 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     override suspend fun runTurn(
         request: com.hopa.agent.turn.TurnRequest,
         isCancelled: () -> Boolean,
-    ): com.hopa.agent.turn.TurnOutcome = runs.run(request, isCancelled)
+    ): com.hopa.agent.turn.TurnOutcome =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runs.run(request, isCancelled)
+        }
 
     override fun releaseSurfaces() {
         Surfaces.release()
