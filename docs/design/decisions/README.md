@@ -54,6 +54,7 @@ supersede it. Format:
 | [0034](0034-groups-personal-space-and-group-agents.md) | Groups: a personal space, many groups, and a group agent | proposed |
 | [0035](0035-app-oauth-and-keystore.md) | App OAuth: grants stay the consent, tokens stay in the keystore | proposed |
 | [0036](0036-provider-api-calls.md) | Provider API calls: ids, not URLs; consent before a write | proposed |
+| [0038](0038-digitalmate-as-identity-provider.md) | DigitalMate as identity provider: HOPA accepts signed assertions in DigitalMate mode; the phone is the key root | proposed |
 
 Create the next ADR by copying the template below.
 
