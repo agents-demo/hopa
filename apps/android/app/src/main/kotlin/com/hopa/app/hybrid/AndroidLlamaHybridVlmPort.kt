@@ -1,6 +1,7 @@
 package com.hopa.app.hybrid
 
 import com.hopa.agent.decision.DecisionInput
+import com.hopa.agent.decision.hybrid.HybridAppSkills
 import com.hopa.agent.decision.hybrid.HybridFailureReason
 import com.hopa.agent.decision.hybrid.HybridHelpers
 import com.hopa.agent.decision.hybrid.HybridPickerHelpers
@@ -107,6 +108,12 @@ class AndroidLlamaHybridVlmPort(
             append("Target app package: ").append(pkg)
                 .append(" (use this exact package if calling \"open\")\n")
         }
+        val skillCard = HybridAppSkills.formatCard(
+            HybridAppSkills.resolve(input.context.goal, input.observation?.app.orEmpty()),
+        )
+        if (skillCard.isNotEmpty()) {
+            append(skillCard).append('\n')
+        }
         val elementHints = HybridHelpers.compactElementHints(input.observation, maxItems = 12)
         if (elementHints.isNotEmpty()) {
             append("Interactive elements [x,y in 0..1000]:\n")
@@ -137,7 +144,7 @@ class AndroidLlamaHybridVlmPort(
                 "- wait: {\"action\":\"wait\",\"why\":\"wait for UI to finish loading\"}\n" +
                 "- back: {\"action\":\"back\",\"why\":\"short reason\"}\n" +
                 "- home: {\"action\":\"home\",\"why\":\"short reason\"}\n" +
-                "- open: {\"action\":\"open\",\"app\":\"com.android.settings\",\"why\":\"short reason\"}\n" +
+                "- open: {\"action\":\"open\",\"app\":\"<package>\",\"why\":\"short reason\"}\n" +
                 "- done: {\"action\":\"done\",\"answer\":\"<summary>\",\"why\":\"short reason\"}\n" +
                 "- fail: {\"action\":\"fail\",\"why\":\"short reason\"}\n" +
                 "JSON:",
