@@ -2,6 +2,11 @@
 
 ## Unreleased - app
 
+- Android on-device answers can run LiteRT-LM models (Gemma 4 E2B / E4B)
+  through the phone GPU with a CPU fallback, while the existing llama.cpp GGUF
+  models (Qwen3 and imported files) keep working through the same picker. The
+  fast tier now recommends Gemma 4 E2B on 6 GB phones; the model catalogue and
+  download store accept `.litertlm` files beside `.gguf`.
 - Payment classification matches payment words as whole words, so scrolling an
   expense list or tapping a row named "Rent Payment"/"Freelance Payment" is not
   mistaken for paying; a bare "Payment"/"Pay" control on a total still asks. A

@@ -65,3 +65,12 @@ Third-party components
    the camera with AndroidX CameraX (Apache-2.0). The segmentation model runs
    locally; no photo leaves the phone. Use of ML Kit is governed by the Google
    APIs Terms of Service.
+
+10. LiteRT-LM
+    Project: https://github.com/google-ai-edge/LiteRT-LM
+    License: Apache-2.0.
+    The Android on-device model runtime for `.litertlm` files (Gemma 4 E2B / E4B
+    entries in the local model catalogue) uses the LiteRT-LM Android library.
+    Model weights are downloaded on request through Settings and are not bundled
+    in the APK. The Gemma 4 LiteRT-LM model cards are published under
+    Apache-2.0.

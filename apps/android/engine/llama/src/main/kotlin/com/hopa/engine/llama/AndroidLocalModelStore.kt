@@ -52,7 +52,7 @@ class AndroidLocalModelStore(context: Context) : LocalModelStore {
             return@withContext ImportOutcome.Failed(ImportFailure.NETWORK)
         }
         downloads.mkdirs()
-        val part = File(downloads, "${spec.id}.gguf.part")
+        val part = File(downloads, "${spec.id}.part")
         var existing = if (part.isFile) part.length() else 0L
         if (spec.bytes > 0 && existing > spec.bytes) {
             part.delete()
@@ -124,6 +124,7 @@ class AndroidLocalModelStore(context: Context) : LocalModelStore {
 
     override suspend fun delete(id: String): Boolean =
         withContext(Dispatchers.IO) {
+            File(downloads, "$id.part").delete()
             File(downloads, "$id.gguf.part").delete()
             store.delete(id)
         }

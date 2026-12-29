@@ -220,7 +220,8 @@ class LocalModelViewModel @Inject constructor(
             ImportFailure.NETWORK ->
                 "The download stopped. Tap Download again and it continues where it left off."
             ImportFailure.STORAGE -> "Not enough space to finish this model. Remove a model first."
-            ImportFailure.UNSUPPORTED_FILE -> "This file is not a GGUF model. Choose a .gguf file."
+            ImportFailure.UNSUPPORTED_FILE ->
+                "This file is not a supported model. Choose a .gguf, .litertlm or .task file."
             ImportFailure.CORRUPT -> "The file is damaged or incomplete. Download it again."
         }
     }

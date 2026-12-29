@@ -16,7 +16,7 @@ import java.security.MessageDigest
 class FileModelStore(private val root: File) {
     fun installed(): List<InstalledModel> = root.listFiles()
         .orEmpty()
-        .filter { it.isFile && it.name.endsWith(".gguf") }
+        .filter { it.isFile && MODEL_EXTENSIONS.any { extension -> it.name.endsWith(".$extension") } }
         .mapNotNull { file ->
             val id = file.name.substringBeforeLast('-', missingDelimiterValue = "")
             if (id.isBlank()) null else InstalledModel(id, file, file.length())
@@ -64,7 +64,7 @@ class FileModelStore(private val root: File) {
             part.delete()
             return ImportOutcome.HashMismatch(expected = spec.sha256, actual = actual)
         }
-        val target = File(root, "${spec.id}-${actual.take(8)}.gguf")
+        val target = File(root, "${spec.id}-${actual.take(8)}.${extensionOf(spec)}")
         val previous = modelFor(spec.id)?.file
         if (!part.renameTo(target)) {
             part.delete()
@@ -108,7 +108,7 @@ class FileModelStore(private val root: File) {
             return ImportOutcome.HashMismatch(expected = spec.sha256, actual = actual)
         }
         root.mkdirs()
-        val target = File(root, "${spec.id}-${actual.take(8)}.gguf")
+        val target = File(root, "${spec.id}-${actual.take(8)}.${extensionOf(spec)}")
         val previous = modelFor(spec.id)?.file
         if (!source.renameTo(target)) {
             // Same volume should rename; if it does not, copy and keep the source
@@ -146,8 +146,14 @@ class FileModelStore(private val root: File) {
         return removed
     }
 
+    private fun extensionOf(spec: ModelSpec): String {
+        val name = spec.file.substringAfterLast('/').substringAfterLast('.', "")
+        return name.lowercase().takeIf { it in MODEL_EXTENSIONS } ?: "gguf"
+    }
+
     private companion object {
         const val DEFAULT_BUFFER = 64 * 1024
         const val STALE_PART_MILLIS = 24L * 60 * 60 * 1000
+        val MODEL_EXTENSIONS = setOf("gguf", "litertlm", "task")
     }
 }

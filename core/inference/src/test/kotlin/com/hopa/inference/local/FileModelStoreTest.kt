@@ -118,6 +118,23 @@ class FileModelStoreTest {
     }
 
     @Test
+    fun a_litertlm_import_keeps_its_extension_and_is_discovered() {
+        val store = FileModelStore(dir)
+        val litertSpec = spec().copy(
+            id = "gemma4-e2b",
+            file = "gemma-4-E2B-it.litertlm",
+            runtime = ModelRuntime.LITERT_LM,
+        )
+
+        val outcome = store.import(ByteArrayInputStream(payload), litertSpec)
+
+        assertTrue(outcome is ImportOutcome.Imported)
+        val installed = store.installed().single()
+        assertEquals("gemma4-e2b", installed.id)
+        assertTrue(installed.file.name.endsWith(".litertlm"))
+    }
+
+    @Test
     fun a_finished_download_is_adopted_without_a_copy() {
         val source = File(dir, "download.part").apply { writeBytes(payload) }
         val store = FileModelStore(File(dir, "models"))

@@ -19,6 +19,7 @@ data class ModelSpec(
     val name: String,
     val modelClass: ModelClass,
     val file: String = "",
+    val runtime: ModelRuntime = ModelRuntime.LLAMA,
     val parameters: String,
     val quantization: String = "Q4_K_M",
     val bytes: Long,

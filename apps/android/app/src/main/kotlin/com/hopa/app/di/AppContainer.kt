@@ -440,11 +440,11 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             ?: id.ifBlank { "on-device" }
         val version = file.name
             .substringAfterLast('-', "")
-            .removeSuffix(".gguf")
+            .substringBeforeLast('.', "")
         return if (version.isBlank()) name else "$name ($version)"
     }
 
-    /** The model directory: one file per catalogue id, named `<id>-<hash>.gguf`. */
+    /** The model directory: one file per catalogue id, named `<id>-<hash>.<format>`. */
     private fun modelDir(): java.io.File = java.io.File(context.filesDir, "models")
 
     /**
@@ -455,7 +455,13 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
      */
     private fun localModelFile(): java.io.File? {
         val files = modelDir().listFiles()
-            ?.filter { it.isFile && it.name.endsWith(".gguf") }
+            ?.filter {
+                it.isFile && (
+                    it.name.endsWith(".gguf") ||
+                        it.name.endsWith(".litertlm") ||
+                        it.name.endsWith(".task")
+                    )
+            }
             .orEmpty()
         if (selectedModel.isNotBlank()) {
             files.firstOrNull { it.name.startsWith("${selectedModel}-") }?.let { return it }
@@ -830,12 +836,25 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
      * One engine for the process: the file is resolved per turn, so importing or
      * deleting a model takes effect without a restart.
      */
-    private val localEngine: com.hopa.engine.llama.LlamaEngine = com.hopa.engine.llama.LlamaEngine(
-        pathProvider = { localModelFile()?.absolutePath },
-        thermalStatus = {
-            (context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager)
-                .currentThermalStatus
-        },
+    private val llamaEngine: com.hopa.engine.llama.LlamaEngine =
+        com.hopa.engine.llama.LlamaEngine(
+            pathProvider = { localModelFile()?.absolutePath },
+            thermalStatus = {
+                (context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager)
+                    .currentThermalStatus
+            },
+        )
+
+    private val litertEngine: com.hopa.engine.litertlm.LiteRtLmEngine =
+        com.hopa.engine.litertlm.LiteRtLmEngine(
+            pathProvider = { localModelFile()?.absolutePath },
+            cacheDirProvider = { context.cacheDir.absolutePath },
+        )
+
+    private val localEngine: RoutedLocalEngine = RoutedLocalEngine(
+        llama = llamaEngine,
+        litert = litertEngine,
+        fileProvider = { localModelFile() },
     )
 
     /** Free the model's memory when Android is short or the app is in the background. */

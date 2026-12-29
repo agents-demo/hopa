@@ -41,6 +41,14 @@ class LocalModelCatalogueTest {
     }
 
     @Test
+    fun the_fast_gemma_default_uses_litert_lm() {
+        val gemma = models.first { it.id == "gemma4-e2b" }
+        assertEquals(ModelRuntime.LITERT_LM, gemma.runtime)
+        assertTrue(gemma.url.endsWith(".litertlm"))
+        assertEquals("fast", gemma.speedClass)
+    }
+
+    @Test
     fun every_class_on_offer_has_at_least_one_candidate() {
         ModelClass.entries
             .filter { it != ModelClass.REASONING }

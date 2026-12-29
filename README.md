@@ -237,6 +237,9 @@ address in one tap.
 - Login, CAPTCHA and verification codes stay with you. Passwords and OTPs are
   never typed.
 - Some apps block automation; HOPA stops and hands over.
+- On-device answers can use Gemma 4 E2B/E4B LiteRT-LM models (GPU first, CPU
+  fallback) or any imported GGUF model through llama.cpp; choose the model in
+  Settings.
 - On Android, when a known-app anchor gets stuck, times out or cannot decide, the
   optional on-device decision model (mmBert, downloaded once from Settings)
   takes over the rest of the turn; if it cannot decide either, HOPA stops

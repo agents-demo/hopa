@@ -143,6 +143,7 @@ dependencies {
     implementation(project(":platform:privacy"))
     implementation(project(":platform:share"))
     implementation(project(":engine:llama"))
+    implementation(project(":engine:litertlm"))
     implementation(project(":platform:approval"))
     implementation(project(":feature:usage"))
     implementation(project(":feature:memory"))
