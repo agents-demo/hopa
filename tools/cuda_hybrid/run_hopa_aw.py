@@ -379,7 +379,7 @@ def main() -> None:
                 print(f"is_successful error: {exc}", flush=True)
 
             step_sources = (hopa_res or {}).get("stepSources", {})
-            tier_counts = {"anchors": 0, "mmbert": 0, "vlm": 0, "hybrid": 0, "model": 0, "other": 0}
+            tier_counts = {"anchors": 0, "mmbert": 0, "vlm": 0, "hybrid-det": 0, "hybrid-esc": 0, "hybrid": 0, "model": 0, "other": 0}
             for v in step_sources.values():
                 tier_counts[v if v in tier_counts else "other"] += 1
 

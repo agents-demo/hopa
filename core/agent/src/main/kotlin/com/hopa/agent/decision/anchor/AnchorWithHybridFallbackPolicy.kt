@@ -114,7 +114,7 @@ class AnchorWithHybridFallbackPolicy(
                     escalatedReason = wire
                     DecisionOutcome(
                         decision = Decision.NoPath,
-                        policy = hybrid.name,
+                        policy = HybridVlmDecisionPolicy.POLICY_ESC,
                         handoffs = handoffs,
                         why = "Hybrid failed ($wire: ${ev.detail}); escalating to remote model. $summary",
                     )
@@ -126,7 +126,7 @@ class AnchorWithHybridFallbackPolicy(
                                 "anchor triggered ($anchorTrigger) and hybrid failed ($wire): ${ev.detail}",
                             ),
                         ),
-                        policy = hybrid.name,
+                        policy = HybridVlmDecisionPolicy.POLICY_ESC,
                         handoffs = handoffs,
                         why = ev.detail,
                     )

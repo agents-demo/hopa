@@ -222,9 +222,24 @@ class AndroidLlamaHybridVlmPort(
             "back" -> VlmStepReply.Act(Action(kind = "ui.back"), why)
             "home" -> VlmStepReply.Act(Action(kind = "ui.home"), why)
             "open", "launch" -> {
-                val app = obj["app"]?.jsonPrimitive?.contentOrNull
+                val rawApp = obj["app"]?.jsonPrimitive?.contentOrNull?.trim()
                     ?: return VlmStepReply.Failed(HybridFailureReason.MALFORMED_OUTPUT, "open missing app: $obj")
-                VlmStepReply.Act(Action(kind = "ui.launch", app = app), why)
+                // Small VLMs sometimes echo a skill/display name ("pro_expense", "Files")
+                // instead of the Android package name; resolve it before ui.launch.
+                val resolvedApp = if ('.' in rawApp) {
+                    rawApp
+                } else {
+                    val normalized = rawApp.replace('_', ' ')
+                    HybridAppSkills.ALL.firstOrNull { s ->
+                        s.name.equals(rawApp, ignoreCase = true) ||
+                            s.appNames.any { it.equals(normalized, ignoreCase = true) }
+                    }?.packages?.firstOrNull()
+                        ?: HybridAppSkills.resolve(goal = normalized)?.packages?.firstOrNull()
+                        ?: HybridHelpers.resolveTargetAppPackage(normalized)
+                        ?: HybridHelpers.resolveTargetAppPackage(input.context.goal)
+                        ?: rawApp
+                }
+                VlmStepReply.Act(Action(kind = "ui.launch", app = resolvedApp), why)
             }
             "done", "finish", "answer" -> {
                 val answer = obj["answer"]?.jsonPrimitive?.contentOrNull

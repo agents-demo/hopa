@@ -137,30 +137,30 @@ class HybridP1FeaturesTest {
         val waitTracker = HybridProgressTracker(budget = HybridBudget())
         waitTracker.observeBeforeAction("s1")
         waitTracker.recordAction("ui.wait", "ui.wait|null|null|null|null,null|null", "wait 1")
-        assertNull(waitTracker.checkBudget())
+        assertNull(waitTracker.checkActionLoop())
         waitTracker.observeBeforeAction("s2")
         waitTracker.recordAction("ui.wait", "ui.wait|null|null|null|null,null|null", "wait 2")
-        assertEquals(HybridFailureReason.NO_PROGRESS_LOOP, waitTracker.checkBudget())
+        assertEquals(HybridFailureReason.NO_PROGRESS_LOOP, waitTracker.checkActionLoop())
 
         val sameTracker = HybridProgressTracker(budget = HybridBudget())
         repeat(5) { i ->
             sameTracker.observeBeforeAction("num_$i")
             sameTracker.recordAction("ui.tap", "tap_click_me", "Click Me")
-            assertNull(sameTracker.checkBudget(), "5 identical clicks must be allowed (e.g. BrowserMultiply)")
+            assertNull(sameTracker.checkActionLoop(), "5 identical clicks must be allowed (e.g. BrowserMultiply)")
         }
         sameTracker.observeBeforeAction("num_5")
         sameTracker.recordAction("ui.tap", "tap_click_me", "Click Me")
-        assertEquals(HybridFailureReason.NO_PROGRESS_LOOP, sameTracker.checkBudget())
+        assertEquals(HybridFailureReason.NO_PROGRESS_LOOP, sameTracker.checkActionLoop())
 
         val toggleTracker = HybridProgressTracker(budget = HybridBudget())
         repeat(3) { i ->
             toggleTracker.observeBeforeAction("tick_${i * 2}")
             toggleTracker.recordAction("ui.tap", "btn_start", "Start")
-            assertNull(toggleTracker.checkBudget())
+            assertNull(toggleTracker.checkActionLoop())
             toggleTracker.observeBeforeAction("tick_${i * 2 + 1}")
             toggleTracker.recordAction("ui.tap", "btn_pause", "Pause")
         }
-        assertEquals(HybridFailureReason.CYCLE_DETECTED, toggleTracker.checkBudget())
+        assertEquals(HybridFailureReason.CYCLE_DETECTED, toggleTracker.checkActionLoop())
     }
 
     @Test

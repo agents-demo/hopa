@@ -147,7 +147,7 @@ class HybridVlmDecisionPolicy(
             queryBuffer.observe(observation)
         }
         val screenHash = observation?.let(::screenSignature).orEmpty()
-        val loopFail = tracker.observeBeforeAction(screenHash)
+        val loopFail = tracker.observeBeforeAction(screenHash) ?: tracker.checkActionLoop()
         if (loopFail != null) {
             // Mirror hopa: give the local VLM a chance on loops/stalls before escalating to remote.
             if (vlm != null && !vlmLatched) {
@@ -169,7 +169,7 @@ class HybridVlmDecisionPolicy(
                 return HybridEval.Outcome(
                     DecisionOutcome(
                         decision = Decision.Act(action),
-                        policy = name,
+                        policy = POLICY_DET,
                         why = "Target app $targetPkg resolved from goal while on launcher.",
                     ),
                 )
@@ -180,12 +180,12 @@ class HybridVlmDecisionPolicy(
         datePickerSession.planNext(observation, cachedParams)?.let { (act, why) ->
             recordStep(act, why, countTowardStepLimit = false)
             onOutcome("hybrid datepicker: $why")
-            return HybridEval.Outcome(DecisionOutcome(decision = Decision.Act(act), policy = name, why = why))
+            return HybridEval.Outcome(DecisionOutcome(decision = Decision.Act(act), policy = POLICY_DET, why = why))
         }
         timePickerSession.planNext(observation, cachedParams, lastTapLabel, lastTapId)?.let { (act, why) ->
             recordStep(act, why, countTowardStepLimit = false)
             onOutcome("hybrid timepicker: $why")
-            return HybridEval.Outcome(DecisionOutcome(decision = Decision.Act(act), policy = name, why = why))
+            return HybridEval.Outcome(DecisionOutcome(decision = Decision.Act(act), policy = POLICY_DET, why = why))
         }
         HybridHelpers.timePickerModeToggleAction(observation)?.let { toggleAction ->
             recordStep(toggleAction, "timepicker text mode", countTowardStepLimit = false)
@@ -193,7 +193,7 @@ class HybridVlmDecisionPolicy(
             return HybridEval.Outcome(
                 DecisionOutcome(
                     decision = Decision.Act(toggleAction),
-                    policy = name,
+                    policy = POLICY_DET,
                     why = "Switched Material TimePicker to keyboard input mode.",
                 ),
             )
@@ -211,7 +211,7 @@ class HybridVlmDecisionPolicy(
                 return HybridEval.Outcome(
                     DecisionOutcome(
                         decision = Decision.Act(pick.action),
-                        policy = name,
+                        policy = POLICY_DET,
                         why = "Filled '${pick.fieldLabel}' with extracted ${pick.slot}.",
                     ),
                 )
@@ -223,7 +223,7 @@ class HybridVlmDecisionPolicy(
             slidSliderKeys += key
             recordStep(act, why, countTowardStepLimit = false)
             onOutcome("hybrid slider: $why")
-            return HybridEval.Outcome(DecisionOutcome(decision = Decision.Act(act), policy = name, why = why))
+            return HybridEval.Outcome(DecisionOutcome(decision = Decision.Act(act), policy = POLICY_DET, why = why))
         }
 
         // 1. Try fast packed-attention mmBERT ranking using hopa's EXACT trained format (shared_policy.py).
@@ -610,7 +610,9 @@ class HybridVlmDecisionPolicy(
     companion object {
         const val POLICY_MMBERT = "mmbert"
         const val POLICY_VLM = "vlm"
-        val POLICY_NAMES = setOf("hybrid", POLICY_MMBERT, POLICY_VLM)
+        const val POLICY_DET = "hybrid-det"
+        const val POLICY_ESC = "hybrid-esc"
+        val POLICY_NAMES = setOf("hybrid", POLICY_MMBERT, POLICY_VLM, POLICY_DET, POLICY_ESC)
         const val DEFAULT_MIN_TOP_LOGIT = -15.0
         const val DEFAULT_MIN_NAV_LOGIT = -10.0
         private val RISKY = listOf(

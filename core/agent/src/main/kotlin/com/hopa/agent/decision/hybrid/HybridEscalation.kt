@@ -92,13 +92,18 @@ class HybridProgressTracker(
 
     fun elapsedMillis(): Long = if (startedAtMs == 0L) 0L else (clock() - startedAtMs).coerceAtLeast(0L)
 
-    /** Check Tier A budget limits and wait/repeat/toggle loops before running another Hybrid step. */
+    /** Check Tier A hard budget limits before running another Hybrid step. */
     fun checkBudget(): HybridFailureReason? {
         startIfNeeded()
         if (stepsTaken >= budget.maxSteps) return HybridFailureReason.STEP_LIMIT
         if (budget.budgetMillis > 0L && elapsedMillis() >= budget.budgetMillis) {
             return HybridFailureReason.TIME_BUDGET
         }
+        return null
+    }
+
+    /** Check action-based Tier B loops (wait spam, identical repeats, alternating toggle cycles). */
+    fun checkActionLoop(): HybridFailureReason? {
         if (waitStreak >= budget.maxWaitStreak) return HybridFailureReason.NO_PROGRESS_LOOP
         if (sameActionStreak >= budget.maxSameActionStreak) return HybridFailureReason.NO_PROGRESS_LOOP
         if (isAlternatingActionCycle()) return HybridFailureReason.CYCLE_DETECTED

@@ -62,7 +62,7 @@ class HybridChainDecisionPolicy(
                     escalatedReason = wire
                     DecisionOutcome(
                         decision = Decision.NoPath,
-                        policy = hybrid.name,
+                        policy = HybridVlmDecisionPolicy.POLICY_ESC,
                         handoffs = handoffs,
                         why = "Hybrid failed ($wire: ${ev.detail}); escalating to remote model. $summary",
                     )
@@ -71,7 +71,7 @@ class HybridChainDecisionPolicy(
                         decision = Decision.Failed(
                             HopaError(ErrorCodes.BLOCKED, "hybrid failed ($wire): ${ev.detail}"),
                         ),
-                        policy = hybrid.name,
+                        policy = HybridVlmDecisionPolicy.POLICY_ESC,
                         handoffs = handoffs,
                         why = ev.detail,
                     )
