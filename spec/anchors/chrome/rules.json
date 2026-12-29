@@ -75,6 +75,45 @@
       "description": "Open with chooser -> tap Chrome to render the file"
     },
     {
+      "id": "r06c-open-accept-terms",
+      "decision": "s_chrome_signin",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_open",
+        "browser_url"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s_chrome_terms",
+      "probability": 0.95,
+      "description": "Chrome first-run terms -> tap Accept & continue to reach the sync sign-in prompt"
+    },
+    {
+      "id": "r06d-open-dismiss-signin",
+      "decision": "s_home",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_open",
+        "browser_url"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s_chrome_signin",
+      "probability": 0.95,
+      "description": "Chrome first-run Turn on sync? prompt -> tap No thanks to reach Chrome home"
+    },
+    {
+      "id": "r06b-open-dismiss-welcome",
+      "decision": "s_home",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_open",
+        "browser_url"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s_chrome_welcome",
+      "probability": 0.95,
+      "description": "Chrome first-run Welcome to Chrome -> tap Use without an account to reach Chrome home"
+    },
+    {
       "id": "r07-open-done",
       "decision": "finish",
       "intent_kind": "mission_kind",

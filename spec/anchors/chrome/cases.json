@@ -79,6 +79,67 @@
       "expected": "s_chooser"
     },
     {
+      "id": "c05b-open-tap-file-first-run-welcome",
+      "task": "Open file Downloads/task.html",
+      "kind": "browser_open",
+      "question": "",
+      "calls": [
+        "s_page",
+        "s_files_ready",
+        "s_chrome_welcome"
+      ],
+      "options": [
+        "finish",
+        "s_home"
+      ],
+      "expected": "s_home"
+    },
+    {
+      "id": "c05c-open-direct-file-page-done",
+      "task": "Open file Downloads/task.html",
+      "kind": "browser_open",
+      "question": "",
+      "calls": [
+        "s_page",
+        "s_files_ready",
+        "s_file_page"
+      ],
+      "options": [
+        "finish",
+        "s_url_focused"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c05d-open-first-run-terms",
+      "task": "Open file Downloads/task.html",
+      "kind": "browser_open",
+      "question": "",
+      "calls": [
+        "s_chrome_terms"
+      ],
+      "options": [
+        "finish",
+        "s_chrome_signin"
+      ],
+      "expected": "s_chrome_signin"
+    },
+    {
+      "id": "c05e-open-first-run-signin",
+      "task": "Open file Downloads/task.html",
+      "kind": "browser_open",
+      "question": "",
+      "calls": [
+        "s_chrome_terms",
+        "s_chrome_signin"
+      ],
+      "options": [
+        "finish",
+        "s_home"
+      ],
+      "expected": "s_home"
+    },
+    {
       "id": "c06-open-choose-chrome",
       "task": "Open file Downloads/task.html",
       "kind": "browser_open",

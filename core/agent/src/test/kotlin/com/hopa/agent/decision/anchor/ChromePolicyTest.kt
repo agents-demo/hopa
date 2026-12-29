@@ -22,12 +22,20 @@ class ChromePolicyTest {
 
     private fun newPolicy(goal: String) = AnchorDecisionPolicy(goal, listOf(app), clock = { now })
 
+    private fun newMissionPolicy(goal: String) =
+        AnchorDecisionPolicy(goal, listOf(app), mission = MissionParser.parse(app, goal), clock = { now })
+
     private fun screen(pkg: String, vararg children: ObservationNode) = Observation(
         id = "obs",
         timestamp = 0,
         screenSize = ScreenSize(1080, 2179),
         app = pkg,
         tree = ObservationNode(ref = "root", type = "root", children = children.toList()),
+    )
+
+    private fun home() = screen(
+        "com.google.android.apps.nexuslauncher",
+        ObservationNode(ref = "app", text = "Chrome"),
     )
 
     private fun chromePage(url: String) = screen(
@@ -62,6 +70,58 @@ class ChromePolicyTest {
             children = listOf(
                 ObservationNode(ref = "chrome_label", id = "android:id/text1", text = "Chrome"),
             ),
+        ),
+    )
+
+    private fun chromeHome() = screen(
+        chrome,
+        ObservationNode(ref = "search_box", id = "$chrome:id/search_box"),
+        ObservationNode(
+            ref = "search_box_text",
+            id = "$chrome:id/search_box_text",
+            text = "search or type web address",
+            clickable = true,
+        ),
+        ObservationNode(ref = "feed", id = "$chrome:id/feed_stream_recycler_view"),
+    )
+
+    private fun chromeWelcome() = screen(
+        chrome,
+        ObservationNode(ref = "welcome_title", text = "Welcome to Chrome"),
+        ObservationNode(ref = "add_account", text = "Add account to device", clickable = true),
+        ObservationNode(
+            ref = "use_without_account",
+            id = "$chrome:id/signin_fre_dismiss_button",
+            text = "Use without an account",
+            clickable = true,
+        ),
+    )
+
+    private fun chromeTerms() = screen(
+        chrome,
+        ObservationNode(ref = "terms_title", text = "Welcome to Chrome"),
+        ObservationNode(
+            ref = "accept_terms",
+            id = "$chrome:id/terms_accept",
+            text = "Accept & continue",
+            clickable = true,
+        ),
+    )
+
+    private fun chromeSignIn() = screen(
+        chrome,
+        ObservationNode(ref = "sync_title", text = "Turn on sync?"),
+        ObservationNode(
+            ref = "no_thanks",
+            id = "$chrome:id/negative_button",
+            text = "No thanks",
+            clickable = true,
+        ),
+        ObservationNode(
+            ref = "add_account",
+            id = "$chrome:id/signin_fre_continue_button",
+            text = "Add account",
+            clickable = true,
         ),
     )
 
@@ -145,24 +205,94 @@ class ChromePolicyTest {
     }
 
     @Test
-    fun `a chat turn opens Files first so the file flow is not blocked by background launches`() {
+    fun `tapping the file opens the local page directly without a chooser and finishes`() {
+        val goal = "Open Downloads/task.html"
+        val policy = newPolicy(goal)
+
+        val pickFile = decide(goal, filesReady(), policy, 0) as Decision.Act
+        assertEquals("ui.tap", pickFile.action.kind)
+        assertEquals("file_row", pickFile.action.ref)
+
+        val done = decide(goal, filePage(), policy, 1)
+        assertTrue(done is Decision.Say, "expected finish on the directly opened file page, got $done")
+    }
+
+    @Test
+    fun `a fresh Chrome launches first and gets through terms and sync before opening the file`() {
+        val goal = "Open file Downloads/task.html"
+        val policy = newMissionPolicy(goal)
+
+        val launch = decide(goal, home(), policy, 0) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals(chrome, launch.action.app)
+
+        val accept = decide(goal, chromeTerms(), policy, 1) as Decision.Act
+        assertEquals("ui.tap", accept.action.kind)
+        assertEquals("accept_terms", accept.action.ref)
+
+        val noThanks = decide(goal, chromeSignIn(), policy, 2) as Decision.Act
+        assertEquals("ui.tap", noThanks.action.kind)
+        assertEquals("no_thanks", noThanks.action.ref)
+
+        val openFiles = decide(goal, chromeHome(), policy, 3) as Decision.Act
+        assertEquals("ui.launch", openFiles.action.kind)
+        assertEquals(files, openFiles.action.app)
+
+        val pickFile = decide(goal, filesReady(), policy, 4) as Decision.Act
+        assertEquals("ui.tap", pickFile.action.kind)
+        assertEquals("file_row", pickFile.action.ref)
+
+        val done = decide(goal, filePage(), policy, 5)
+        assertTrue(done is Decision.Say, "expected finish after first-run onboarding, got $done")
+    }
+
+    @Test
+    fun `a fresh Chrome welcome screen is dismissed once and the file is then opened from Files`() {
+        val goal = "Open file Downloads/task.html"
+        val policy = newMissionPolicy(goal)
+
+        val launch = decide(goal, home(), policy, 0) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals(chrome, launch.action.app)
+
+        val dismiss = decide(goal, chromeWelcome(), policy, 1) as Decision.Act
+        assertEquals("ui.tap", dismiss.action.kind)
+        assertEquals("use_without_account", dismiss.action.ref)
+
+        val openFiles = decide(goal, chromeHome(), policy, 2) as Decision.Act
+        assertEquals("ui.launch", openFiles.action.kind)
+        assertEquals(files, openFiles.action.app)
+
+        val pickFile = decide(goal, filesReady(), policy, 3) as Decision.Act
+        assertEquals("ui.tap", pickFile.action.kind)
+        assertEquals("file_row", pickFile.action.ref)
+
+        val done = decide(goal, filePage(), policy, 4)
+        assertTrue(done is Decision.Say, "expected finish after first-run onboarding, got $done")
+    }
+
+    @Test
+    fun `a chat turn launches Chrome first so a fresh first-run screen is cleared before Files`() {
         val goal = "Open Downloads/task.html"
         val parsed = MissionParser.parse(app, goal)
         val policy = AnchorDecisionPolicy(goal, listOf(app), mission = parsed, clock = { now })
-        val launch = decide(
-            goal,
-            screen("com.hopa.android", ObservationNode(ref = "composer", text = "Ask HOPA...")),
-            policy,
-            0,
-        ) as Decision.Act
+        val launch = decide(goal, home(), policy, 0) as Decision.Act
         assertEquals("ui.launch", launch.action.kind)
-        assertEquals(files, launch.action.app)
+        assertEquals(chrome, launch.action.app)
 
-        val pickFile = decide(goal, filesReady(), policy, 1) as Decision.Act
+        val accept = decide(goal, chromeTerms(), policy, 1) as Decision.Act
+        assertEquals("accept_terms", accept.action.ref)
+        val noThanks = decide(goal, chromeSignIn(), policy, 2) as Decision.Act
+        assertEquals("no_thanks", noThanks.action.ref)
+        val openFiles = decide(goal, chromeHome(), policy, 3) as Decision.Act
+        assertEquals("ui.launch", openFiles.action.kind)
+        assertEquals(files, openFiles.action.app)
+
+        val pickFile = decide(goal, filesReady(), policy, 4) as Decision.Act
         assertEquals("file_row", pickFile.action.ref)
-        val pickChrome = decide(goal, chooser(), policy, 2) as Decision.Act
+        val pickChrome = decide(goal, chooser(), policy, 5) as Decision.Act
         assertEquals("chrome_row", pickChrome.action.ref)
-        val done = decide(goal, filePage(), policy, 3)
+        val done = decide(goal, filePage(), policy, 6)
         assertTrue(done is Decision.Say, "expected finish, got $done")
     }
 

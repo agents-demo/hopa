@@ -5,15 +5,143 @@
     "device": "Xiaomi M2102J20SG (Android 12, API 31)",
     "screen": "1080x2179",
     "app_version": "Chrome 159.0.8154.112",
-    "states": "11",
-    "transitions": "12",
+    "states": "14",
+    "transitions": "14",
     "task": "Open a local file from Downloads in Chrome (BrowserOpen) or open a website in Chrome (BrowserUrl)",
-    "note": "Captured from live uiautomator dumps of com.android.chrome 159.0.8154.112 and the Android Files app on the connected test device. BrowserUrl uses the catalog's https:// deep link to Chrome, with an address-bar UI fallback. BrowserOpen has no safe file:// or content:// link channel: the Chrome anchor declares the Files app and the system resolver in ui_packages and starts the flow by launching Files (mission_launch, because Android/MIUI blocks starting another app from the background after Chrome is up), opens Downloads, taps the requested file, and chooses Chrome in the 'Open with' chooser. Chrome then shows the local file through a content:// document URL; the file page state checks that URL prefix rather than the file name because Files hands Chrome a document id. No personal account text is used as a landmark.",
+    "note": "Captured from live uiautomator dumps of com.android.chrome 109.0.5414.123 (sdk_gphone64_x86_64, Android 13) and the Android Files app on the AndroidWorld emulator. BrowserUrl uses the catalog's https:// deep link to Chrome, with an address-bar UI fallback. BrowserOpen launches Chrome first to clear its first-run onboarding (terms/sync sign-in or Welcome to Chrome), then opens the requested file from Files. On the AVD tapping the file after onboarding opens Chrome directly on the content:// document page (the chooser path remains for devices like MIUI that show one). Chrome then shows the local file through a content:// document URL; the file page state checks that URL prefix rather than the file name because Files hands Chrome a document id. No personal account text is used as a landmark.",
     "generated_from": "live uiautomator dumps of com.android.chrome and com.google.android.documentsui on 2026-12-27",
     "templating": "${url} = site address without scheme (e.g. google.com); ${subfolder} = folder label in Files (e.g. Downloads); ${filename} = file name in that folder (e.g. task.html)",
     "synthetic_states": []
   },
   "states": [
+    {
+      "id": "s_chrome_signin",
+      "label": "Chrome first-run sync sign-in prompt (No thanks)",
+      "final": false,
+      "identify": {
+        "priority": 86,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/negative_button"
+          },
+          {
+            "kind": "text",
+            "value": "No thanks",
+            "id": "com.android.chrome:id/negative_button"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.android.chrome:id/url_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/negative_button",
+          "com.android.chrome:id/signin_fre_continue_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s_home",
+          "op": "click",
+          "action": "ui.click(No thanks)",
+          "target": "the Chrome first-run No thanks button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.chrome:id/negative_button",
+            "match": "exact"
+          },
+          "wait_ms": 1000
+        }
+      ],
+      "explored": [
+        "Turn on sync? shows No thanks (negative_button) and Add account; No thanks lands on Chrome home."
+      ]
+    },
+    {
+      "id": "s_chrome_terms",
+      "label": "Chrome first-run terms (Accept & continue)",
+      "final": false,
+      "identify": {
+        "priority": 86,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/terms_accept"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.android.chrome:id/url_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/terms_accept",
+          "com.android.chrome:id/terms_text"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s_chrome_signin",
+          "op": "click",
+          "action": "ui.click(Accept & continue)",
+          "target": "the Chrome first-run Accept & continue button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.chrome:id/terms_accept",
+            "match": "exact"
+          },
+          "wait_ms": 1000
+        }
+      ],
+      "explored": [
+        "AndroidWorld clears Chrome data before Browser tasks: launching Chrome shows the Welcome to Chrome terms screen with Accept & continue, then the Turn on sync? prompt with No thanks."
+      ]
+    },
+    {
+      "id": "s_chrome_welcome",
+      "label": "Chrome first-run welcome (Add account / Use without an account)",
+      "final": false,
+      "identify": {
+        "priority": 85,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/signin_fre_dismiss_button"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.android.chrome:id/url_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/signin_fre_dismiss_button",
+          "com.android.chrome:id/signin_fre_continue_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s_home",
+          "op": "click",
+          "action": "ui.click(Use without an account)",
+          "target": "the Chrome first-run Use without an account button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.chrome:id/signin_fre_dismiss_button",
+            "match": "exact"
+          },
+          "wait_ms": 1000
+        }
+      ],
+      "explored": [
+        "AndroidWorld clears Chrome data before Browser tasks: tapping task.html opens the first-run Welcome to Chrome screen (Add account to device / Use without an account); dismissing it lands on Chrome home."
+      ]
+    },
     {
       "id": "s_home",
       "label": "Chrome new tab / home with the search box",

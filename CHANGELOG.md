@@ -2,6 +2,10 @@
 
 ## Unreleased - app
 
+- The core agent loop step budget is 50 (`LoopConfig.maxSteps`) for model and
+  anchor steps alike; the old 14/28 per-mode caps are gone. The AndroidWorld
+  benchmark drivers leave `--max-steps` at 0 by default so they use the core
+  default unless an explicit override is passed.
 - The Chrome anchor (`spec/anchors/chrome`, `com.android.chrome`) covers the supplied
   browser prompts: `BrowserOpen` ("Open file {file}" / "Open Downloads/task.html") and
   `BrowserUrl` ("Open site {url}" / "Open site google.com"). `BrowserUrl` uses the
@@ -9,16 +13,19 @@
   Chrome's address bar and tapping the matching navigation suggestion when the link
   misses. `BrowserOpen` cannot use a `file://` or `content://` link (the link
   allowlist rejects local file reads), so the Chrome anchor lists Android Files and
-  the system resolver in `ui_packages`, starts the flow in Files via `mission_launch`
-  (so Android/MIUI does not block a background app launch after Chrome is already
-  up), opens the requested folder and file, picks Chrome in the "Open with"
-  chooser, and finishes on the rendered `content://` file page. Anchor graph
+  the system resolver in `ui_packages`, launches Chrome first to clear its first-run
+  onboarding (terms, sync sign-in or Welcome to Chrome), then opens the requested
+  folder and file from Files, picks Chrome in the "Open with" chooser when one
+  appears, and finishes on the rendered `content://` file page (on the AndroidWorld
+  emulator tapping the file after onboarding opens Chrome directly). Anchor graph
   transitions gain a generic `launch` op (`ui.launch`), and the Android
   accessibility device can launch a package that exposes a MAIN activity without
   a launcher alias (Android Files on MIUI). The single-app task catalog exposes
   `chrome.browser_open` and `chrome.browser_url`, and the capability manifest is
   regenerated. Verified live on the connected device with both concrete prompts
-  through the replay driver and the visible HOPA chat UI.
+  through the replay driver and the visible HOPA chat UI, and `BrowserDraw` passes
+  with the Chrome anchor opening the file and the next model/canvas step drawing and
+  submitting it.
 - A **Contacts anchor** (`spec/anchors/contacts`, mission `add_contact`): "Create a new
   contact for <name>. Their number is <number>." becomes a deterministic flow (contacts
   list, create contact, first name, last name, phone, Save, the contact's detail page)

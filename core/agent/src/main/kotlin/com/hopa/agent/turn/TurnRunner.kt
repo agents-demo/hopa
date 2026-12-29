@@ -734,9 +734,11 @@ class TurnRunner(
             knowledge = tables,
             decisions = decisions,
             maxTokensPerTurn = request.maxTokensPerTurn,
-            config = com.hopa.agent.loop.LoopConfig(
-                maxSteps = if (request.maxSteps > 0) request.maxSteps else 14,
-            ),
+            config = if (request.maxSteps > 0) {
+                com.hopa.agent.loop.LoopConfig(maxSteps = request.maxSteps)
+            } else {
+                com.hopa.agent.loop.LoopConfig()
+            },
             trail = trail,
         )
         return loop.run(
@@ -775,15 +777,10 @@ class TurnRunner(
         graphInChain: Boolean = false,
         beforeStep: suspend () -> StepGate = { StepGate.Proceed },
     ): TurnOutcome {
-        // An anchor mission spans a launch, the settle re-observations and a
-        // whole app flow (maps: home -> search -> place -> route); the
-        // single-app loop's 14 steps run out right after the destination
-        // commit. The scenario runner already gives its steps 28; the
-        // graph/anchor chain gets the same budget here.
+        // Every turn uses the core LoopConfig default unless the caller
+        // explicitly overrides maxSteps.
         val config = if (request.maxSteps > 0) {
             com.hopa.agent.loop.LoopConfig(maxSteps = request.maxSteps)
-        } else if (graphInChain) {
-            com.hopa.agent.loop.LoopConfig(maxSteps = 28)
         } else {
             com.hopa.agent.loop.LoopConfig()
         }

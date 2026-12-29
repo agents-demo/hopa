@@ -577,10 +577,11 @@ class ScenarioOrchestrator(
                 visibleWeb = request.visibleWeb,
                 knowledge = tables,
                 maxTokensPerTurn = request.maxTokensPerTurn,
-                // One scenario step spans a whole mission: launches, route
-                // computation and settling screens need more than the
-                // single-app loop's 14 steps.
-                config = LoopConfig(maxSteps = if (request.maxSteps > 0) request.maxSteps else 28),
+                config = if (request.maxSteps > 0) {
+                    LoopConfig(maxSteps = request.maxSteps)
+                } else {
+                    LoopConfig()
+                },
             )
             val result = loop.run(
                 runId = "${request.runId}-step${index + 1}",

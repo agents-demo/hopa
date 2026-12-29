@@ -10,6 +10,9 @@
   "home_states": [
     "s_home",
     "s_page",
+    "s_chrome_signin",
+    "s_chrome_terms",
+    "s_chrome_welcome",
     "s_file_page",
     "s_page_site",
     "s_files_ready",
@@ -69,7 +72,7 @@
     ]
   },
   "mission_launch": {
-    "browser_open": "com.google.android.documentsui"
+    "browser_open": "com.android.chrome"
   },
   "kind_terminals": {
     "browser_open": [
@@ -85,7 +88,7 @@
     "s_page_site"
   ],
   "out_of_scope_vars": {
-    "file": "Local files are opened from the Android Files app and handed to Chrome through the system 'Open with' chooser; the anchor drives that UI instead of using a file:// or content:// link.",
+    "file": "Local files are opened from the Android Files app and handed to Chrome. On a fresh Chrome the anchor first launches Chrome and dismisses its first-run onboarding (terms, sync sign-in or Welcome to Chrome), then opens the file in Files and chooses Chrome in the system chooser when one appears; it never uses a file:// or content:// link.",
     "url": "Sites open through the catalog's https:// deep link when possible, with the Chrome address-bar flow as the UI fallback. A scheme in the prompt is stripped and HTTPS is used."
   },
   "error_texts": [
