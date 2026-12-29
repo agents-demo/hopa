@@ -12,13 +12,13 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Pro Expense add, view, approval-gated delete and the read-only missions on the shipped graph. */
+/** Pro Expense add, view and approval-gated delete on the shipped graph. */
 class ProExpensePolicyTest {
     private val app = AnchorCatalog.load(listOf("pro_expense")).single()
     private val add = "Add the following expenses expense:\n" +
         "name|amount_dollars|category_name|note\n" +
         "Restaurant Meal|$24.5|Food|Paid by card"
-    private val addOffscreen = "Add the following expense:\n" +
+    private val addOffscreen = "Add the following expenses expense:\n" +
         "name|amount_dollars|category_name|note\n" +
         "Dentist|80|Health Care|Checkup"
     private val delete = "Delete the following expense : Restaurant"
@@ -85,6 +85,20 @@ class ProExpensePolicyTest {
         node("recent_row", id = "cd_expense", clickable = true),
     )
 
+    private fun language() = screen(
+        node("welcome", text = "Hello! Welcome to Pro Expense", id = "tv_welcome"),
+        node("lang_title", text = "Choose Language", id = "tv_lang"),
+        node("languages", id = "rv_languages"),
+        node("continue", text = "NEXT", id = "btn_continue", clickable = true),
+    )
+
+    private fun currency() = screen(
+        node("welcome", text = "Hello! Welcome to Pro Expense", id = "tv_welcome"),
+        node("curr_title", text = "Choose Currency", id = "tv_lang"),
+        node("currencies", id = "rv_currencies"),
+        node("continue", text = "CONTINUE", id = "btn_continue", clickable = true),
+    )
+
     private fun entryBlank() = screen(
         node("title", text = "Expense Entry"),
         node("abl_entry", id = "abl_entry"),
@@ -105,6 +119,23 @@ class ProExpensePolicyTest {
         node("rv_category", id = "rv_category"),
         *chips.map { node("chip_$it", text = it, id = "tv_name") }.toTypedArray(),
         node("save", text = "SAVE", id = "btn_save", clickable = true),
+    )
+
+    private fun drawer() = screen(
+        node("nv_main", id = "nv_main"),
+        node("nav_view", id = "design_navigation_view"),
+        node("dest_home", id = "dest_home", clickable = true),
+        node("dest_logs", id = "dest_expense_logs", clickable = true),
+        node("dest_stats", id = "dest_statistics", clickable = true),
+        node("app_name", text = "Pro Expense", id = "tv_app_name"),
+        node("stats", text = "Statistics", id = "design_menu_item_text", type = "android.widget.CheckedTextView", clickable = true),
+        node(
+            "menu_logs",
+            text = "Expense Logs",
+            id = "design_menu_item_text",
+            type = "android.widget.CheckedTextView",
+            clickable = true,
+        ),
     )
 
     private fun logs(rows: List<Pair<String, String>> = listOf("meal" to "row_meal")) = screen(
@@ -133,50 +164,6 @@ class ProExpensePolicyTest {
         node("close", id = "imv_drop_close", clickable = true),
         node("description", text = "will be deleted!", id = "tv_delete_description"),
         node("confirm", text = "CONFIRM", id = "btn_confirm", clickable = true),
-    )
-
-    private fun filter(ascChecked: Boolean) = screen(
-        node("sheet", id = "design_bottom_sheet"),
-        node("filter_title", text = "Filter", id = "tv_filter"),
-        node("start_date", id = "cv_start_date"),
-        node("end_date", id = "cv_end_date"),
-        node("toggle", id = "tg_date_order"),
-        node(
-            "asc",
-            text = "ASC",
-            id = "btn_date_order_asc",
-            type = "android.widget.CompoundButton",
-            clickable = true,
-            checked = ascChecked,
-        ),
-        node(
-            "desc",
-            text = "DESC",
-            id = "btn_date_order_desc",
-            type = "android.widget.CompoundButton",
-            clickable = true,
-            checked = !ascChecked,
-        ),
-        node("apply", text = "APPLY FILTER", id = "btn_apply_filter", clickable = true),
-    )
-
-    private fun drawer() = screen(
-        node("nv_main", id = "nv_main"),
-        node("nav_view", id = "design_navigation_view"),
-        node("dest_home", id = "dest_home", clickable = true),
-        node("dest_logs", id = "dest_expense_logs", clickable = true),
-        node("dest_stats", id = "dest_statistics", clickable = true),
-        node("app_name", text = "Pro Expense", id = "tv_app_name"),
-        node("stats", text = "Statistics", type = "android.widget.CheckedTextView", clickable = true),
-    )
-
-    private fun stats() = screen(
-        node("ab_statistic", id = "ab_statistic"),
-        node("tb_statistic", id = "tb_statistic"),
-        node("nsv_statistic", id = "nsv_statistic"),
-        node("cv_statistic", id = "cv_statistic"),
-        node("title", text = "Statistics"),
-        node("category_title", text = "Category Statistics", id = "tv_category_statistics"),
     )
 
     @Test
@@ -266,6 +253,45 @@ class ProExpensePolicyTest {
     }
 
     @Test
+    fun `show expense log opens the drawer, logs and finishes on them`() {
+        val goal = "Show expense log"
+        val policy = AnchorDecisionPolicy(goal, listOf(app))
+        val nav = decide(goal, home(), policy, 0) as Decision.Act
+        assertEquals("nav", nav.action.ref)
+
+        val logsItem = decide(goal, drawer(), policy, 1) as Decision.Act
+        assertEquals("menu_logs", logsItem.action.ref)
+
+        val done = decide(goal, logs(), policy, 2)
+        assertTrue(done is Decision.Say)
+        assertTrue((done as Decision.Say).answer.startsWith("Done:"))
+    }
+
+    @Test
+    fun `first-run choose language and currency screens reach home before the mission`() {
+        val goal = "Show expense log"
+        val policy = AnchorDecisionPolicy(goal, listOf(app))
+
+        val next = decide(goal, language(), policy, 0) as Decision.Act
+        assertEquals("ui.tap", next.action.kind)
+        assertEquals("continue", next.action.ref)
+
+        val cont = decide(goal, currency(), policy, 1) as Decision.Act
+        assertEquals("ui.tap", cont.action.kind)
+        assertEquals("continue", cont.action.ref)
+
+        val nav = decide(goal, home(), policy, 2) as Decision.Act
+        assertEquals("nav", nav.action.ref)
+
+        val logsItem = decide(goal, drawer(), policy, 3) as Decision.Act
+        assertEquals("menu_logs", logsItem.action.ref)
+
+        val done = decide(goal, logs(), policy, 4)
+        assertTrue(done is Decision.Say)
+        assertTrue((done as Decision.Say).answer.startsWith("Done:"))
+    }
+
+    @Test
     fun `view expense prefers a case-insensitive exact name over a longer containing name`() {
         val rows = listOf("meal" to "row_meal", "Restaurant Meal" to "row_rest")
         val policy = AnchorDecisionPolicy(viewMeal, listOf(app))
@@ -279,59 +305,5 @@ class ProExpensePolicyTest {
         val openRest = decide(viewRestaurant, logs(rows), prefixPolicy, 1) as Decision.Act
         assertEquals("ui.tap", openRest.action.kind)
         assertEquals("row_rest", openRest.action.ref)
-    }
-
-    @Test
-    fun `sort ascending selects ASC before applying the filter and finishes on the logs`() {
-        val goal = "Sort expenses by date ascending."
-        val policy = AnchorDecisionPolicy(goal, listOf(app))
-        val more = decide(goal, home(), policy, 0) as Decision.Act
-        assertEquals("more", more.action.ref)
-
-        val filter = decide(goal, logs(), policy, 1) as Decision.Act
-        assertEquals("filter", filter.action.ref)
-
-        val asc = decide(goal, filter(ascChecked = false), policy, 2) as Decision.Act
-        assertEquals("ui.tap", asc.action.kind)
-        assertEquals("asc", asc.action.ref)
-
-        val apply = decide(goal, filter(ascChecked = true), policy, 3) as Decision.Act
-        assertEquals("ui.tap", apply.action.kind)
-        assertEquals("apply", apply.action.ref)
-
-        val done = decide(goal, logs(), policy, 4)
-        assertTrue(done is Decision.Say)
-        assertTrue((done as Decision.Say).answer.startsWith("Done:"))
-    }
-
-    @Test
-    fun `the read-only missions open logs, the add form, the latest detail and statistics`() {
-        val logsGoal = "Show my expense logs."
-        val logsPolicy = AnchorDecisionPolicy(logsGoal, listOf(app))
-        val more = decide(logsGoal, home(), logsPolicy, 0) as Decision.Act
-        assertEquals("more", more.action.ref)
-        val logsDone = decide(logsGoal, logs(), logsPolicy, 1)
-        assertTrue(logsDone is Decision.Say)
-
-        val addGoal = "Open the add expense screen."
-        val addPolicy = AnchorDecisionPolicy(addGoal, listOf(app))
-        val fab = decide(addGoal, home(), addPolicy, 0) as Decision.Act
-        assertEquals("fab", fab.action.ref)
-        val addDone = decide(addGoal, entryBlank(), addPolicy, 1)
-        assertTrue(addDone is Decision.Say)
-
-        val latestGoal = "Show my latest expense."
-        val latestPolicy = AnchorDecisionPolicy(latestGoal, listOf(app))
-        val recent = decide(latestGoal, home(), latestPolicy, 0) as Decision.Act
-        assertEquals("recent_row", recent.action.ref)
-
-        val statsGoal = "Show expense statistics."
-        val statsPolicy = AnchorDecisionPolicy(statsGoal, listOf(app))
-        val nav = decide(statsGoal, home(), statsPolicy, 0) as Decision.Act
-        assertEquals("nav", nav.action.ref)
-        val statsItem = decide(statsGoal, drawer(), statsPolicy, 1) as Decision.Act
-        assertEquals("stats", statsItem.action.ref)
-        val statsDone = decide(statsGoal, stats(), statsPolicy, 2)
-        assertTrue(statsDone is Decision.Say)
     }
 }

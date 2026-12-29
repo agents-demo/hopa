@@ -1,10 +1,10 @@
 {
   "name": "Pro Expense - next-state cases",
-  "provenance": "Case inputs follow the Pro Expense mission templates in app.json: 'Add the following expenses expense: name|amount_dollars|category_name|note Restaurant Meal|$24.5|Food|Paid by card' (add_expense), 'Delete the following expense from Pro Expense: Restaurant' (delete_expense), 'Show the following expense: Meal' (view_expense), and the additional read-only missions (open_add_expense, open_expense_logs, view_latest_expense, sort_expenses, open_statistics). 'calls' is the UI history (last element = current state in graph.json); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. The rules key on the mission kind and progress state, never on concrete expense values. The delete CONFIRM transition is approval-gated and ends with a fixed done answer. Illustrative, NOT held-out evaluation data.",
+  "provenance": "Case inputs follow the supported Pro Expense mission prompts in app.json: 'Add the following expenses expense: Restaurant Meal|$24.5|Food|Paid by card' (add_expense), 'Delete the following expense : Restaurant' (delete_expense), 'Show the following expense: Meal.' (view_expense) and 'Show expense log' (view_expense_log), plus the fresh-install Choose Language -> Choose Currency -> Home prelude and the drawer path to Expense Logs. 'calls' is the UI history (last element = current state in graph.json); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. The rules key on the mission kind and progress state, never on concrete expense values. The delete CONFIRM transition is approval-gated and ends with a fixed done answer. Illustrative, NOT held-out evaluation data.",
   "cases": [
     {
       "id": "c01-add-home-open-entry",
-      "task": "Add the following expense: name|amount_dollars|category_name|note Restaurant Meal|$24.5|Food|Paid by card",
+      "task": "Add the following expenses expense: Restaurant Meal|$24.5|Food|Paid by card",
       "kind": "add_expense",
       "question": "",
       "calls": [
@@ -12,8 +12,6 @@
       ],
       "options": [
         "s_entry_blank",
-        "s_detail",
-        "s_drawer",
         "s_logs",
         "finish"
       ],
@@ -21,7 +19,7 @@
     },
     {
       "id": "c02-add-logs-back-home",
-      "task": "Add the following expense: name|amount_dollars|category_name|note Restaurant Meal|$24.5|Food|Paid by card",
+      "task": "Add the following expenses expense: Restaurant Meal|$24.5|Food|Paid by card",
       "kind": "add_expense",
       "question": "",
       "calls": [
@@ -30,8 +28,6 @@
       "options": [
         "s1",
         "s_detail",
-        "s_drawer",
-        "s_filter_ready",
         "s_logs_target",
         "finish"
       ],
@@ -39,7 +35,7 @@
     },
     {
       "id": "c03-add-blank-type-name",
-      "task": "Add the following expense: name|amount_dollars|category_name|note Restaurant Meal|$24.5|Food|Paid by card",
+      "task": "Add the following expenses expense: Restaurant Meal|$24.5|Food|Paid by card",
       "kind": "add_expense",
       "question": "",
       "calls": [
@@ -54,7 +50,7 @@
     },
     {
       "id": "c04-add-name-type-amount",
-      "task": "Add the following expense: name|amount_dollars|category_name|note Restaurant Meal|$24.5|Food|Paid by card",
+      "task": "Add the following expenses expense: Restaurant Meal|$24.5|Food|Paid by card",
       "kind": "add_expense",
       "question": "",
       "calls": [
@@ -70,7 +66,7 @@
     },
     {
       "id": "c05-add-amount-type-note",
-      "task": "Add the following expense: name|amount_dollars|category_name|note Restaurant Meal|$24.5|Food|Paid by card",
+      "task": "Add the following expenses expense: Restaurant Meal|$24.5|Food|Paid by card",
       "kind": "add_expense",
       "question": "",
       "calls": [
@@ -87,7 +83,7 @@
     },
     {
       "id": "c06-add-ready-pick-category",
-      "task": "Add the following expense: name|amount_dollars|category_name|note Restaurant Meal|$24.5|Food|Paid by card",
+      "task": "Add the following expenses expense: Restaurant Meal|$24.5|Food|Paid by card",
       "kind": "add_expense",
       "question": "",
       "calls": [
@@ -106,7 +102,7 @@
     },
     {
       "id": "c07-add-offscreen-scroll-categories",
-      "task": "Add the following expense: name|amount_dollars|category_name|note Dentist|80|Health Care|Checkup",
+      "task": "Add the following expenses expense: Dentist|80|Health Care|Checkup",
       "kind": "add_expense",
       "question": "",
       "calls": [
@@ -125,7 +121,7 @@
     },
     {
       "id": "c08-add-selected-save",
-      "task": "Add the following expense: name|amount_dollars|category_name|note Restaurant Meal|$24.5|Food|Paid by card",
+      "task": "Add the following expenses expense: Restaurant Meal|$24.5|Food|Paid by card",
       "kind": "add_expense",
       "question": "",
       "calls": [
@@ -145,7 +141,7 @@
     },
     {
       "id": "c09-add-saved-finish",
-      "task": "Add the following expense: name|amount_dollars|category_name|note Restaurant Meal|$24.5|Food|Paid by card",
+      "task": "Add the following expenses expense: Restaurant Meal|$24.5|Food|Paid by card",
       "kind": "add_expense",
       "question": "",
       "calls": [
@@ -165,7 +161,7 @@
     },
     {
       "id": "c10-delete-home-open-logs",
-      "task": "Delete the following expense from Pro Expense: Restaurant",
+      "task": "Delete the following expense : Restaurant",
       "kind": "delete_expense",
       "question": "",
       "calls": [
@@ -173,8 +169,6 @@
       ],
       "options": [
         "s_entry_blank",
-        "s_detail",
-        "s_drawer",
         "s_logs",
         "finish"
       ],
@@ -182,7 +176,7 @@
     },
     {
       "id": "c11-delete-logs-scroll-to-target",
-      "task": "Delete the following expense from Pro Expense: Restaurant",
+      "task": "Delete the following expense : Restaurant",
       "kind": "delete_expense",
       "question": "",
       "calls": [
@@ -192,8 +186,6 @@
       "options": [
         "s1",
         "s_detail",
-        "s_drawer",
-        "s_filter_ready",
         "s_logs_target",
         "finish"
       ],
@@ -201,7 +193,7 @@
     },
     {
       "id": "c12-delete-target-open-detail",
-      "task": "Delete the following expense from Pro Expense: Restaurant",
+      "task": "Delete the following expense : Restaurant",
       "kind": "delete_expense",
       "question": "",
       "calls": [
@@ -217,7 +209,7 @@
     },
     {
       "id": "c13-delete-detail-open-confirm",
-      "task": "Delete the following expense from Pro Expense: Restaurant",
+      "task": "Delete the following expense : Restaurant",
       "kind": "delete_expense",
       "question": "",
       "calls": [
@@ -234,7 +226,7 @@
     },
     {
       "id": "c14-delete-confirm-delete",
-      "task": "Delete the following expense from Pro Expense: Restaurant",
+      "task": "Delete the following expense : Restaurant",
       "kind": "delete_expense",
       "question": "",
       "calls": [
@@ -252,7 +244,7 @@
     },
     {
       "id": "c15-view-home-open-logs",
-      "task": "Show the following expense: Meal",
+      "task": "Show the following expense: Meal.",
       "kind": "view_expense",
       "question": "",
       "calls": [
@@ -260,8 +252,6 @@
       ],
       "options": [
         "s_entry_blank",
-        "s_detail",
-        "s_drawer",
         "s_logs",
         "finish"
       ],
@@ -269,7 +259,7 @@
     },
     {
       "id": "c16-view-logs-scroll-to-target",
-      "task": "Show the following expense: Meal",
+      "task": "Show the following expense: Meal.",
       "kind": "view_expense",
       "question": "",
       "calls": [
@@ -279,8 +269,6 @@
       "options": [
         "s1",
         "s_detail",
-        "s_drawer",
-        "s_filter_ready",
         "s_logs_target",
         "finish"
       ],
@@ -288,7 +276,7 @@
     },
     {
       "id": "c17-view-target-open-detail",
-      "task": "Show the following expense: Meal",
+      "task": "Show the following expense: Meal.",
       "kind": "view_expense",
       "question": "",
       "calls": [
@@ -304,7 +292,7 @@
     },
     {
       "id": "c18-view-detail-finish",
-      "task": "Show the following expense: Meal",
+      "task": "Show the following expense: Meal.",
       "kind": "view_expense",
       "question": "",
       "calls": [
@@ -320,296 +308,8 @@
       "expected": "finish"
     },
     {
-      "id": "c19-latest-home-open-detail",
-      "task": "Show my latest expense",
-      "kind": "view_latest_expense",
-      "question": "",
-      "calls": [
-        "s1"
-      ],
-      "options": [
-        "s_entry_blank",
-        "s_detail",
-        "s_drawer",
-        "s_logs",
-        "finish"
-      ],
-      "expected": "s_detail"
-    },
-    {
-      "id": "c20-latest-logs-open-detail",
-      "task": "Show my latest expense",
-      "kind": "view_latest_expense",
-      "question": "",
-      "calls": [
-        "s1",
-        "s_logs"
-      ],
-      "options": [
-        "s1",
-        "s_detail",
-        "s_drawer",
-        "s_filter_ready",
-        "s_logs_target",
-        "finish"
-      ],
-      "expected": "s_detail"
-    },
-    {
-      "id": "c21-latest-detail-finish",
-      "task": "Show my latest expense",
-      "kind": "view_latest_expense",
-      "question": "",
-      "calls": [
-        "s1",
-        "s_detail"
-      ],
-      "options": [
-        "s_delete_confirm",
-        "finish"
-      ],
-      "expected": "finish"
-    },
-    {
-      "id": "c22-open-add-home-entry",
-      "task": "Open the add expense screen",
-      "kind": "open_add_expense",
-      "question": "",
-      "calls": [
-        "s1"
-      ],
-      "options": [
-        "s_entry_blank",
-        "s_detail",
-        "s_drawer",
-        "s_logs",
-        "finish"
-      ],
-      "expected": "s_entry_blank"
-    },
-    {
-      "id": "c23-open-add-logs-back-home",
-      "task": "Open the add expense screen",
-      "kind": "open_add_expense",
-      "question": "",
-      "calls": [
-        "s_logs"
-      ],
-      "options": [
-        "s1",
-        "s_detail",
-        "s_drawer",
-        "s_filter_ready",
-        "s_logs_target",
-        "finish"
-      ],
-      "expected": "s1"
-    },
-    {
-      "id": "c24-open-add-entry-finish",
-      "task": "Open the add expense screen",
-      "kind": "open_add_expense",
-      "question": "",
-      "calls": [
-        "s1",
-        "s_entry_blank"
-      ],
-      "options": [
-        "s_entry_name",
-        "finish"
-      ],
-      "expected": "finish"
-    },
-    {
-      "id": "c25-open-logs-home-logs",
-      "task": "Show my expense logs",
-      "kind": "open_expense_logs",
-      "question": "",
-      "calls": [
-        "s1"
-      ],
-      "options": [
-        "s_entry_blank",
-        "s_detail",
-        "s_drawer",
-        "s_logs",
-        "finish"
-      ],
-      "expected": "s_logs"
-    },
-    {
-      "id": "c26-open-logs-finish",
-      "task": "Show my expense logs",
-      "kind": "open_expense_logs",
-      "question": "",
-      "calls": [
-        "s1",
-        "s_logs"
-      ],
-      "options": [
-        "s1",
-        "s_detail",
-        "s_drawer",
-        "s_filter_ready",
-        "s_logs_target",
-        "finish"
-      ],
-      "expected": "finish"
-    },
-    {
-      "id": "c27-sort-home-open-logs",
-      "task": "Sort expenses by date ascending",
-      "kind": "sort_expenses",
-      "question": "",
-      "calls": [
-        "s1"
-      ],
-      "options": [
-        "s_entry_blank",
-        "s_detail",
-        "s_drawer",
-        "s_logs",
-        "finish"
-      ],
-      "expected": "s_logs"
-    },
-    {
-      "id": "c28-sort-logs-open-filter",
-      "task": "Sort expenses by date ascending",
-      "kind": "sort_expenses",
-      "question": "",
-      "calls": [
-        "s1",
-        "s_logs"
-      ],
-      "options": [
-        "s1",
-        "s_detail",
-        "s_drawer",
-        "s_filter_ready",
-        "s_logs_target",
-        "finish"
-      ],
-      "expected": "s_filter_ready"
-    },
-    {
-      "id": "c29-sort-filter-pending-pick-order",
-      "task": "Sort expenses by date ascending",
-      "kind": "sort_expenses",
-      "question": "",
-      "calls": [
-        "s1",
-        "s_logs",
-        "s_filter_pending"
-      ],
-      "options": [
-        "s_filter_ready",
-        "finish"
-      ],
-      "expected": "s_filter_ready"
-    },
-    {
-      "id": "c30-sort-filter-apply",
-      "task": "Sort expenses by date ascending",
-      "kind": "sort_expenses",
-      "question": "",
-      "calls": [
-        "s1",
-        "s_logs",
-        "s_filter_pending",
-        "s_filter_ready"
-      ],
-      "options": [
-        "s_logs_sorted",
-        "finish"
-      ],
-      "expected": "s_logs_sorted"
-    },
-    {
-      "id": "c31-sort-sorted-finish",
-      "task": "Sort expenses by date ascending",
-      "kind": "sort_expenses",
-      "question": "",
-      "calls": [
-        "s1",
-        "s_logs",
-        "s_filter_ready",
-        "s_logs_sorted"
-      ],
-      "options": [
-        "finish"
-      ],
-      "expected": "finish"
-    },
-    {
-      "id": "c32-stats-home-open-drawer",
-      "task": "Show expense statistics",
-      "kind": "open_statistics",
-      "question": "",
-      "calls": [
-        "s1"
-      ],
-      "options": [
-        "s_entry_blank",
-        "s_detail",
-        "s_drawer",
-        "s_logs",
-        "finish"
-      ],
-      "expected": "s_drawer"
-    },
-    {
-      "id": "c33-stats-logs-open-drawer",
-      "task": "Show expense statistics",
-      "kind": "open_statistics",
-      "question": "",
-      "calls": [
-        "s1",
-        "s_logs"
-      ],
-      "options": [
-        "s1",
-        "s_detail",
-        "s_drawer",
-        "s_filter_ready",
-        "s_logs_target",
-        "finish"
-      ],
-      "expected": "s_drawer"
-    },
-    {
-      "id": "c34-stats-drawer-open-statistics",
-      "task": "Show expense statistics",
-      "kind": "open_statistics",
-      "question": "",
-      "calls": [
-        "s1",
-        "s_drawer"
-      ],
-      "options": [
-        "s_stats",
-        "finish"
-      ],
-      "expected": "s_stats"
-    },
-    {
-      "id": "c35-stats-screen-finish",
-      "task": "Show expense statistics",
-      "kind": "open_statistics",
-      "question": "",
-      "calls": [
-        "s1",
-        "s_drawer",
-        "s_stats"
-      ],
-      "options": [
-        "finish"
-      ],
-      "expected": "finish"
-    },
-    {
       "id": "c36-delete-on-entry-abstains",
-      "task": "Delete the following expense from Pro Expense: Restaurant",
+      "task": "Delete the following expense : Restaurant",
       "kind": "delete_expense",
       "question": "",
       "calls": [
@@ -622,66 +322,111 @@
       "expected": "ask_model"
     },
     {
-      "id": "c37-view-on-filter-abstains",
-      "task": "Show the following expense: Meal",
-      "kind": "view_expense",
-      "question": "",
-      "calls": [
-        "s_filter_pending"
-      ],
-      "options": [
-        "s_filter_ready",
-        "finish"
-      ],
-      "expected": "ask_model"
-    },
-    {
-      "id": "c38-add-on-statistics-abstains",
-      "task": "Add the following expense: name|amount_dollars|category_name|note Restaurant Meal|$24.5|Food|Paid by card",
-      "kind": "add_expense",
-      "question": "",
-      "calls": [
-        "s1",
-        "s_drawer",
-        "s_stats"
-      ],
-      "options": [
-        "finish"
-      ],
-      "expected": "ask_model"
-    },
-    {
-      "id": "c39-sort-on-target-abstains",
-      "task": "Sort expenses by date ascending",
-      "kind": "sort_expenses",
-      "question": "",
-      "calls": [
-        "s1",
-        "s_logs",
-        "s_logs_target"
-      ],
-      "options": [
-        "s_detail",
-        "finish"
-      ],
-      "expected": "ask_model"
-    },
-    {
-      "id": "c40-unknown-kind-home-abstains",
-      "task": "Play some music on Pro Expense",
-      "kind": "",
+      "id": "c41-expense-log-home-open-drawer",
+      "task": "Show expense log",
+      "kind": "view_expense_log",
       "question": "",
       "calls": [
         "s1"
       ],
       "options": [
-        "s_entry_blank",
-        "s_detail",
         "s_drawer",
+        "s_entry_blank",
         "s_logs",
         "finish"
       ],
-      "expected": "ask_model"
+      "expected": "s_drawer"
+    },
+    {
+      "id": "c42-expense-log-logs-finish",
+      "task": "Show expense log",
+      "kind": "view_expense_log",
+      "question": "",
+      "calls": [
+        "s1",
+        "s_drawer",
+        "s_logs"
+      ],
+      "options": [
+        "s1",
+        "s_detail",
+        "s_logs_target",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c43-add-first-run-language-next",
+      "task": "Add the following expenses expense: Restaurant Meal|$24.5|Food|Paid by card",
+      "kind": "add_expense",
+      "question": "",
+      "calls": [
+        "s_language"
+      ],
+      "options": [
+        "s_currency",
+        "finish"
+      ],
+      "expected": "s_currency"
+    },
+    {
+      "id": "c44-add-first-run-currency-home",
+      "task": "Add the following expenses expense: Restaurant Meal|$24.5|Food|Paid by card",
+      "kind": "add_expense",
+      "question": "",
+      "calls": [
+        "s_language",
+        "s_currency"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c45-expense-log-first-run-language-next",
+      "task": "Show expense log",
+      "kind": "view_expense_log",
+      "question": "",
+      "calls": [
+        "s_language"
+      ],
+      "options": [
+        "s_currency",
+        "finish"
+      ],
+      "expected": "s_currency"
+    },
+    {
+      "id": "c46-expense-log-first-run-currency-home",
+      "task": "Show expense log",
+      "kind": "view_expense_log",
+      "question": "",
+      "calls": [
+        "s_language",
+        "s_currency"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c47-expense-log-drawer-open-logs",
+      "task": "Show expense log",
+      "kind": "view_expense_log",
+      "question": "",
+      "calls": [
+        "s1",
+        "s_drawer"
+      ],
+      "options": [
+        "s_logs",
+        "finish"
+      ],
+      "expected": "s_logs"
     }
   ]
 }

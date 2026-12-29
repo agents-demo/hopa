@@ -2615,7 +2615,7 @@
           ],
           "examples": [
             "Add the following expenses expense:\nname|amount_dollars|category_name|note\nRestaurant Meal|$24.5|Food|Paid by card",
-            "Add the following expense:\nname|amount_dollars|category_name|note\nCoffee|3.5|Food|Morning coffee"
+            "Add the following expenses expense: Meal|$24.5|Food|Paid by card"
           ]
         },
         {
@@ -2627,80 +2627,11 @@
           "choices": {},
           "defaults": {},
           "templates": [
-            "Delete the following expense from Pro Expense: {expense}."
+            "Delete the following expense from pro expense: {expense}."
           ],
           "examples": [
             "Delete the following expense : Restaurant",
             "Delete the following expense from pro expense: Restaurant Meal."
-          ]
-        },
-        {
-          "kind": "open_add_expense",
-          "description": "Open Pro Expense's add-expense form.",
-          "fields": {},
-          "choices": {},
-          "defaults": {},
-          "templates": [
-            "Open the add expense screen."
-          ],
-          "examples": [
-            "Open the add expense screen.",
-            "Open Pro Expense and open the add expense screen."
-          ]
-        },
-        {
-          "kind": "open_expense_logs",
-          "description": "Open the Expense Logs list.",
-          "fields": {},
-          "choices": {},
-          "defaults": {},
-          "templates": [
-            "Show my expense logs."
-          ],
-          "examples": [
-            "Show my expense logs.",
-            "Open Pro Expense expense logs."
-          ]
-        },
-        {
-          "kind": "open_statistics",
-          "description": "Open Pro Expense statistics.",
-          "fields": {},
-          "choices": {},
-          "defaults": {},
-          "templates": [
-            "Show expense statistics."
-          ],
-          "examples": [
-            "Show expense statistics.",
-            "Open Pro Expense statistics."
-          ]
-        },
-        {
-          "kind": "sort_expenses",
-          "description": "Sort the expense logs by date ascending or descending.",
-          "fields": {
-            "order": "text"
-          },
-          "choices": {
-            "order": [
-              "asc",
-              "ascending",
-              "desc",
-              "descending",
-              "newest",
-              "newest first",
-              "oldest",
-              "oldest first"
-            ]
-          },
-          "defaults": {},
-          "templates": [
-            "Sort expenses by date {order}."
-          ],
-          "examples": [
-            "Sort expenses by date ascending.",
-            "Sort my expense logs by date descending."
           ]
         },
         {
@@ -2715,22 +2646,20 @@
             "Show the following expense: {expense}."
           ],
           "examples": [
-            "Show the following expense: Meal.",
-            "Show the following expense from Pro Expense: Restaurant Meal"
+            "Show the following expense: Meal."
           ]
         },
         {
-          "kind": "view_latest_expense",
-          "description": "Show the most recent expense's details.",
+          "kind": "view_expense_log",
+          "description": "Show the Pro Expense expense log",
           "fields": {},
           "choices": {},
           "defaults": {},
           "templates": [
-            "Show my latest expense."
+            "Show expense log"
           ],
           "examples": [
-            "Show my latest expense.",
-            "Open Pro Expense and show the most recent expense."
+            "Show expense log"
           ]
         }
       ],
@@ -2814,40 +2743,8 @@
           }
         },
         {
-          "id": "open_add_expense",
-          "description": "Open Pro Expense's add-expense form.",
-          "params": {}
-        },
-        {
-          "id": "open_expense_logs",
-          "description": "Open the Expense Logs list.",
-          "params": {}
-        },
-        {
-          "id": "view_latest_expense",
-          "description": "Show the most recent expense's details.",
-          "params": {}
-        },
-        {
-          "id": "sort_expenses",
-          "description": "Sort the expense logs by date ascending or descending.",
-          "params": {
-            "order": {
-              "type": "enum",
-              "required": true,
-              "description": "Sort order for the expense logs by date.",
-              "values": [
-                "ascending",
-                "descending"
-              ],
-              "default": "ascending",
-              "example": "ascending"
-            }
-          }
-        },
-        {
-          "id": "open_statistics",
-          "description": "Open Pro Expense statistics.",
+          "id": "view_expense_log",
+          "description": "Show the Pro Expense expense log",
           "params": {}
         }
       ]

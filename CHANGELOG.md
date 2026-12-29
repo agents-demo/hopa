@@ -151,19 +151,21 @@
   RetroCreatePlaylist, RetroPlayingQueue, RetroSavePlaylist and the
   RetroPlaylistDuration prompt with 45-50 and 40-55 minute bounds on the
   connected device.
-- The Pro Expense anchor (`com.arduia.expense`, Pro Expense 1.0.0-beta08) adds
-  an expense from a pipe- or comma-delimited payload (name, dollars, category,
-  note; the category strip scrolls when the chip is off-screen), shows or
-  deletes an expense by name from Expense Logs (exact, case-insensitive exact,
-  prefix, suffix or unique substring match) with deletion approval-gated at
-  the Delete Items CONFIRM sheet, and supports read-only missions to open the
-  add form or Expense Logs, show the latest expense, sort by date ASC/DESC and
-  open Statistics. The single-app task catalog exposes the matching
-  `pro_expense.*` tasks, the capability manifest is regenerated, and the
-  selector matcher adds a shared `iexact` text match mode. The Pro Expense
-  additions were verified live with the local anchor replay on the connected
-  device; Add, Delete (stopped at the approval question without deleting) and
-  View parsed and drove the app's real screens.
+- The Pro Expense anchor (`com.arduia.expense`, Pro Expense 1.0.0-beta08)
+  supports the supplied prompts: add one pipe-delimited expense (name,
+  dollars, category, note; the category strip scrolls when the chip is
+  off-screen), show one expense by name, delete one expense by name from
+  Expense Logs (exact, case-insensitive exact, prefix, suffix or unique
+  substring match) with deletion approval-gated at the Delete Items CONFIRM
+  sheet, or show the expense log (`Show expense log`). It also drives the
+  fresh-install Choose Language and Choose Currency screens to Home and opens
+  Expense Logs through the drawer when the empty Home hides the MORE button.
+  The single-app task catalog exposes the matching `pro_expense.*` tasks, the
+  capability manifest is regenerated, and the selector matcher adds a shared
+  `iexact` text match mode. The Pro Expense additions were verified live with
+  the local anchor replay on the connected device; Add, Delete (stopped at the
+  approval question without deleting), View and Expense Log parsed and drove
+  the app's real screens.
 - Scenario templates are gone: a goal is no longer matched against
   regex-triggered phrase templates or special-case planner prompt sentences.
   A configured planner routes the remaining goals (stored recipes, hand-written

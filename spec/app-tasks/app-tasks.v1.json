@@ -2047,7 +2047,7 @@
           },
           "anchor": {
             "kind": "delete_expense",
-            "mission": "Delete the following expense from Pro Expense: {expense}."
+            "mission": "Delete the following expense from pro expense: {expense}."
           }
         },
         {
@@ -2067,56 +2067,11 @@
           }
         },
         {
-          "id": "open_add_expense",
-          "description": "Open Pro Expense's add-expense form.",
+          "id": "view_expense_log",
+          "description": "Show the Pro Expense expense log",
           "anchor": {
-            "kind": "open_add_expense",
-            "mission": "Open the add expense screen."
-          }
-        },
-        {
-          "id": "open_expense_logs",
-          "description": "Open the Expense Logs list.",
-          "anchor": {
-            "kind": "open_expense_logs",
-            "mission": "Show my expense logs."
-          }
-        },
-        {
-          "id": "view_latest_expense",
-          "description": "Show the most recent expense's details.",
-          "anchor": {
-            "kind": "view_latest_expense",
-            "mission": "Show my latest expense."
-          }
-        },
-        {
-          "id": "sort_expenses",
-          "description": "Sort the expense logs by date ascending or descending.",
-          "params": {
-            "order": {
-              "type": "enum",
-              "required": true,
-              "values": [
-                "ascending",
-                "descending"
-              ],
-              "default": "ascending",
-              "description": "Sort order for the expense logs by date.",
-              "example": "ascending"
-            }
-          },
-          "anchor": {
-            "kind": "sort_expenses",
-            "mission": "Sort expenses by date {order}."
-          }
-        },
-        {
-          "id": "open_statistics",
-          "description": "Open Pro Expense statistics.",
-          "anchor": {
-            "kind": "open_statistics",
-            "mission": "Show expense statistics."
+            "kind": "view_expense_log",
+            "mission": "Show expense log"
           }
         },
         {

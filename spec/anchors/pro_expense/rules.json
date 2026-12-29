@@ -1,6 +1,6 @@
 {
   "name": "Pro Expense - next-state rules",
-  "provenance": "Hand-written from the live Pro Expense 1.0.0-beta08 state graph (com.arduia.expense, Android 12, 1080x2179). Rules key on the parsed mission kind and the current screen/progress state, never on free-form prompt text or the concrete expense values. add_expense: Home -> add FAB -> type name/amount/note -> choose the category chip (scrolling the strip when the chip is off-screen) -> SAVE -> Home (tracked saved state, final). delete_expense/view_expense: Home -> MORE logs -> find the row by exact/case-insensitive/partial name (scrolling up to the repeat guard) -> Expense Detail; view finishes on the detail sheet, delete opens the Delete Items sheet and CONFIRM is approval-gated with a fixed done answer. Extra read-only missions: open_add_expense, open_expense_logs, view_latest_expense, sort_expenses (Filter -> ASC/DESC -> APPLY FILTER) and open_statistics (drawer -> Statistics). Probabilities are ILLUSTRATIVE: assigned by hand from the graph transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state.",
+  "provenance": "Hand-written from the live Pro Expense 1.0.0-beta08 state graph (com.arduia.expense, Android 12, 1080x2179). Rules key on the parsed mission kind and the current screen/progress state, never on free-form prompt text or the concrete expense values. First-run cold start: Choose Language -> NEXT -> Choose Currency -> CONTINUE -> Home before any mission step. add_expense: Home -> add FAB -> type name/amount/note -> choose the category chip (scrolling the strip when the chip is off-screen) -> SAVE -> Home (tracked saved state, final). delete_expense/view_expense: Home -> MORE logs -> find the row by exact/case-insensitive/partial name (scrolling up to the repeat guard) -> Expense Detail; view finishes on the detail sheet, delete opens the Delete Items sheet and CONFIRM is approval-gated with a fixed done answer. view_expense_log: Home -> drawer -> Expense Logs -> goal reached (works on empty fresh Home where Recent/MORE are hidden). Probabilities are ILLUSTRATIVE: assigned by hand from the graph transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state.",
   "rules": [
     {
       "id": "r01-add-home-open-entry",
@@ -219,208 +219,70 @@
       "description": "Expense Detail sheet open for the requested expense -> goal reached"
     },
     {
-      "id": "r19-latest-home-open-detail",
-      "decision": "s_detail",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "view_latest_expense"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s1",
-      "probability": 0.95,
-      "description": "Home, latest-expense mission -> tap the first Recent expense row"
-    },
-    {
-      "id": "r20-latest-logs-open-detail",
-      "decision": "s_detail",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "view_latest_expense"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_logs",
-      "probability": 0.95,
-      "description": "Expense Logs, latest-expense mission -> tap the first expense row"
-    },
-    {
-      "id": "r21-latest-detail-finish",
-      "decision": "finish",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "view_latest_expense"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_detail",
-      "probability": 0.97,
-      "description": "Expense Detail sheet open for the latest expense -> goal reached"
-    },
-    {
-      "id": "r22-open-add-home-entry",
-      "decision": "s_entry_blank",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "open_add_expense"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s1",
-      "probability": 0.95,
-      "description": "Home, open-add-screen mission -> tap the add FAB"
-    },
-    {
-      "id": "r23-open-add-logs-back-home",
-      "decision": "s1",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "open_add_expense"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_logs",
-      "probability": 0.95,
-      "description": "Expense Logs, open-add-screen mission -> press Back to reach Home"
-    },
-    {
-      "id": "r24-open-add-entry-finish",
-      "decision": "finish",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "open_add_expense"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_entry_blank",
-      "probability": 0.97,
-      "description": "Blank Expense Entry open -> goal reached"
-    },
-    {
-      "id": "r25-open-logs-home-logs",
-      "decision": "s_logs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "open_expense_logs"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s1",
-      "probability": 0.95,
-      "description": "Home, open-logs mission -> tap MORE"
-    },
-    {
-      "id": "r26-open-logs-finish",
-      "decision": "finish",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "open_expense_logs"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_logs",
-      "probability": 0.97,
-      "description": "Expense Logs open -> goal reached"
-    },
-    {
-      "id": "r27-sort-home-open-logs",
-      "decision": "s_logs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "sort_expenses"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s1",
-      "probability": 0.95,
-      "description": "Home, sort-expenses mission -> tap MORE"
-    },
-    {
-      "id": "r28-sort-logs-open-filter",
-      "decision": "s_filter_ready",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "sort_expenses"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_logs",
-      "probability": 0.95,
-      "description": "Expense Logs, sort-expenses mission -> tap Filter"
-    },
-    {
-      "id": "r29-sort-filter-pick-order",
-      "decision": "s_filter_ready",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "sort_expenses"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_filter_pending",
-      "probability": 0.95,
-      "description": "Filter sheet with the requested order not selected -> tap ASC/DESC"
-    },
-    {
-      "id": "r30-sort-filter-apply",
-      "decision": "s_logs_sorted",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "sort_expenses"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_filter_ready",
-      "probability": 0.96,
-      "description": "Filter sheet with the requested order selected -> tap APPLY FILTER"
-    },
-    {
-      "id": "r31-sort-sorted-finish",
-      "decision": "finish",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "sort_expenses"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_logs_sorted",
-      "probability": 0.97,
-      "description": "Expense Logs returned sorted with the requested order -> goal reached"
-    },
-    {
-      "id": "r32-stats-home-open-drawer",
+      "id": "r19-expense-log-home-open-drawer",
       "decision": "s_drawer",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "open_statistics"
+        "view_expense_log"
       ],
       "progress_kind": "last_call",
       "progress_value": "s1",
       "probability": 0.95,
-      "description": "Home, statistics mission -> tap the navigation drawer button"
+      "description": "Home, expense-log mission -> tap the navigation drawer button"
     },
     {
-      "id": "r33-stats-logs-open-drawer",
-      "decision": "s_drawer",
+      "id": "r20-expense-log-drawer-open-logs",
+      "decision": "s_logs",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "open_statistics"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_logs",
-      "probability": 0.95,
-      "description": "Expense Logs, statistics mission -> tap the navigation drawer button"
-    },
-    {
-      "id": "r34-stats-drawer-open-statistics",
-      "decision": "s_stats",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "open_statistics"
+        "view_expense_log"
       ],
       "progress_kind": "last_call",
       "progress_value": "s_drawer",
       "probability": 0.95,
-      "description": "Navigation drawer open -> tap Statistics"
+      "description": "Navigation drawer, expense-log mission -> tap Expense Logs"
     },
     {
-      "id": "r35-stats-screen-finish",
+      "id": "r23-expense-log-logs-finish",
       "decision": "finish",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "open_statistics"
+        "view_expense_log"
       ],
       "progress_kind": "last_call",
-      "progress_value": "s_stats",
+      "progress_value": "s_logs",
       "probability": 0.97,
-      "description": "Statistics screen open -> goal reached"
+      "description": "Expense Logs open for the expense-log mission -> goal reached"
+    },
+    {
+      "id": "r21-first-run-language-next",
+      "decision": "s_currency",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense",
+        "delete_expense",
+        "view_expense",
+        "view_expense_log"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s_language",
+      "probability": 0.97,
+      "description": "First-run Choose Language screen -> tap NEXT to keep English and open Choose Currency"
+    },
+    {
+      "id": "r22-first-run-currency-continue",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense",
+        "delete_expense",
+        "view_expense",
+        "view_expense_log"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s_currency",
+      "probability": 0.97,
+      "description": "First-run Choose Currency screen -> tap CONTINUE to keep USD and reach Home"
     }
   ]
 }

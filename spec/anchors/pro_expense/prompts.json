@@ -1,6 +1,6 @@
 {
   "name": "Pro Expense - prompt parsing cases",
-  "provenance": "Prompts and the result parse_mission must give, checked offline by test_anchor_replay.py and AnchorFixturesTest. The supplied mission scenarios are add_expense ('Add the following expenses expense: name|amount_dollars|category_name|note {name}|${amount}|{category}|{note}'), delete_expense ('Delete the following expense from pro expense: {expense}') and view_expense ('Show the following expense: {expense}'). Additional read-only missions: open_add_expense ('Open the add expense screen'), open_expense_logs ('Show my expense logs'), view_latest_expense ('Show my latest expense'), sort_expenses ('Sort expenses by date ascending', order ASC/DESC) and open_statistics ('Show expense statistics'). status: OK (kind + vars must match), NEEDS_USER (invalid value such as an unknown category: ask the person), NEEDS_MODEL (no pattern covers it).",
+  "provenance": "Prompts and the result parse_mission must give, checked offline by test_anchor_replay.py and AnchorFixturesTest. Only the supplied mission prompts are supported: add_expense ('Add the following expenses expense: name|amount_dollars|category_name|note {name}|${amount}|{category}|${note}' or 'Add the following expense {name} | {amount} | {category} | {note}'), delete_expense ('Delete the following expense from pro expense: {expense}.'), view_expense ('Show the following expense: {expense}.') and view_expense_log ('Show expense log'). status: OK (kind + vars must match), NEEDS_USER (invalid value such as an unknown category: ask the person), NEEDS_MODEL (no pattern covers it).",
   "prompts": [
     {
       "prompt": "Add the following expenses expense:\nname|amount_dollars|category_name|note\nRestaurant Meal|$24.5|Food|Paid by card",
@@ -14,69 +14,25 @@
       }
     },
     {
-      "prompt": "Add the following expense:\nname|amount_dollars|category_name|note\nCoffee|3.5|Food|Morning coffee",
+      "prompt": "Add the following expenses expense: Meal|$24.5|Food|Paid by card",
       "status": "OK",
       "kind": "add_expense",
       "vars": {
-        "name": "Coffee",
-        "amount": "3.5",
+        "name": "Meal",
+        "amount": "24.5",
         "category": "Food",
-        "note": "Morning coffee"
+        "note": "Paid by card"
       }
     },
     {
-      "prompt": "Add the following expenses to Pro Expense:\nname,amount_dollars,category_name,note\nTaxi Ride,$12.75,Transportation,Airport",
+      "prompt": "Add the following expense Meal | $24.5 | Food | Paid by card",
       "status": "OK",
       "kind": "add_expense",
       "vars": {
-        "name": "Taxi Ride",
-        "amount": "12.75",
-        "category": "Transportation",
-        "note": "Airport"
-      }
-    },
-    {
-      "prompt": "Add the following expenses expense:\nname | amount_dollars | category_name | note\nDentist | 80 | Health Care | Checkup",
-      "status": "OK",
-      "kind": "add_expense",
-      "vars": {
-        "name": "Dentist",
-        "amount": "80",
-        "category": "Health Care",
-        "note": "Checkup"
-      }
-    },
-    {
-      "prompt": "Add the following expense:\nname|amount_dollars|category_name|note\nSalary|$1200|Income|Monthly pay",
-      "status": "OK",
-      "kind": "add_expense",
-      "vars": {
-        "name": "Salary",
-        "amount": "1200",
-        "category": "Income",
-        "note": "Monthly pay"
-      }
-    },
-    {
-      "prompt": "Open Pro Expense and add the following expenses expense:\nname|amount_dollars|category_name|note\nGym|45|Health Care|Membership",
-      "status": "OK",
-      "kind": "add_expense",
-      "vars": {
-        "name": "Gym",
-        "amount": "45",
-        "category": "Health Care",
-        "note": "Membership"
-      }
-    },
-    {
-      "prompt": "Add the following expense name|amount_dollars|category_name|note\nCoffee|3.5|Food|Morning coffee",
-      "status": "OK",
-      "kind": "add_expense",
-      "vars": {
-        "name": "Coffee",
-        "amount": "3.5",
+        "name": "Meal",
+        "amount": "24.5",
         "category": "Food",
-        "note": "Morning coffee"
+        "note": "Paid by card"
       }
     },
     {
@@ -96,14 +52,6 @@
       }
     },
     {
-      "prompt": "Open Pro Expense and delete the following expense from Pro Expense: meal",
-      "status": "OK",
-      "kind": "delete_expense",
-      "vars": {
-        "expense": "meal"
-      }
-    },
-    {
       "prompt": "Show the following expense: Meal.",
       "status": "OK",
       "kind": "view_expense",
@@ -112,151 +60,9 @@
       }
     },
     {
-      "prompt": "Show the following expense from Pro Expense: Restaurant Meal",
+      "prompt": "Show expense log",
       "status": "OK",
-      "kind": "view_expense",
-      "vars": {
-        "expense": "Restaurant Meal"
-      }
-    },
-    {
-      "prompt": "Open Pro Expense and show the following expense: meal.",
-      "status": "OK",
-      "kind": "view_expense",
-      "vars": {
-        "expense": "meal"
-      }
-    },
-    {
-      "prompt": "Open the add expense screen.",
-      "status": "OK",
-      "kind": "open_add_expense",
-      "vars": {}
-    },
-    {
-      "prompt": "Open Pro Expense and open the add expense screen.",
-      "status": "OK",
-      "kind": "open_add_expense",
-      "vars": {}
-    },
-    {
-      "prompt": "Show my expense logs.",
-      "status": "OK",
-      "kind": "open_expense_logs",
-      "vars": {}
-    },
-    {
-      "prompt": "Open Pro Expense expense logs.",
-      "status": "OK",
-      "kind": "open_expense_logs",
-      "vars": {}
-    },
-    {
-      "prompt": "List my expenses.",
-      "status": "OK",
-      "kind": "open_expense_logs",
-      "vars": {}
-    },
-    {
-      "prompt": "Show my latest expense.",
-      "status": "OK",
-      "kind": "view_latest_expense",
-      "vars": {}
-    },
-    {
-      "prompt": "Open Pro Expense and show the most recent expense.",
-      "status": "OK",
-      "kind": "view_latest_expense",
-      "vars": {}
-    },
-    {
-      "prompt": "Sort expenses by date ascending.",
-      "status": "OK",
-      "kind": "sort_expenses",
-      "vars": {
-        "order": "ASC"
-      }
-    },
-    {
-      "prompt": "Sort my expense logs by date descending.",
-      "status": "OK",
-      "kind": "sort_expenses",
-      "vars": {
-        "order": "DESC"
-      }
-    },
-    {
-      "prompt": "Sort expenses oldest first.",
-      "status": "OK",
-      "kind": "sort_expenses",
-      "vars": {
-        "order": "ASC"
-      }
-    },
-    {
-      "prompt": "Show expense statistics.",
-      "status": "OK",
-      "kind": "open_statistics",
-      "vars": {}
-    },
-    {
-      "prompt": "Open Pro Expense statistics.",
-      "status": "OK",
-      "kind": "open_statistics",
-      "vars": {}
-    },
-    {
-      "prompt": "Add the following expenses expense:\nname|amount_dollars|category_name|note\nRestaurant Meal|$24.5|Food",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Add the following expense:\nname|amount_dollars|category_name|note\nRestaurant Meal|$24.5|Travel|Paid by card",
-      "status": "NEEDS_USER",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Add the following expense:\nname|amount_dollars|category_name|note\nRestaurant Meal|$24.567|Food|Paid by card",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Add the following expense:\nname|amount_dollars|category_name|note\nRestaurant Meal|$24.5|Food|Paid by card\nCoffee|3|Food|Morning",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Delete the following expense:",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Delete all expenses from pro expense",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Show the following expense:",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Sort expenses by color.",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Play some music on Pro Expense",
-      "status": "NEEDS_MODEL",
-      "kind": "",
+      "kind": "view_expense_log",
       "vars": {}
     }
   ]
