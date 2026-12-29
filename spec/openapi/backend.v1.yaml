@@ -555,6 +555,93 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
         "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/session/exchange:
+    post:
+      summary: Exchange a DigitalMate identity assertion for account tokens
+      description: |
+        Available only when `HOPA_AUTH_MODE=digitalmate`; in standalone mode this
+        route answers 404 `E_AUTH_MODE`. One transaction verifies the assertion
+        (`contracts/dm-identity-assertion.md`) and records its `jti`, then
+        provisions a new account only when `selfWrappedKey` is present and
+        `platform` is `android`, otherwise 409 `E_FIRST_DEVICE`. An existing
+        subject is issued a device with no wrap, and `selfWrappedKey` must then
+        be absent (400 `E_SCHEMA`); a deleted account is refused with `E_AUTH`,
+        never resurrected. Returns the same `AccountCreated` fields as
+        `POST /v1/session` plus `provisioned` and `keyState`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [assertion, platform, name, publicKey, alg]
+              properties:
+                assertion:
+                  type: string
+                  description: Compact JWS (JWT) signed with Ed25519, as in `contracts/dm-identity-assertion.md`
+                platform:
+                  type: string
+                  enum: [android, windows, digitalmate-server]
+                  description: The first device must be `android`; a later device may be any of the three
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  pattern: '\S'
+                  description: Non-blank, at most 100 characters
+                publicKey:
+                  type: string
+                  description: Base64 or base64url X25519 public key, exactly 32 bytes
+                alg: { type: string, enum: [x25519] }
+                selfWrappedKey:
+                  type: string
+                  description: Base64url wrap of the new personal key to this device; required for the first device, absent for later devices
+                pushToken: { type: string, nullable: true, maxLength: 4096 }
+      responses:
+        "200":
+          description: Account provisioned or device admitted, with tokens
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accountId, deviceId, groupId, accessToken, refreshToken, expiresAt, provisioned, keyState]
+                properties:
+                  accountId: { type: string, format: uuid }
+                  deviceId: { type: string, format: uuid }
+                  groupId: { type: string, format: uuid }
+                  accessToken: { type: string }
+                  refreshToken: { type: string }
+                  expiresAt: { type: string, format: date-time }
+                  provisioned:
+                    type: boolean
+                    description: True when this call created the account (the first device); false when it admitted a device to an existing account
+                  keyState:
+                    type: string
+                    enum: [held, waiting]
+                    description: "`held` when this device holds a wrap of the personal key, `waiting` otherwise (poll `GET /v1/personal-key-wraps` until another device stores one)"
+        "400":
+          description: Malformed body, key or wrap, or `selfWrappedKey` on an existing account (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: Invalid, expired or replayed assertion, or a deleted account (`E_AUTH`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: The backend is in standalone mode (`E_AUTH_MODE`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: A new account without a self-wrap, or from a platform other than `android` (`E_FIRST_DEVICE`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "429": { $ref: "#/components/responses/RateLimited" }
   /v1/session/otp:
     post:
       summary: Request a one-time SMS code
@@ -2069,6 +2156,7 @@ components:
           type: string
           enum:
             - E_AUTH
+            - E_AUTH_MODE
             - E_TENANT
             - E_VERSION
             - E_RATE
@@ -2077,6 +2165,7 @@ components:
             - E_UNSUPPORTED
             - E_SCOPE
             - E_CONFLICT
+            - E_FIRST_DEVICE
         message: { type: string }
         retryable: { type: boolean }
         messageKey: { type: string }

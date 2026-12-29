@@ -1,0 +1,580 @@
+{
+  "version": 1,
+  "testOnly": true,
+  "warning": "TEST-ONLY. This key and these assertions exist only to exercise the DigitalMate identity assertion verifier. The key is public and must never be used to sign for, or validate against, any production or local dev issuer, and never in any deployment.",
+  "now": 1795000000,
+  "issuer": "http://127.0.0.1:18094",
+  "audience": "hopa",
+  "testKey": {
+    "testOnly": true,
+    "warning": "TEST-ONLY. This key and these assertions exist only to exercise the DigitalMate identity assertion verifier. The key is public and must never be used to sign for, or validate against, any production or local dev issuer, and never in any deployment.",
+    "seed": "QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8",
+    "publicKey": "JUO5L_EJVRFHatyDadtt3JM2ZaEZeN2hQE7hBmypVZ0",
+    "kid": "03396219237f75a6"
+  },
+  "jwks": {
+    "keys": [
+      {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "JUO5L_EJVRFHatyDadtt3JM2ZaEZeN2hQE7hBmypVZ0",
+        "kid": "03396219237f75a6",
+        "use": "sig",
+        "alg": "EdDSA"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "valid",
+      "rule": "a correctly formed assertion signed by the known key",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NTAwMDAwMCwiZXhwIjoxNzk1MDAwMTIwLCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMiLCJuYW1lIjoiUGl4ZWwgOCJ9.CZjtFBGP_4IHyN2QDkvFcXKocm2B3Afv13jlR2hikf6QhDSfjZCfXQ5Bs1NzFVYSebZIqHtpK261Dp0-qecHDg",
+      "expect": "accept",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1795000000,
+        "exp": 1795000120,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "missing-kid",
+      "rule": "the header has no `kid`",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NTAwMDAwMCwiZXhwIjoxNzk1MDAwMTIwLCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMiLCJuYW1lIjoiUGl4ZWwgOCJ9.DJ_9d5cVtcrPewmYPdxgFHutfDSCBbAx6ILI7M04ueireUl-SvSfcMRpL7v9aFO8rzw9KI0QNvqvAA1gZ25nCg",
+      "expect": "reject",
+      "reason": "kid",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1795000000,
+        "exp": 1795000120,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "unknown-kid",
+      "rule": "the `kid` is not in the key set",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6ImZmZmZmZmZmZmZmZmZmZmYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NTAwMDAwMCwiZXhwIjoxNzk1MDAwMTIwLCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMiLCJuYW1lIjoiUGl4ZWwgOCJ9.1hmzxIrdBMdlRNms6Nx28IqsKf9BZuOEm4SzNObkAWFTopwK17xuYxLE0LXKLQwzYy8WkUP58f7JGBr2PnA4BA",
+      "expect": "reject",
+      "reason": "kid",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "ffffffffffffffff"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1795000000,
+        "exp": 1795000120,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "alg-not-eddsa",
+      "rule": "`alg` other than EdDSA is refused",
+      "assertion": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NTAwMDAwMCwiZXhwIjoxNzk1MDAwMTIwLCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMiLCJuYW1lIjoiUGl4ZWwgOCJ9.w2pqQjq0KI77pmMySqteStRtBzricSJ_mngRYFMuBjtKvIKAkwMsLySTi0a8KewCge0BaXdHAnRoYcl8wSh9DA",
+      "expect": "reject",
+      "reason": "malformed",
+      "header": {
+        "alg": "ES256",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1795000000,
+        "exp": 1795000120,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "alg-none",
+      "rule": "the unsigned `none` algorithm is refused",
+      "assertion": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIiwia2lkIjoiMDMzOTYyMTkyMzdmNzVhNiJ9.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NTAwMDAwMCwiZXhwIjoxNzk1MDAwMTIwLCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMiLCJuYW1lIjoiUGl4ZWwgOCJ9.",
+      "expect": "reject",
+      "reason": "malformed",
+      "header": {
+        "alg": "none",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1795000000,
+        "exp": 1795000120,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "malformed-jws",
+      "rule": "a string that is not a compact JWS",
+      "assertion": "not-a-valid-jws",
+      "expect": "reject",
+      "reason": "malformed"
+    },
+    {
+      "name": "bad-signature",
+      "rule": "the payload was tampered after signing, so the signature fails",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImF0dGFja2VyLXN1YiIsImlhdCI6MTc5NTAwMDAwMCwiZXhwIjoxNzk1MDAwMTIwLCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMiLCJuYW1lIjoiUGl4ZWwgOCJ9.CZjtFBGP_4IHyN2QDkvFcXKocm2B3Afv13jlR2hikf6QhDSfjZCfXQ5Bs1NzFVYSebZIqHtpK261Dp0-qecHDg",
+      "expect": "reject",
+      "reason": "signature",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "attacker-sub",
+        "iat": 1795000000,
+        "exp": 1795000120,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "wrong-issuer",
+      "rule": "`iss` does not equal the configured issuer",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vZXZpbC5leGFtcGxlIiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NTAwMDAwMCwiZXhwIjoxNzk1MDAwMTIwLCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMiLCJuYW1lIjoiUGl4ZWwgOCJ9.Pua2RGKJkWtrlwQlsKma19kA2v_zkSF1onbF9GMKJXWWZslE1dggq9OKlkPWOVUO4y9tCXL_S81giaGrBPoiAA",
+      "expect": "reject",
+      "reason": "issuer",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://evil.example",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1795000000,
+        "exp": 1795000120,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "wrong-audience",
+      "rule": "`aud` is not `hopa`",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoib3RoZXIiLCJzdWIiOiJsb2NhbC1wcmluY2lwYWwiLCJpYXQiOjE3OTUwMDAwMDAsImV4cCI6MTc5NTAwMDEyMCwianRpIjoiYTFiMmMzZDRlNWY2MDcxODI5M2E0YjVjIiwibmFtZSI6IlBpeGVsIDgifQ.8I4suE4EJEVI-IAjbR8eyr-QcUoRx2N1nlUwEtr50klIXIj7Whb-HtlSNiqXaCEpVg49UO4DgVo3N1Fmkw9zDA",
+      "expect": "reject",
+      "reason": "audience",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "other",
+        "sub": "local-principal",
+        "iat": 1795000000,
+        "exp": 1795000120,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "audience-array",
+      "rule": "`aud` as an array is refused",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjpbImhvcGEiXSwic3ViIjoibG9jYWwtcHJpbmNpcGFsIiwiaWF0IjoxNzk1MDAwMDAwLCJleHAiOjE3OTUwMDAxMjAsImp0aSI6ImExYjJjM2Q0ZTVmNjA3MTgyOTNhNGI1YyIsIm5hbWUiOiJQaXhlbCA4In0.UkNpKvbJn50M9obab4rV5IJM-3tBk1fGR8wAKYOV4POff7Jkhw7X1TCN69_81xpvnN01U29EBXr8pVIAjBxdAg",
+      "expect": "reject",
+      "reason": "audience",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": [
+          "hopa"
+        ],
+        "sub": "local-principal",
+        "iat": 1795000000,
+        "exp": 1795000120,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "iat-too-future",
+      "rule": "`iat` is more than 60 s in the future",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NTAwMDA2MSwiZXhwIjoxNzk1MDAwMTgxLCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMiLCJuYW1lIjoiUGl4ZWwgOCJ9.c1Ae3OqiL4dW177jKC7R6ipRG3e8CpHUbGxrXZyTEnyaKKIhbXwsBVdHgSSG5WkZ5pzJyNkKq99a7Me-znNECg",
+      "expect": "reject",
+      "reason": "expired",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1795000061,
+        "exp": 1795000181,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "iat-within-leeway",
+      "rule": "`iat` exactly 60 s in the future is accepted (leeway edge)",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NTAwMDA2MCwiZXhwIjoxNzk1MDAwMTgwLCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMiLCJuYW1lIjoiUGl4ZWwgOCJ9.2D6prAx3nNCJ1wvxMkCKWAAYzlS3Y86YmhwTk85Pj9AEYUup4VI10UL486lBo_01XL4gDNhxBpXZK4A3hn6uBw",
+      "expect": "accept",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1795000060,
+        "exp": 1795000180,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "expired-beyond-leeway",
+      "rule": "`exp` is more than 60 s in the past",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NDk5OTcwMCwiZXhwIjoxNzk0OTk5OTM5LCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMiLCJuYW1lIjoiUGl4ZWwgOCJ9.cxDDTW8-BwdsZQX81Dg_12U9ADaxkyLaFLiHZcTRph7UGapcC8A8mfxx76JzW4QT0oN8ALQVk2Ax6v_bUUlDAw",
+      "expect": "reject",
+      "reason": "expired",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1794999700,
+        "exp": 1794999939,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "expired-within-leeway",
+      "rule": "`exp` exactly 60 s in the past is accepted (leeway edge)",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NDk5OTcwMCwiZXhwIjoxNzk0OTk5OTQwLCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMiLCJuYW1lIjoiUGl4ZWwgOCJ9.PJ4EDBkHmO8GGYns6MFGfbNkNwbeO6-VlUxg2oERkOrbeAnuB5uU_CxoNk2xSOgyOlp6ugdReO4oXUDl1mPZDg",
+      "expect": "accept",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1794999700,
+        "exp": 1794999940,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "lifetime-too-long",
+      "rule": "`exp - iat` is greater than 300",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NTAwMDAwMCwiZXhwIjoxNzk1MDAwMzAxLCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMiLCJuYW1lIjoiUGl4ZWwgOCJ9.Na6wvpVQv3v8M6Tvxjl7_8VHL0MRnhFYt3g0PKaSzcRm3gtDgMQMJ-DaSBT70BnaIGp3YA1dU7mWXIuP_CDiAQ",
+      "expect": "reject",
+      "reason": "expired",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1795000000,
+        "exp": 1795000301,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "lifetime-at-300",
+      "rule": "`exp - iat` exactly 300 is accepted",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NTAwMDAwMCwiZXhwIjoxNzk1MDAwMzAwLCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMiLCJuYW1lIjoiUGl4ZWwgOCJ9.hr2XWnxzMNcZOJUy85PAXUceGrE6Rj2YSaG-aeIcxQgoQ42VZSkeR3yOGi0DMvrwi2886lwGyP6rlB4I4eHGBA",
+      "expect": "accept",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1795000000,
+        "exp": 1795000300,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "sub-empty",
+      "rule": "`sub` is empty",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6IiIsImlhdCI6MTc5NTAwMDAwMCwiZXhwIjoxNzk1MDAwMTIwLCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMiLCJuYW1lIjoiUGl4ZWwgOCJ9.b5V1jUcQutWh1xBMXmiDRmqKjt6NOm26BsSkSEIgu70n9cClz0o7anwtOQ06B0eHdvp42TssuR0OPO1XgdnMDQ",
+      "expect": "reject",
+      "reason": "malformed",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "",
+        "iat": 1795000000,
+        "exp": 1795000120,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "sub-too-long",
+      "rule": "`sub` is longer than 128 bytes",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTc5NTAwMDAwMCwiZXhwIjoxNzk1MDAwMTIwLCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMiLCJuYW1lIjoiUGl4ZWwgOCJ9.xa02_fZ5Eo-jmCAsDXFd-KR7IAKjVe6T4rqgkcIOT0wgxyfrH4mNOBQTFreO5V9-08yy1K1-alNeegCWtW-1Cg",
+      "expect": "reject",
+      "reason": "malformed",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "iat": 1795000000,
+        "exp": 1795000120,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "sub-invalid-char",
+      "rule": "`sub` has a character outside `[A-Za-z0-9._:-]`",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImJhZCBzdWIhIiwiaWF0IjoxNzk1MDAwMDAwLCJleHAiOjE3OTUwMDAxMjAsImp0aSI6ImExYjJjM2Q0ZTVmNjA3MTgyOTNhNGI1YyIsIm5hbWUiOiJQaXhlbCA4In0.Se6983-1Kh6Ibev6t32YAnGhmHFRRt-BNbc1JoIuKW5EicZNwIVF54gZV3FArs7320BEgh76pBM8Gc64L4HoAA",
+      "expect": "reject",
+      "reason": "malformed",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "bad sub!",
+        "iat": 1795000000,
+        "exp": 1795000120,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "jti-too-short",
+      "rule": "`jti` is shorter than 16 bytes",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NTAwMDAwMCwiZXhwIjoxNzk1MDAwMTIwLCJqdGkiOiJhYWFhYWFhYWFhYWFhYWEiLCJuYW1lIjoiUGl4ZWwgOCJ9.65w219zyK9nKBes5oCI5IQ6kIsSGao4VBOtdOnfdpDRz-PIU1nhZGn61cHAtVvnjT9is4Y8YBSQyYawp8LswBQ",
+      "expect": "reject",
+      "reason": "malformed",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1795000000,
+        "exp": 1795000120,
+        "jti": "aaaaaaaaaaaaaaa",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "jti-too-long",
+      "rule": "`jti` is longer than 64 bytes",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NTAwMDAwMCwiZXhwIjoxNzk1MDAwMTIwLCJqdGkiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsIm5hbWUiOiJQaXhlbCA4In0.DTKlYVt1GTRtM-SXhDtQRsrLuhjNa78isjHRw1T3DqKGgRi646wwPjv-2xBpqycl3Po0Z_ZDCfu9KHW5-1MzBw",
+      "expect": "reject",
+      "reason": "malformed",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1795000000,
+        "exp": 1795000120,
+        "jti": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "jti-invalid-char",
+      "rule": "`jti` has a character outside `[A-Za-z0-9_-]`",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NTAwMDAwMCwiZXhwIjoxNzk1MDAwMTIwLCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMhIiwibmFtZSI6IlBpeGVsIDgifQ.oDyc86vOmHDeqn6b1F4b3fjyMWJlKeodkJa4_GBNgimn_VB5EAOln3sCJ6YlMSrMXlxvB6PRDwVHZXcRPk3QCg",
+      "expect": "reject",
+      "reason": "malformed",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1795000000,
+        "exp": 1795000120,
+        "jti": "a1b2c3d4e5f60718293a4b5c!",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "name-over-100",
+      "rule": "`name` is longer than 100 characters",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NTAwMDAwMCwiZXhwIjoxNzk1MDAwMTIwLCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMiLCJuYW1lIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEifQ.fQTclcP91oM6reRv-yiUda7hvmqzl5dyL8FSsAnrD1VxcQqdFdZhgvtQKwMlq-lbSYh5vEVx_nfBsjSX92eTCg",
+      "expect": "reject",
+      "reason": "malformed",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1795000000,
+        "exp": 1795000120,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "unknown-claim-ignored",
+      "rule": "an unknown extra claim is ignored",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NTAwMDAwMCwiZXhwIjoxNzk1MDAwMTIwLCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMiLCJuYW1lIjoiUGl4ZWwgOCIsImV4dHJhIjp7ImZvbyI6ImJhciJ9fQ.8WI_mqCqrIR9FGcICbzn62N5xsxcJ5-euPXJdRnbZIaonrthvvW4WV0yi8XBASBi0Que05U3zXNkDZS54TZQAQ",
+      "expect": "accept",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1795000000,
+        "exp": 1795000120,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8",
+        "extra": {
+          "foo": "bar"
+        }
+      }
+    },
+    {
+      "name": "missing-exp",
+      "rule": "`exp` is absent",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NTAwMDAwMCwianRpIjoiYTFiMmMzZDRlNWY2MDcxODI5M2E0YjVjIiwibmFtZSI6IlBpeGVsIDgifQ.A-9J7SWH8r4QicmIPsNGNGeInkKgqo3kT4g24L8ntEkY-qCEsXnG5OCkk0gwT9e2dc_-lQCY8n-BrJHBmg2hDQ",
+      "expect": "reject",
+      "reason": "malformed",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1795000000,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "missing-iat",
+      "rule": "`iat` is absent",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImV4cCI6MTc5NTAwMDEyMCwianRpIjoiYTFiMmMzZDRlNWY2MDcxODI5M2E0YjVjIiwibmFtZSI6IlBpeGVsIDgifQ.A-h_DAUfPPo6LUl5LYlQOvVIIFrk50ddDaRsUQFyZudized8qXdgTI61PiCCsK9xJVJNTaJdfLNYrD3BBgeYDA",
+      "expect": "reject",
+      "reason": "malformed",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "exp": 1795000120,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    },
+    {
+      "name": "replay-valid",
+      "rule": "the valid assertion presented a second time (reused `jti`) is refused",
+      "assertion": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAzMzk2MjE5MjM3Zjc1YTYifQ.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjE4MDk0IiwiYXVkIjoiaG9wYSIsInN1YiI6ImxvY2FsLXByaW5jaXBhbCIsImlhdCI6MTc5NTAwMDAwMCwiZXhwIjoxNzk1MDAwMTIwLCJqdGkiOiJhMWIyYzNkNGU1ZjYwNzE4MjkzYTRiNWMiLCJuYW1lIjoiUGl4ZWwgOCJ9.CZjtFBGP_4IHyN2QDkvFcXKocm2B3Afv13jlR2hikf6QhDSfjZCfXQ5Bs1NzFVYSebZIqHtpK261Dp0-qecHDg",
+      "expect": "reject",
+      "reason": "replay",
+      "replayOf": "valid",
+      "header": {
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": "03396219237f75a6"
+      },
+      "claims": {
+        "iss": "http://127.0.0.1:18094",
+        "aud": "hopa",
+        "sub": "local-principal",
+        "iat": 1795000000,
+        "exp": 1795000120,
+        "jti": "a1b2c3d4e5f60718293a4b5c",
+        "name": "Pixel 8"
+      }
+    }
+  ]
+}
