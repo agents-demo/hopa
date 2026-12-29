@@ -140,6 +140,7 @@ def configure_hopa(
     cloud_fallback: bool,
     planner_first: bool,
     vision: bool,
+    step_source: str = "auto",
     hybrid_enabled: bool = True,
     mmbert_enabled: bool = True,
     vlm_enabled: bool = True,
@@ -163,7 +164,7 @@ def configure_hopa(
             "--es", "model", model,
             "--es", "key", api_key,
             "--es", "screenPath", "auto",
-            "--es", "stepSource", "auto",
+            "--es", "stepSource", step_source,
             "--ez", "plannerFirst", "true" if planner_first else "false",
             "--ez", "cloudFallback", "true" if cloud_fallback else "false",
             "--ez", "vision", "true" if vision else "false",
@@ -206,6 +207,7 @@ def main() -> None:
     ap.add_argument("--endpoint", default="")
     ap.add_argument("--model", default="")
     ap.add_argument("--no-cloud-fallback", action="store_true")
+    ap.add_argument("--no-anchors", action="store_true", help="Disable Tier 1 anchors & graphs (stepSource=model, keeps Hybrid + remote)")
     ap.add_argument("--no-hybrid", action="store_true", help="Skip Hybrid tier and jump directly from Anchor to remote model")
     ap.add_argument("--no-mmbert", action="store_true", help="Disable mmBERT sub-tier inside Hybrid (run VLM directly)")
     ap.add_argument("--no-vlm", action="store_true", help="Disable local VLM sub-tier inside Hybrid (mmBERT only)")
@@ -251,6 +253,8 @@ def main() -> None:
             except Exception:
                 pass
 
+    step_source = "model" if args.no_anchors else "auto"
+    planner_first = (not args.no_planner_first) and (not args.no_anchors)
     setup_reverse(args.adb, serial, [mmbert_url if (hybrid_enabled and mmbert_enabled) else "", vlm_url if (hybrid_enabled and vlm_enabled) else ""])
     ensure_wifi(args.adb, serial)
     sync_clock(args.adb, serial)
@@ -264,8 +268,9 @@ def main() -> None:
         mmbert_url=mmbert_url,
         vlm_url=vlm_url,
         cloud_fallback=not args.no_cloud_fallback,
-        planner_first=not args.no_planner_first,
+        planner_first=planner_first,
         vision=not args.no_vision,
+        step_source=step_source,
         hybrid_enabled=hybrid_enabled,
         mmbert_enabled=mmbert_enabled,
         vlm_enabled=vlm_enabled,
@@ -319,8 +324,9 @@ def main() -> None:
                 mmbert_url=mmbert_url,
                 vlm_url=vlm_url,
                 cloud_fallback=not args.no_cloud_fallback,
-                planner_first=not args.no_planner_first,
+                planner_first=planner_first,
                 vision=not args.no_vision,
+                step_source=step_source,
                 hybrid_enabled=hybrid_enabled,
                 mmbert_enabled=mmbert_enabled,
                 vlm_enabled=vlm_enabled,
