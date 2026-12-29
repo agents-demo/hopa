@@ -11,11 +11,32 @@ import base64
 import json
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
+
+_STEP_PREFIX_RE = re.compile(r"^Step\s+\d+\s*\([^)]*\):\s*")
+
+
+def extract_qa_answer(hopa_res: dict | None) -> str:
+    """Extract a clean single-line answer for AndroidWorld's env.interaction_cache."""
+    if not hopa_res or not hopa_res.get("ok"):
+        return ""
+    raw = str(hopa_res.get("answer") or "")
+    lines = [
+        ln.strip()
+        for ln in raw.splitlines()
+        if ln.strip() and not ln.strip().startswith("Token budget:")
+    ]
+    if not lines:
+        return ""
+    # HOPA formats multi-step replies as "Step 1 (model): <ans>\n<ans>".
+    candidate = lines[-1]
+    candidate = _STEP_PREFIX_RE.sub("", candidate).strip()
+    return candidate
 
 os.environ.setdefault("GRPC_VERBOSITY", "ERROR")
 os.environ.setdefault("GRPC_TRACE", "none")
@@ -102,6 +123,12 @@ def setup_reverse(adb_bin: str, serial: str, urls: list[str]) -> None:
             pass
 
 
+def parse_bool_env(val: str | None, default: bool = True) -> bool:
+    if val is None or val.strip() == "":
+        return default
+    return val.strip().lower() not in ("0", "false", "no", "off")
+
+
 def configure_hopa(
     adb_bin: str,
     serial: str,
@@ -113,6 +140,9 @@ def configure_hopa(
     cloud_fallback: bool,
     planner_first: bool,
     vision: bool,
+    hybrid_enabled: bool = True,
+    mmbert_enabled: bool = True,
+    vlm_enabled: bool = True,
     launch_app: bool = True,
 ) -> dict:
     if launch_app:
@@ -137,7 +167,9 @@ def configure_hopa(
             "--ez", "plannerFirst", "true" if planner_first else "false",
             "--ez", "cloudFallback", "true" if cloud_fallback else "false",
             "--ez", "vision", "true" if vision else "false",
-            "--ez", "hybridLadder", "true",
+            "--ez", "hybridLadder", "true" if hybrid_enabled else "false",
+            "--ez", "hybridMmbertEnabled", "true" if mmbert_enabled else "false",
+            "--ez", "hybridVlmEnabled", "true" if vlm_enabled else "false",
             "--es", "hybridMmbertUrl", mmbert_url,
             "--es", "hybridVlmUrl", vlm_url,
             "--ez", "accessibilityAllowed", "true",
@@ -174,6 +206,9 @@ def main() -> None:
     ap.add_argument("--endpoint", default="")
     ap.add_argument("--model", default="")
     ap.add_argument("--no-cloud-fallback", action="store_true")
+    ap.add_argument("--no-hybrid", action="store_true", help="Skip Hybrid tier and jump directly from Anchor to remote model")
+    ap.add_argument("--no-mmbert", action="store_true", help="Disable mmBERT sub-tier inside Hybrid (run VLM directly)")
+    ap.add_argument("--no-vlm", action="store_true", help="Disable local VLM sub-tier inside Hybrid (mmBERT only)")
     ap.add_argument("--no-planner-first", action="store_true")
     ap.add_argument("--no-vision", action="store_true", help="Disable screenshot vision for remote Tier 3")
     ap.add_argument("--out", default="build/hopa_cuda_aw.results.jsonl")
@@ -189,6 +224,15 @@ def main() -> None:
     api_key = os.environ.get("HOPA_MODEL_API_KEY") or dotenv.get("HOPA_MODEL_API_KEY", "")
     mmbert_url = args.mmbert_url or os.environ.get("HOPA_HYBRID_MMBERT_URL") or dotenv.get("HOPA_HYBRID_MMBERT_URL", "")
     vlm_url = args.vlm_url or os.environ.get("HOPA_HYBRID_VLM_URL") or dotenv.get("HOPA_HYBRID_VLM_URL", "")
+    hybrid_enabled = (not args.no_hybrid) and parse_bool_env(
+        os.environ.get("HOPA_HYBRID_ENABLED", dotenv.get("HOPA_HYBRID_ENABLED")), True
+    )
+    mmbert_enabled = (not args.no_mmbert) and parse_bool_env(
+        os.environ.get("HOPA_HYBRID_MMBERT_ENABLED", dotenv.get("HOPA_HYBRID_MMBERT_ENABLED")), True
+    )
+    vlm_enabled = (not args.no_vlm) and parse_bool_env(
+        os.environ.get("HOPA_HYBRID_VLM_ENABLED", dotenv.get("HOPA_HYBRID_VLM_ENABLED")), True
+    )
     if not api_key:
         raise RuntimeError("Missing HOPA_MODEL_API_KEY in env or --env-file")
 
@@ -207,7 +251,7 @@ def main() -> None:
             except Exception:
                 pass
 
-    setup_reverse(args.adb, serial, [mmbert_url, vlm_url])
+    setup_reverse(args.adb, serial, [mmbert_url if (hybrid_enabled and mmbert_enabled) else "", vlm_url if (hybrid_enabled and vlm_enabled) else ""])
     ensure_wifi(args.adb, serial)
     sync_clock(args.adb, serial)
     ensure_a11y(args.adb, serial, force=True)
@@ -222,6 +266,9 @@ def main() -> None:
         cloud_fallback=not args.no_cloud_fallback,
         planner_first=not args.no_planner_first,
         vision=not args.no_vision,
+        hybrid_enabled=hybrid_enabled,
+        mmbert_enabled=mmbert_enabled,
+        vlm_enabled=vlm_enabled,
     )
 
     env = env_launcher.load_and_setup_env(
@@ -259,7 +306,7 @@ def main() -> None:
             ensure_a11y(args.adb, serial)
             # env.reset/load_and_setup_env can drop adb reverse tunnels and
             # resets the clock to 2023-10-15 (breaking HTTPS TLS certs).
-            setup_reverse(args.adb, serial, [mmbert_url, vlm_url])
+            setup_reverse(args.adb, serial, [mmbert_url if (hybrid_enabled and mmbert_enabled) else "", vlm_url if (hybrid_enabled and vlm_enabled) else ""])
             sync_clock(args.adb, serial)
             # Re-send full CONFIGURE with resetBudget=true so the 400k daily
             # TokenBudget never blocks later benchmark tasks (all flags preserved).
@@ -274,6 +321,9 @@ def main() -> None:
                 cloud_fallback=not args.no_cloud_fallback,
                 planner_first=not args.no_planner_first,
                 vision=not args.no_vision,
+                hybrid_enabled=hybrid_enabled,
+                mmbert_enabled=mmbert_enabled,
+                vlm_enabled=vlm_enabled,
                 launch_app=False,
             )
             time.sleep(1.0)
@@ -319,6 +369,9 @@ def main() -> None:
                 if any(t in ln for t in ("HopaHybridFallback", "HopaHybridMmbert", "HopaHybridVlm", "FATAL", "Exception"))
             ]
 
+            qa_answer = extract_qa_answer(hopa_res)
+            if qa_answer:
+                env.interaction_cache = qa_answer
             try:
                 aw_score = float(task.is_successful(env))
             except Exception as exc:
@@ -326,7 +379,7 @@ def main() -> None:
                 print(f"is_successful error: {exc}", flush=True)
 
             step_sources = (hopa_res or {}).get("stepSources", {})
-            tier_counts = {"anchors": 0, "hybrid": 0, "model": 0, "other": 0}
+            tier_counts = {"anchors": 0, "mmbert": 0, "vlm": 0, "hybrid": 0, "model": 0, "other": 0}
             for v in step_sources.values():
                 tier_counts[v if v in tier_counts else "other"] += 1
 

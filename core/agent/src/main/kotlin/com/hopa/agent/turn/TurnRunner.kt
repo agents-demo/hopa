@@ -1008,7 +1008,7 @@ class TurnRunner(
         fun sourceOf(graphInChain: Boolean, sources: Set<String>): TurnSource = when {
             "recipe" in sources -> TurnSource.RECIPE
             "model" in sources -> TurnSource.MODEL
-            "hybrid" in sources -> TurnSource.HYBRID
+            sources.any { it in com.hopa.agent.decision.hybrid.HybridVlmDecisionPolicy.POLICY_NAMES } -> TurnSource.HYBRID
             "tree" in sources -> TurnSource.TREE
             "command" in sources -> TurnSource.COMMAND
             "anchors" in sources -> TurnSource.GRAPH

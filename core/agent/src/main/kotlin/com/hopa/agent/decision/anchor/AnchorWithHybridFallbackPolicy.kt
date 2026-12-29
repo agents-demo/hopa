@@ -100,7 +100,7 @@ class AnchorWithHybridFallbackPolicy(
                 if (out.decision is Decision.Say || out.decision is Decision.Failed) {
                     hybrid.release()
                 }
-                out.copy(policy = hybrid.name, handoffs = anchorHandoff + out.handoffs)
+                out.copy(policy = out.policy?.takeIf { it.isNotBlank() } ?: hybrid.name, handoffs = anchorHandoff + out.handoffs)
             }
             is HybridVlmDecisionPolicy.HybridEval.Escalate -> {
                 // Lazy lifecycle: always free VLM weights before handing off to Tier 3.

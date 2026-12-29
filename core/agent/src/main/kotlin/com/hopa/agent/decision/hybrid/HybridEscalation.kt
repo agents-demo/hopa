@@ -38,6 +38,8 @@ data class HybridBudget(
     val maxNoOpStreak: Int = DEFAULT_MAX_NOOP_STREAK,
     val maxScrollEdgeStalls: Int = DEFAULT_MAX_SCROLL_STALLS,
     val maxCycleHits: Int = DEFAULT_MAX_CYCLE_HITS,
+    val maxWaitStreak: Int = DEFAULT_MAX_WAIT_STREAK,
+    val maxSameActionStreak: Int = DEFAULT_MAX_SAME_ACTION_STREAK,
 ) {
     companion object {
         const val DEFAULT_MAX_STEPS = 20
@@ -46,6 +48,10 @@ data class HybridBudget(
         const val DEFAULT_MAX_NOOP_STREAK = 2
         const val DEFAULT_MAX_SCROLL_STALLS = 3
         const val DEFAULT_MAX_CYCLE_HITS = 3
+        /** Stop repeated ui.wait spam before burning the 20-step Hybrid budget. */
+        const val DEFAULT_MAX_WAIT_STREAK = 2
+        /** Cap identical repeated action signatures (>5 so 5-click tasks like BrowserMultiply pass). */
+        const val DEFAULT_MAX_SAME_ACTION_STREAK = 6
     }
 }
 
@@ -64,8 +70,11 @@ class HybridProgressTracker(
     private var lastActionSig: String = ""
     private var noOpStreak: Int = 0
     private var scrollStallStreak: Int = 0
+    private var waitStreak: Int = 0
+    private var sameActionStreak: Int = 0
     private var cycleHits: Int = 0
     private val recentHashes = ArrayDeque<String>()
+    private val recentActionSigs = ArrayDeque<String>()
     private val recentActions = ArrayDeque<String>()
 
     var stepsTaken: Int = 0
@@ -83,14 +92,29 @@ class HybridProgressTracker(
 
     fun elapsedMillis(): Long = if (startedAtMs == 0L) 0L else (clock() - startedAtMs).coerceAtLeast(0L)
 
-    /** Check Tier A budget limits before running another Hybrid step. */
+    /** Check Tier A budget limits and wait/repeat/toggle loops before running another Hybrid step. */
     fun checkBudget(): HybridFailureReason? {
         startIfNeeded()
         if (stepsTaken >= budget.maxSteps) return HybridFailureReason.STEP_LIMIT
         if (budget.budgetMillis > 0L && elapsedMillis() >= budget.budgetMillis) {
             return HybridFailureReason.TIME_BUDGET
         }
+        if (waitStreak >= budget.maxWaitStreak) return HybridFailureReason.NO_PROGRESS_LOOP
+        if (sameActionStreak >= budget.maxSameActionStreak) return HybridFailureReason.NO_PROGRESS_LOOP
+        if (isAlternatingActionCycle()) return HybridFailureReason.CYCLE_DETECTED
         return null
+    }
+
+    private fun isAlternatingActionCycle(): Boolean {
+        val n = recentActionSigs.size
+        if (n < 6) return false
+        val a = recentActionSigs[n - 6]
+        val b = recentActionSigs[n - 5]
+        return a != b &&
+            recentActionSigs[n - 4] == a &&
+            recentActionSigs[n - 3] == b &&
+            recentActionSigs[n - 2] == a &&
+            recentActionSigs[n - 1] == b
     }
 
     /**
@@ -150,6 +174,21 @@ class HybridProgressTracker(
     ) {
         startIfNeeded()
         if (countTowardStepLimit) stepsTaken++ else deterministicSteps++
+        if (kind == "ui.wait") {
+            waitStreak++
+            sameActionStreak = 0
+        } else {
+            waitStreak = 0
+            if (signature.isNotEmpty() && signature == lastActionSig && kind !in READ_ONLY_KINDS) {
+                sameActionStreak++
+            } else {
+                sameActionStreak = 1
+            }
+        }
+        if (countTowardStepLimit && signature.isNotEmpty()) {
+            recentActionSigs.addLast(signature)
+            while (recentActionSigs.size > 8) recentActionSigs.removeFirst()
+        }
         lastActionKind = kind
         lastActionSig = signature
         val entry = label.ifBlank { kind }.trim().take(60)
@@ -182,7 +221,7 @@ class HybridProgressTracker(
 
     fun summary(): String =
         "steps=$stepsTaken/${budget.maxSteps} det=$deterministicSteps elapsed=${elapsedMillis()}ms " +
-            "mutations=$effectiveMutations noop=$noOpStreak cycles=$cycleHits"
+            "mutations=$effectiveMutations noop=$noOpStreak waits=$waitStreak dup=$sameActionStreak cycles=$cycleHits"
 
     companion object {
         private val READ_ONLY_KINDS = setOf("ui.observe", "ui.wait")

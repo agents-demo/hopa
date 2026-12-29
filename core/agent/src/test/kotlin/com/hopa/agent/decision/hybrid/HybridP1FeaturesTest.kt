@@ -132,6 +132,53 @@ class HybridP1FeaturesTest {
         assertTrue(receivedMemory.contains("hybrid_summary:"))
     }
 
+    @Test
+    fun tracker_escalates_on_wait_spam_same_action_and_toggle_cycle() {
+        val waitTracker = HybridProgressTracker(budget = HybridBudget())
+        waitTracker.observeBeforeAction("s1")
+        waitTracker.recordAction("ui.wait", "ui.wait|null|null|null|null,null|null", "wait 1")
+        assertNull(waitTracker.checkBudget())
+        waitTracker.observeBeforeAction("s2")
+        waitTracker.recordAction("ui.wait", "ui.wait|null|null|null|null,null|null", "wait 2")
+        assertEquals(HybridFailureReason.NO_PROGRESS_LOOP, waitTracker.checkBudget())
+
+        val sameTracker = HybridProgressTracker(budget = HybridBudget())
+        repeat(5) { i ->
+            sameTracker.observeBeforeAction("num_$i")
+            sameTracker.recordAction("ui.tap", "tap_click_me", "Click Me")
+            assertNull(sameTracker.checkBudget(), "5 identical clicks must be allowed (e.g. BrowserMultiply)")
+        }
+        sameTracker.observeBeforeAction("num_5")
+        sameTracker.recordAction("ui.tap", "tap_click_me", "Click Me")
+        assertEquals(HybridFailureReason.NO_PROGRESS_LOOP, sameTracker.checkBudget())
+
+        val toggleTracker = HybridProgressTracker(budget = HybridBudget())
+        repeat(3) { i ->
+            toggleTracker.observeBeforeAction("tick_${i * 2}")
+            toggleTracker.recordAction("ui.tap", "btn_start", "Start")
+            assertNull(toggleTracker.checkBudget())
+            toggleTracker.observeBeforeAction("tick_${i * 2 + 1}")
+            toggleTracker.recordAction("ui.tap", "btn_pause", "Pause")
+        }
+        assertEquals(HybridFailureReason.CYCLE_DETECTED, toggleTracker.checkBudget())
+    }
+
+    @Test
+    fun findEditableAt_uses_box_edge_distance_and_singleFocusedEditable_fallback() {
+        val screen = obsWithChildren(listOf(
+            ObservationNode(
+                ref = "wide",
+                type = "android.widget.EditText",
+                visible = true,
+                focused = true,
+                bounds = listOf(100, 400, 1000, 520),
+            ),
+        ))
+        // Right outside the far-left edge (x=20, 80px from edge, >450px from center).
+        assertEquals("wide", HybridHelpers.findEditableAt(screen, 20, 460)?.ref)
+        assertEquals("wide", HybridHelpers.singleFocusedEditable(screen)?.ref)
+    }
+
     private fun obsWithChildren(children: List<ObservationNode>): Observation = Observation(
         id = "o1",
         timestamp = 0,

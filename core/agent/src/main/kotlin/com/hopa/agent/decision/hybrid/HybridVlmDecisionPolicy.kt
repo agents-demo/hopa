@@ -307,7 +307,7 @@ class HybridVlmDecisionPolicy(
                                         return HybridEval.Outcome(
                                             DecisionOutcome(
                                                 decision = Decision.Act(action),
-                                                policy = name,
+                                                policy = POLICY_MMBERT,
                                                 why = "Packed mmBERT picked ${chosen.text.take(48)} (p=${fmt(assess.topProbability)}, logit=${fmt(topLogit)}).",
                                             ),
                                         )
@@ -381,7 +381,7 @@ class HybridVlmDecisionPolicy(
                         }
                         val waitAct = Action(kind = "ui.scroll", direction = "down")
                         recordStep(waitAct, "skip dup launch $target")
-                        return HybridEval.Outcome(DecisionOutcome(decision = Decision.Act(waitAct), policy = name, why = "Skipped duplicate launch of $target."))
+                        return HybridEval.Outcome(DecisionOutcome(decision = Decision.Act(waitAct), policy = POLICY_VLM, why = "Skipped duplicate launch of $target."))
                     }
                 }
                 // Guard duplicate VLM ui.type of an already auto-filled value:
@@ -399,7 +399,7 @@ class HybridVlmDecisionPolicy(
                         return HybridEval.Outcome(
                             DecisionOutcome(
                                 decision = Decision.Act(saveAct),
-                                policy = name,
+                                policy = POLICY_VLM,
                                 why = "Redirected duplicate type of already-filled value to Save button.",
                             ),
                         )
@@ -409,7 +409,7 @@ class HybridVlmDecisionPolicy(
                         return HybridEval.Outcome(
                             DecisionOutcome(
                                 decision = Decision.Say("Entered and saved the requested details."),
-                                policy = name,
+                                policy = POLICY_VLM,
                                 why = "Save already tapped; skipped duplicate re-type of filled value.",
                             ),
                         )
@@ -428,7 +428,7 @@ class HybridVlmDecisionPolicy(
                         return HybridEval.Outcome(
                             DecisionOutcome(
                                 decision = Decision.Say("Entered requested draft details (save skipped as requested)."),
-                                policy = name,
+                                policy = POLICY_VLM,
                                 why = "All draft fields filled and save is prohibited by goal.",
                             ),
                         )
@@ -449,7 +449,7 @@ class HybridVlmDecisionPolicy(
                 HybridEval.Outcome(
                     DecisionOutcome(
                         decision = Decision.Act(reply.action),
-                        policy = name,
+                        policy = POLICY_VLM,
                         why = reply.why.ifBlank { "Local VLM acted after mmBERT skipped ($mmbertMiss)." },
                     ),
                 )
@@ -457,7 +457,7 @@ class HybridVlmDecisionPolicy(
             is VlmStepReply.Ask -> HybridEval.Outcome(
                 DecisionOutcome(
                     decision = Decision.Ask(reply.question, reply.options, reply.needsApproval),
-                    policy = name,
+                    policy = POLICY_VLM,
                     why = "Local VLM requested user confirmation.",
                 ),
             )
@@ -481,7 +481,7 @@ class HybridVlmDecisionPolicy(
                             return HybridEval.Outcome(
                                 DecisionOutcome(
                                     decision = Decision.Act(saveAct),
-                                    policy = name,
+                                    policy = POLICY_VLM,
                                     why = "Tapped visible Save button before accepting done claim.",
                                 ),
                             )
@@ -497,7 +497,7 @@ class HybridVlmDecisionPolicy(
                 HybridEval.Outcome(
                     DecisionOutcome(
                         decision = Decision.Say(reply.answer),
-                        policy = name,
+                        policy = POLICY_VLM,
                         why = reply.why.ifBlank { "Local VLM completed the goal (passed Tier C checks)." },
                     ),
                 )
@@ -608,6 +608,9 @@ class HybridVlmDecisionPolicy(
     private fun fmt(v: Double): String = String.format(Locale.US, "%.2f", v)
 
     companion object {
+        const val POLICY_MMBERT = "mmbert"
+        const val POLICY_VLM = "vlm"
+        val POLICY_NAMES = setOf("hybrid", POLICY_MMBERT, POLICY_VLM)
         const val DEFAULT_MIN_TOP_LOGIT = -15.0
         const val DEFAULT_MIN_NAV_LOGIT = -10.0
         private val RISKY = listOf(

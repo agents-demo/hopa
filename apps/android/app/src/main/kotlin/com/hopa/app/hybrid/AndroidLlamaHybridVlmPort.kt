@@ -3,6 +3,7 @@ package com.hopa.app.hybrid
 import com.hopa.agent.decision.DecisionInput
 import com.hopa.agent.decision.hybrid.HybridFailureReason
 import com.hopa.agent.decision.hybrid.HybridHelpers
+import com.hopa.agent.decision.hybrid.HybridPickerHelpers
 import com.hopa.agent.decision.hybrid.HybridVlmPort
 import com.hopa.agent.decision.hybrid.VlmStepReply
 import com.hopa.contracts.wire.Action
@@ -88,8 +89,23 @@ class AndroidLlamaHybridVlmPort(
         if (hasImage) append("<__media__>\n")
         append("You are an Android UI agent. Decide ONE next action to complete the goal.\n")
         append("Goal: ").append(input.context.goal).append('\n')
-        input.observation?.app?.takeIf { it.isNotBlank() }?.let {
-            append("App: ").append(it).append('\n')
+        val targetPkg = HybridHelpers.resolveTargetAppPackage(input.context.goal)
+        input.observation?.app?.takeIf { it.isNotBlank() }?.let { app ->
+            if (HybridHelpers.isLauncherApp(app) && targetPkg != null) {
+                // Avoid printing the launcher package name so small VLMs don't echo it into "open".
+                append("App: Home screen (call {\"action\":\"open\",\"app\":\"")
+                    .append(targetPkg)
+                    .append("\",\"why\":\"open target app\"})\n")
+            } else {
+                append("App: ").append(app).append('\n')
+                targetPkg?.let { pkg ->
+                    append("Target app package: ").append(pkg)
+                        .append(" (use this exact package if calling \"open\")\n")
+                }
+            }
+        } ?: targetPkg?.let { pkg ->
+            append("Target app package: ").append(pkg)
+                .append(" (use this exact package if calling \"open\")\n")
         }
         val elementHints = HybridHelpers.compactElementHints(input.observation, maxItems = 12)
         if (elementHints.isNotEmpty()) {
@@ -169,6 +185,7 @@ class AndroidLlamaHybridVlmPort(
                     val px = ((nx.coerceIn(0, 1000) / 1000.0) * (w - 1)).roundToInt()
                     val py = ((ny.coerceIn(0, 1000) / 1000.0) * (h - 1)).roundToInt()
                     val hit = HybridHelpers.findEditableAt(input.observation, px, py)
+                        ?: HybridHelpers.singleFocusedEditable(input.observation)
                     if (hit != null) {
                         return VlmStepReply.Act(Action(kind = "ui.type", ref = hit.ref, x = px, y = py, text = text), why)
                     }

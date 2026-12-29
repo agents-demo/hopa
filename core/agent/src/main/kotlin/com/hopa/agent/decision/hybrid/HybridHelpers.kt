@@ -111,7 +111,7 @@ object HybridHelpers {
         val fieldLabel: String,
     )
 
-    private val EDITABLE_TYPE_RE = Regex("""(?i)(?:edittext|textfield|autocomplete)""")
+    private val EDITABLE_TYPE_RE = Regex("""(?i)(?:edittext|textfield|autocomplete|searchview)""")
     private val SEARCH_FIELD_RE = Regex("""(?i)(?:search|query|filter)""")
     private val PASSWORD_FIELD_RE = Regex("""(?i)(?:password|passwd|pin_input|otp|cvv)""")
     private val NON_TEXT_FORM_SLOTS: Set<String> = setOf("date", "start_date", "end_date", "start_time", "end_time", "time", "duration")
@@ -162,27 +162,37 @@ object HybridHelpers {
     }
 
     /**
-     * Find a visible editable node containing `(px, py)` (or nearest within `maxDistPx`).
-     * Used to resolve VLM coordinate-targeted `type` calls into concrete `ui.type(ref=...)`.
+     * Find a visible editable node containing `(px, py)` (or nearest bounding-box edge
+     * within `maxDistPx`). Used to resolve VLM coordinate-targeted `type` calls into
+     * concrete `ui.type(ref=...)`.
      */
-    fun findEditableAt(obs: Observation?, px: Int, py: Int, maxDistPx: Int = 240): ObservationNode? {
+    fun findEditableAt(obs: Observation?, px: Int, py: Int, maxDistPx: Int = 120): ObservationNode? {
         if (obs == null) return null
         val editables = HybridPickerHelpers.visibleNonIme(obs.tree)
             .filter { EDITABLE_TYPE_RE.containsMatchIn(it.type) && it.ref.isNotBlank() && it.bounds != null && it.bounds!!.size >= 4 }
-        // Exact bounding-box hit first.
-        editables.firstOrNull { n ->
+        // Exact bounding-box hit first (prefer smallest box if nested).
+        editables.filter { n ->
             val b = n.bounds!!
             px in b[0]..b[2] && py in b[1]..b[3]
+        }.minByOrNull { n ->
+            val b = n.bounds!!
+            (b[2] - b[0]).toLong() * (b[3] - b[1]).toLong()
         }?.let { return it }
-        // Nearest editable center within tolerance.
+        // Nearest bounding-box edge distance within tolerance (handles wide single-line EditTexts).
         var best: ObservationNode? = null
         var bestDistSq = maxDistPx.toLong() * maxDistPx.toLong()
         for (n in editables) {
             val b = n.bounds!!
-            val cx = (b[0] + b[2]) / 2L
-            val cy = (b[1] + b[3]) / 2L
-            val dx = cx - px
-            val dy = cy - py
+            val dx = when {
+                px < b[0] -> (b[0] - px).toLong()
+                px > b[2] -> (px - b[2]).toLong()
+                else -> 0L
+            }
+            val dy = when {
+                py < b[1] -> (b[1] - py).toLong()
+                py > b[3] -> (py - b[3]).toLong()
+                else -> 0L
+            }
             val dSq = dx * dx + dy * dy
             if (dSq <= bestDistSq) {
                 bestDistSq = dSq
@@ -190,6 +200,14 @@ object HybridHelpers {
             }
         }
         return best
+    }
+
+    /** Return the sole focused visible editable node on screen, if unambiguous. */
+    fun singleFocusedEditable(obs: Observation?): ObservationNode? {
+        if (obs == null) return null
+        val focused = HybridPickerHelpers.visibleNonIme(obs.tree)
+            .filter { it.focused && EDITABLE_TYPE_RE.containsMatchIn(it.type) && it.ref.isNotBlank() }
+        return focused.singleOrNull()
     }
 
     /**

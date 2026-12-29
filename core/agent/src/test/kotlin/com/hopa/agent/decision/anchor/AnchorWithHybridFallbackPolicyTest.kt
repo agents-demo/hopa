@@ -61,7 +61,7 @@ class AnchorWithHybridFallbackPolicyTest {
 
         val out = policy.decide(input(screen("btn1", "Continue"), step = 0))
         assertTrue(out.decision is Decision.Act)
-        assertEquals("hybrid", out.policy)
+        assertEquals("mmbert", out.policy)
         assertEquals(0, vlm.calls) // Lazy: mmBERT solved it without ever loading VLM.
         assertEquals(listOf("anchors+hybrid: anchor_no_path"), out.handoffs)
     }
@@ -220,6 +220,20 @@ class AnchorWithHybridFallbackPolicyTest {
             com.hopa.agent.turn.TurnRunner.sourceOf(
                 graphInChain = true,
                 sources = setOf("anchors", "hybrid"),
+            ),
+        )
+        assertEquals(
+            com.hopa.agent.turn.TurnSource.HYBRID,
+            com.hopa.agent.turn.TurnRunner.sourceOf(
+                graphInChain = true,
+                sources = setOf("anchors", "mmbert"),
+            ),
+        )
+        assertEquals(
+            com.hopa.agent.turn.TurnSource.HYBRID,
+            com.hopa.agent.turn.TurnRunner.sourceOf(
+                graphInChain = true,
+                sources = setOf("anchors", "vlm"),
             ),
         )
     }

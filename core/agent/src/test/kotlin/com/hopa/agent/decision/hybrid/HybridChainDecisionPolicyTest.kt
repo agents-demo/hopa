@@ -49,10 +49,24 @@ class HybridChainDecisionPolicyTest {
 
         val out = policy.decide(input(step = 0))
         assertTrue(out.decision is Decision.Act)
-        assertEquals("hybrid", out.policy)
+        assertEquals("mmbert", out.policy)
         assertEquals(0, vlm.calls)
         policy.close()
         assertEquals(1, vlm.released)
+    }
+
+    @Test
+    fun vlm_step_reports_vlm_policy_name() = runBlocking {
+        val vlm = FakeVlm(ArrayDeque(listOf(VlmStepReply.Act(Action(kind = "ui.tap", ref = "e1")))))
+        val policy = HybridChainDecisionPolicy(
+            hybrid = HybridVlmDecisionPolicy(scorer = { null }, vlm = vlm),
+            hasRemoteFallback = { true },
+        )
+
+        val out = policy.decide(input(step = 0))
+        assertTrue(out.decision is Decision.Act)
+        assertEquals("vlm", out.policy)
+        assertEquals(1, vlm.calls)
     }
 
     @Test

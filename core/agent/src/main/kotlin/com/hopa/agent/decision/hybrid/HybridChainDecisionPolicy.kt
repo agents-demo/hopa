@@ -49,7 +49,7 @@ class HybridChainDecisionPolicy(
                 if (out.decision is Decision.Say || out.decision is Decision.Failed) {
                     hybrid.release()
                 }
-                out.copy(policy = hybrid.name)
+                out.copy(policy = out.policy?.takeIf { it.isNotBlank() } ?: hybrid.name)
             }
             is HybridVlmDecisionPolicy.HybridEval.Escalate -> {
                 hybrid.release()

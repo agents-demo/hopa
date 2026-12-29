@@ -107,6 +107,12 @@ class DebugGoal : BroadcastReceiver() {
         if (intent.hasExtra("hybridVlmUrl")) {
             container.evalHybridVlmUrl = intent.getStringExtra("hybridVlmUrl").orEmpty().trim()
         }
+        if (intent.hasExtra("hybridMmbertEnabled")) {
+            container.evalHybridMmbertEnabled = intent.getBooleanExtra("hybridMmbertEnabled", true)
+        }
+        if (intent.hasExtra("hybridVlmEnabled")) {
+            container.evalHybridVlmEnabled = intent.getBooleanExtra("hybridVlmEnabled", true)
+        }
         // Keep the floating mascot off the benchmark screen.
         runCatching { container.floatingEntry.setEnabled(false) }
         val evalDir = evalDir(context)
@@ -122,6 +128,8 @@ class DebugGoal : BroadcastReceiver() {
             put("planFirst", next.planFirst)
             put("cloudFallback", next.cloudFallback)
             put("hybridLadder", next.hybridLadder)
+            put("hybridMmbertEnabled", container.evalHybridMmbertEnabled)
+            put("hybridVlmEnabled", container.evalHybridVlmEnabled)
             put("hybridMmbertUrl", container.evalHybridMmbertUrl)
             put("hybridVlmUrl", container.evalHybridVlmUrl)
             put("vision", next.vision)

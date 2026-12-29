@@ -400,6 +400,12 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     @Volatile
     var evalHybridVlmUrl: String = ""
 
+    @Volatile
+    var evalHybridMmbertEnabled: Boolean = true
+
+    @Volatile
+    var evalHybridVlmEnabled: Boolean = true
+
     init {
         com.hopa.privacy.TurnLog.attach(
             com.hopa.privacy.TurnLogFile(context),
@@ -1412,9 +1418,11 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
 
     /** Fresh Tier 2 Hybrid policy (packed mmBERT + lazy VLM) per turn/step. */
     private fun newHybridPolicy(): com.hopa.agent.decision.hybrid.HybridVlmDecisionPolicy {
+        val mmbertEnabled = evalHybridMmbertEnabled
+        val vlmEnabled = evalHybridVlmEnabled
         val mmbertUrl = evalHybridMmbertUrl.trim()
         val vlmUrl = evalHybridVlmUrl.trim()
-        val remoteScorer = if (mmbertUrl.isNotEmpty()) {
+        val remoteScorer = if (mmbertEnabled && mmbertUrl.isNotEmpty()) {
             com.hopa.app.hybrid.HttpPackedMmBertClient(
                 baseUrl = mmbertUrl,
                 onEvent = { line -> android.util.Log.i("HopaHybridMmbert", line) },
@@ -1422,7 +1430,9 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         } else {
             null
         }
-        val vlmPort = if (vlmUrl.isNotEmpty()) {
+        val vlmPort = if (!vlmEnabled) {
+            null
+        } else if (vlmUrl.isNotEmpty()) {
             com.hopa.app.hybrid.HttpHybridVlmPort(
                 baseUrl = vlmUrl,
                 screenshotProvider = { device.screenshot() },
@@ -1434,13 +1444,19 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         return com.hopa.agent.decision.hybrid.HybridVlmDecisionPolicy(
             // Do NOT fall back to ONNX treeScorer(): Hybrid emits shared_policy.py strings
             // trained exclusively for packed GGUF c1_last_f32.gguf.
-            scorer = { remoteScorer ?: packedTreeScorer() },
-            scoreWithHistory = { goal, history, screen, candidates ->
-                if (remoteScorer != null) {
-                    remoteScorer.scoreWithHistory(goal, history, screen, candidates)
-                } else {
-                    packedTreeScorer()?.scoreWithHistory(goal, history, screen, candidates)
-                        ?: error("packed mmBERT scorer unavailable")
+            scorer = {
+                if (!mmbertEnabled) null else (remoteScorer ?: packedTreeScorer())
+            },
+            scoreWithHistory = if (!mmbertEnabled) {
+                null
+            } else {
+                { goal, history, screen, candidates ->
+                    if (remoteScorer != null) {
+                        remoteScorer.scoreWithHistory(goal, history, screen, candidates)
+                    } else {
+                        packedTreeScorer()?.scoreWithHistory(goal, history, screen, candidates)
+                            ?: error("packed mmBERT scorer unavailable")
+                    }
                 }
             },
             vlm = vlmPort,

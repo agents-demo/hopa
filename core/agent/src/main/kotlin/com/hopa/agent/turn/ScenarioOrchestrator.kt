@@ -629,10 +629,11 @@ class ScenarioOrchestrator(
         // fall through to the general model loop (ADR-0037, decision 8).
         // A Hybrid (mmBERT + VLM) escalation explicitly releases the latch so
         // Tier 3 remote can recover when Hybrid hits a Tier A/B/C failure.
+        val hybridNames = com.hopa.agent.decision.hybrid.HybridVlmDecisionPolicy.POLICY_NAMES
         val treeOnlyFallback = ("tree" in anchorOut.result.sources ||
             anchorOut.result.stepSources.values.any { it == "tree" }) &&
-            "hybrid" !in anchorOut.result.sources &&
-            anchorOut.result.stepSources.values.none { it == "hybrid" }
+            anchorOut.result.sources.none { it in hybridNames } &&
+            anchorOut.result.stepSources.values.none { it in hybridNames }
         if (treeOnlyFallback) return anchorOut
         val approvalInvolved = anchorOut.result.error?.code == ErrorCodes.REFUSED ||
             anchorOut.result.records.any { it.error == ErrorCodes.REFUSED || it.approved != null }
