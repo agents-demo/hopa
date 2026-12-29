@@ -59,7 +59,9 @@ class HttpHybridVlmPort(
         topCandidates: List<String>,
         handoffNote: String,
     ): VlmStepReply = withContext(Dispatchers.IO) {
-        val imgBytes = runCatching { screenshotProvider() }.getOrNull()
+        val rawImgBytes = runCatching { screenshotProvider() }.getOrNull()
+        val preprocessed = rawImgBytes?.takeIf { it.isNotEmpty() }?.let { HybridImagePreprocessor.preprocess(it) }
+        val imgBytes = preprocessed?.bytes
         val hasImage = imgBytes != null && imgBytes.isNotEmpty()
         // Strip the mtmd raw-prompt placeholder; OpenAI chat uses an image_url content part.
         val textPrompt = parser.buildPrompt(input, topCandidates, handoffNote, hasImage = hasImage)
@@ -99,7 +101,8 @@ class HttpHybridVlmPort(
         }.toString()
 
         val t0 = System.currentTimeMillis()
-        onEvent("http vlm start step=${input.step} imgBytes=${imgBytes?.size ?: 0} url=$endpoint")
+        val imgMeta = preprocessed?.logSummary() ?: "imgBytes=0"
+        onEvent("http vlm start step=${input.step} $imgMeta url=$endpoint")
         val rawContent = try {
             val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"

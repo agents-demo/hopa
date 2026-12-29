@@ -48,11 +48,12 @@ class AndroidLlamaHybridVlmPort(
                 "local VLM weights ($VLM_MODEL_FILE / $VLM_MMPROJ_FILE) are not installed",
             )
         }
-        val imgBytes = runCatching { screenshotProvider() }.getOrNull()
-        val images = if (imgBytes != null && imgBytes.isNotEmpty()) listOf(imgBytes) else emptyList()
+        val rawImgBytes = runCatching { screenshotProvider() }.getOrNull()
+        val preprocessed = rawImgBytes?.takeIf { it.isNotEmpty() }?.let { HybridImagePreprocessor.preprocess(it) }
+        val images = if (preprocessed != null && preprocessed.bytes.isNotEmpty()) listOf(preprocessed.bytes) else emptyList()
         val prompt = buildPrompt(input, topCandidates, handoffNote, hasImage = images.isNotEmpty())
-        val imgSize = imgBytes?.size ?: 0
-        onEvent("local vlm start step=${input.step} imgBytes=$imgSize promptLen=${prompt.length}")
+        val imgMeta = preprocessed?.logSummary() ?: "imgBytes=0"
+        onEvent("local vlm start step=${input.step} $imgMeta promptLen=${prompt.length}")
         val t0 = System.currentTimeMillis()
 
         val raw = try {
