@@ -2,6 +2,10 @@
 
 ## Unreleased - app
 
+- Offline graph-only fallback now triggers only when the phone has no working
+  network at all (both Wi-Fi and mobile data unavailable), and restores an
+  `auto` + planner-first configuration as soon as any internet-capable network
+  returns.
 - The Google Calendar and Google Maps anchors now cover the AitW app prompts
   with verified entry channels first and UI fallback only where no reliable
   entry exists. Calendar adds open, month grid (`calendar.google.com/calendar/r/month/...`

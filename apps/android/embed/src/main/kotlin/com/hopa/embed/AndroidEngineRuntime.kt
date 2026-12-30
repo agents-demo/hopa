@@ -47,6 +47,7 @@ import com.hopa.runtime.RunGate
 import com.hopa.stores.AppSettings
 import com.hopa.stores.ComparisonStore
 import com.hopa.stores.ModelModeSwitch
+import com.hopa.stores.NetworkReachability
 import com.hopa.stores.SettingsRepository
 import java.io.File
 import kotlinx.coroutines.delay
@@ -70,6 +71,7 @@ internal class AndroidEngineRuntime(
         settings = settings,
         online = { internetAvailable() },
     )
+    private val networkReachability = NetworkReachability()
     internal val database = HopaDatabase.build(context)
     private val clock = AndroidClock()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -164,7 +166,7 @@ internal class AndroidEngineRuntime(
 
     internal suspend fun loadSettings(): AppSettings {
         // Every embedded/overlay entry point reads settings through here, so
-        // reconciling here keeps their graph/plan flags in step with Wi-Fi.
+        // reconciling here keeps their graph/plan flags in step with any network.
         runCatching { modelMode.reconcile() }
         val current = settings.settings.first()
         currentSettings = current
@@ -173,10 +175,13 @@ internal class AndroidEngineRuntime(
 
     private fun internetAvailable(): Boolean {
         val manager = context.getSystemService(ConnectivityManager::class.java) ?: return true
-        val network = manager.activeNetwork ?: return false
-        val capabilities = manager.getNetworkCapabilities(network) ?: return false
-        return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
-            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        val network = manager.activeNetwork
+        val capabilities = network?.let(manager::getNetworkCapabilities)
+        return networkReachability.available(
+            hasActiveNetwork = network != null,
+            hasInternetCapability =
+                capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true,
+        )
     }
 
     internal fun deviceFor(current: AppSettings): DevicePort =

@@ -94,6 +94,7 @@ import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.runlog.record.RunRecordFactory
 import com.hopa.stores.AppSettings
 import com.hopa.stores.ConversationStore
+import com.hopa.stores.NetworkReachability
 import com.hopa.stores.SettingsRepository
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -336,11 +337,16 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         secrets = KeystoreSecretStore(context),
     )
 
-    /** Wi-Fi off switches network models to graph-only; Wi-Fi on restores the configured mode. */
+    /**
+     * No communication at all (Wi-Fi and mobile data both off) switches network
+     * models to graph-only; any active internet network restores the configured
+     * mode.
+     */
     private val modelMode = com.hopa.stores.ModelModeSwitch(
         settings = settings,
         online = { internetAvailable() },
     )
+    private val networkReachability = NetworkReachability()
 
     /** Apply the phone's current connectivity to the stored Steps mode. */
     override suspend fun reconcileModelMode() {
@@ -349,16 +355,18 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
 
     private fun internetAvailable(): Boolean {
         val manager = context.getSystemService(ConnectivityManager::class.java) ?: return true
-        val network = manager.activeNetwork ?: return false
-        val capabilities = manager.getNetworkCapabilities(network) ?: return false
-        // The model paths are tied to Wi-Fi being available: turning Wi-Fi off
-        // switches Steps to graph-only even if mobile data is still up, and
-        // turning Wi-Fi back on restores the configured mode.
-        return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
-            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        val network = manager.activeNetwork
+        val capabilities = network?.let(manager::getNetworkCapabilities)
+        // Wi-Fi and mobile data both count: only the complete lack of an
+        // internet-capable network switches Steps to graph-only.
+        return networkReachability.available(
+            hasActiveNetwork = network != null,
+            hasInternetCapability =
+                capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true,
+        )
     }
 
-    /** Watch the default network so Wi-Fi off/on flips the Steps mode at once. */
+    /** Watch the default network so connectivity changes flip the Steps mode at once. */
     private fun watchNetworkForModelMode() {
         val manager = context.getSystemService(ConnectivityManager::class.java) ?: return
         val callback = object : ConnectivityManager.NetworkCallback() {

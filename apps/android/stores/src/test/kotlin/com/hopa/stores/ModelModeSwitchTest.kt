@@ -56,6 +56,24 @@ class ModelModeSwitchTest {
     }
 
     @Test
+    fun `auto with planner first restores both once any network returns`() = runBlocking {
+        val settings = FakeSettings(AppSettings(stepSource = "auto", plannerFirst = true))
+        var online = false
+        val switch = ModelModeSwitch(settings) { online }
+
+        switch.reconcile()
+        assertEquals("graph", settings.current.stepSource)
+        assertEquals(true, settings.current.plannerFirst)
+
+        online = true
+        switch.reconcile()
+
+        assertEquals("auto", settings.current.stepSource)
+        assertEquals(true, settings.current.plannerFirst)
+        assertEquals("", settings.current.stepSourceBeforeOffline)
+    }
+
+    @Test
     fun `a second offline reconcile keeps the saved mode`() = runBlocking {
         val settings = FakeSettings(AppSettings(stepSource = "model"))
         val switch = ModelModeSwitch(settings) { false }
