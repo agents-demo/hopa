@@ -217,6 +217,7 @@ def main() -> None:
     ap.add_argument("--no-planner-first", action="store_true")
     ap.add_argument("--no-vision", action="store_true", help="Disable screenshot vision for remote Tier 3")
     ap.add_argument("--no-benchmark-approval", action="store_true", help="Disable auto-approval (benchmarkApproval=true and Anchor 'Yes, go ahead' continuation)")
+    ap.add_argument("--no-sync-clock", action="store_true", help="Do not overwrite emulator clock to host time (auto-enabled for loopback --endpoint proxy)")
     ap.add_argument("--out", default="build/hopa_cuda_aw.results.jsonl")
     args = ap.parse_args()
 
@@ -257,11 +258,22 @@ def main() -> None:
             except Exception:
                 pass
 
+    def is_loopback_url(u: str) -> bool:
+        return u.startswith("http://127.0.0.1:") or u.startswith("http://localhost:")
+
+    skip_sync_clock = args.no_sync_clock or is_loopback_url(endpoint)
+    reverse_urls = [
+        mmbert_url if (hybrid_enabled and mmbert_enabled) else "",
+        vlm_url if (hybrid_enabled and vlm_enabled) else "",
+        endpoint if is_loopback_url(endpoint) else "",
+    ]
+
     step_source = "model" if args.no_anchors else "auto"
     planner_first = (not args.no_planner_first) and (not args.no_anchors)
-    setup_reverse(args.adb, serial, [mmbert_url if (hybrid_enabled and mmbert_enabled) else "", vlm_url if (hybrid_enabled and vlm_enabled) else ""])
+    setup_reverse(args.adb, serial, reverse_urls)
     ensure_wifi(args.adb, serial)
-    sync_clock(args.adb, serial)
+    if not skip_sync_clock:
+        sync_clock(args.adb, serial)
     ensure_a11y(args.adb, serial, force=True)
     configure_hopa(
         args.adb,
@@ -315,9 +327,11 @@ def main() -> None:
             task.initialize_task(env)
             ensure_a11y(args.adb, serial)
             # env.reset/load_and_setup_env can drop adb reverse tunnels and
-            # resets the clock to 2023-10-15 (breaking HTTPS TLS certs).
-            setup_reverse(args.adb, serial, [mmbert_url if (hybrid_enabled and mmbert_enabled) else "", vlm_url if (hybrid_enabled and vlm_enabled) else ""])
-            sync_clock(args.adb, serial)
+            # resets the clock to 2023-10-15 (only overwrite clock when calling
+            # an HTTPS endpoint directly without a host-side loopback proxy).
+            setup_reverse(args.adb, serial, reverse_urls)
+            if not skip_sync_clock:
+                sync_clock(args.adb, serial)
             # Re-send full CONFIGURE with resetBudget=true so the 400k daily
             # TokenBudget never blocks later benchmark tasks (all flags preserved).
             configure_hopa(

@@ -38,7 +38,7 @@ object HybridAppSkills {
             packages = listOf("com.flauschcode.broccoli"),
             appNames = listOf("broccoli", "broccoli app"),
             keywords = listOf("recipe", "recipes"),
-            cardText = "Create: tap `+` FAB, fill Title, Description, Servings, and Prep Time, then scroll down for Ingredients & Directions and tap top-right `SAVE`. Delete: open or long-press a recipe -> Delete -> confirm.",
+            cardText = "Create: tap `+` FAB, fill Title, Description, Servings, Prep Time, scroll down for Ingredients & Directions, tap top-right `SAVE`. Search ONLY matches recipe titles — to check ingredients or directions, open each recipe card one by one, read Directions, delete if matched, else go Back. Delete: open or long-press -> Delete -> confirm.",
         ),
         AppSkill(
             name = "camera",
@@ -87,7 +87,7 @@ object HybridAppSkills {
             packages = listOf("net.gsantner.markor"),
             appNames = listOf("markor"),
             keywords = listOf("markor note"),
-            cardText = "Create a note: tap `+`, enter a name, `OK`, write in the editor, then Save (`#action_save`). Create a folder: `+` -> Folder -> enter a name -> `OK`. Delete: long-press an item (or `Select All` for many), then Trash -> `OK`.",
+            cardText = "Create note: `+` -> name -> `OK` -> write -> Save (`#action_save`). Create folder: `+` -> Folder -> name -> `OK`. Rename: go Back to file list (NOT in editor `⋮`), long-press file row -> Rename icon -> full name with ext -> `OK`. Delete: long-press item (or `Select All`) -> Trash -> `OK`.",
         ),
         AppSkill(
             name = "opentracks",
@@ -101,7 +101,7 @@ object HybridAppSkills {
             packages = listOf("net.osmand"),
             appNames = listOf("osmand", "osmand maps"),
             keywords = listOf("osmand", "location marker", "save a track with waypoints", "favorite"),
-            cardText = "Search (top-left magnifying glass) -> type a place -> tap the result. Marker: on the bottom place sheet tap `Marker` (flag icon). Favorite: tap `Add`/star -> `Save`. Waypoint track: `≡` -> `Plan a route` -> `Create new route` -> add waypoints in order -> `Save`.",
+            cardText = "Search (top-left magnifying glass) -> type place -> tap result. If 'Could not find anything', do NOT repeat Increase search radius — search `lat, lon` coordinates instead. Marker: tap `Marker` (flag) on place sheet (already saved, no extra confirm). Favorite: `Add`/star -> `Save`. Waypoint track: `≡` -> `Plan a route` -> `Create new route` -> add waypoints -> `Save`.",
         ),
         AppSkill(
             name = "pro_expense",
@@ -110,7 +110,7 @@ object HybridAppSkills {
             keywords = listOf("expenses", "pro expense"),
             multiItem = true,
             suppressEarlyCommit = true,
-            cardText = "Tap `+` (or `Logs` -> `+`) to open the entry form, fill Name, Amount, and Note, pick a Category from the horizontally scrollable chip row (swipe it to reveal more), then `SAVE`. For multiple expenses, repeat `+` -> fill -> Category -> `SAVE` for each.",
+            cardText = "Tap `+` (or `Logs` -> `+`) — the form loads instantly, do NOT `wait`. Fields top-to-bottom: `Name`, `Amount`, `Category` (swipe chip row horizontally for hidden categories), `Note`, then `SAVE`. For multiple expenses, repeat `+` -> fill -> Category -> `SAVE` for each.",
         ),
         AppSkill(
             name = "retro_music",
@@ -119,7 +119,7 @@ object HybridAppSkills {
             keywords = listOf("playlist"),
             multiItem = true,
             suppressEarlyCommit = true,
-            cardText = "Open the Playlists tab -> `⋮` -> `New playlist` -> enter a name -> `Create`. Then open the Songs tab and add each requested song in order via `⋮` -> `Add to playlist` -> pick the playlist.",
+            cardText = "Never re-open Retro Music to switch screens — use bottom tabs (`Songs`, `Playlists`) or Back. Create: `Playlists` -> `⋮` -> `New playlist` -> name -> `Create`. Add songs in order via `Songs` -> `⋮` -> `Add to playlist` -> pick playlist. Export: `Playlists` -> `⋮` -> `Save as file` -> `SAVE`.",
         ),
         AppSkill(
             name = "settings_system",
@@ -133,7 +133,7 @@ object HybridAppSkills {
             packages = listOf("com.simplemobiletools.calendar.pro"),
             appNames = listOf("simple calendar pro", "simple calendar", "calendar"),
             keywords = listOf("calendar event", "delete event"),
-            cardText = "Tap `+` FAB to create an event: fill Title and Description, set the Date, and choose both Start and End times, then tap `✓` to save. Open an event and tap Trash to delete it.",
+            cardText = "For relative dates (tomorrow, Thursday, in two weeks), trust the calendar's highlighted today, NOT system year. Tap `+` FAB -> Title & Description -> Date pill (pick day cell or `<`/`>`, then `OK`) -> Start/End time pills (dial hour/min or keyboard icon, then `OK`). Repeating: `No repetition` -> `Weekly`. Tap `✓` to save. Delete: open event -> Trash.",
         ),
         AppSkill(
             name = "simple_draw_pro",
