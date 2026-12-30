@@ -8,6 +8,11 @@ import java.time.Instant
  * Records a consumed assertion id. Implementations must run inside the caller's
  * transaction and must not commit or roll back: T205 calls this with the
  * connection of its single exchange transaction.
+ *
+ * The verifier passes `expires_at = exp + 60 s` (the assertion expiry plus the
+ * leeway, covering the whole window in which the assertion is accepted). The
+ * `expires_at <= now` sweep therefore keeps a row until the assertion can no
+ * longer be accepted, and the maintenance sweep must use the same rule.
  */
 interface AssertionUsesStore {
     /**

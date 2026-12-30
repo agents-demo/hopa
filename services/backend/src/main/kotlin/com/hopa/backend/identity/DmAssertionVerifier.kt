@@ -41,8 +41,10 @@ sealed interface DmVerification {
  * Verifies a DigitalMate identity assertion (contract dm-identity-assertion.md).
  *
  * [verify] takes the [AssertionUsesStore] bound to the caller's transaction so
- * T205 records the `jti` inside its single exchange transaction. Failures log
- * only the reason and, when the payload was parsed, a SHA-256 hash of `sub`.
+ * T205 records the `jti` inside its single exchange transaction. The replay row
+ * lives until `exp + 60 s` (the leeway), while [DmIdentity.expiresAt] keeps the
+ * raw assertion `exp`. Failures log only the reason and, when the payload was
+ * parsed, a SHA-256 hash of `sub`.
  */
 class DmAssertionVerifier(
     private val issuer: String,
@@ -129,7 +131,8 @@ class DmAssertionVerifier(
         }
 
         val expiresAt = Instant.ofEpochSecond(exp)
-        if (!uses.recordIfUnused(jti, expiresAt, Instant.ofEpochSecond(now))) {
+        val replayExpiresAt = expiresAt.plusSeconds(LEEWAY_SECONDS)
+        if (!uses.recordIfUnused(jti, replayExpiresAt, Instant.ofEpochSecond(now))) {
             return reject(DmRejectReason.REPLAY, subjectForLog)
         }
         return DmVerification.Accepted(

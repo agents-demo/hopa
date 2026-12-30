@@ -4,6 +4,11 @@ import com.hopa.backend.harness.PostgresHarness
 import java.sql.Connection
 import java.time.Instant
 import java.util.UUID
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -96,6 +101,27 @@ class PgAssertionUsesStoreTest {
         }
 
         assertEquals(1, db.read { connection -> count(connection, jti) })
+    }
+
+    @Test
+    fun `a verified assertion is stored until exp plus the sixty second leeway`() {
+        val fixture = Json.parseToJsonElement(
+            requireNotNull(javaClass.getResource("/fixtures/dm-assertion.json")) { "fixture missing" }.readText(),
+        ).jsonObject
+        val fixtureNow = Instant.ofEpochSecond(fixture["now"]!!.jsonPrimitive.long)
+        val issuer = fixture["issuer"]!!.jsonPrimitive.content
+        val jwks = DmJwks.fromJson(fixture["jwks"]!!.toString())
+        val assertion = fixture["cases"]!!.jsonArray
+            .map { it.jsonObject }
+            .single { it["name"]!!.jsonPrimitive.content == "valid" }["assertion"]!!.jsonPrimitive.content
+        val verifier = DmAssertionVerifier(issuer = issuer, keys = jwks, clock = { fixtureNow })
+
+        db.read { connection ->
+            val result = verifier.verify(assertion, PgAssertionUsesStore(connection))
+            val accepted = result as? DmVerification.Accepted ?: error("expected accept, got $result")
+            assertEquals(Instant.ofEpochSecond(fixtureNow.epochSecond + 120), accepted.identity.expiresAt)
+            assertEquals(fixtureNow.epochSecond + 120 + 60, storedEpoch(connection, accepted.identity.jti))
+        }
     }
 
     private fun newJti(): String = "jti-" + UUID.randomUUID().toString().replace("-", "").take(32)

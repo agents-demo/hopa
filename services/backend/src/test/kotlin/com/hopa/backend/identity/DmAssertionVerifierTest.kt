@@ -2,10 +2,18 @@ package com.hopa.backend.identity
 
 import com.hopa.backend.log.EventLog
 import com.hopa.backend.log.JsonEventLog
+import java.nio.charset.StandardCharsets
+import java.security.KeyFactory
 import java.security.MessageDigest
+import java.security.PrivateKey
+import java.security.Signature
+import java.security.spec.PKCS8EncodedKeySpec
 import java.time.Instant
+import java.util.Base64
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -26,6 +34,15 @@ class DmAssertionVerifierTest {
     private val now = Instant.ofEpochSecond(fixture["now"]!!.jsonPrimitive.long)
     private val issuer = fixture["issuer"]!!.jsonPrimitive.content
     private val jwks = DmJwks.fromJson(fixture["jwks"]!!.toString())
+    private val validCase = fixture["cases"]!!.jsonArray
+        .map { it.jsonObject }
+        .single { it["name"]!!.jsonPrimitive.content == "valid" }
+    private val signer: PrivateKey by lazy {
+        val seed = Base64.getUrlDecoder().decode(
+            fixture["testKey"]!!.jsonObject["seed"]!!.jsonPrimitive.content,
+        )
+        KeyFactory.getInstance("EdDSA").generatePrivate(PKCS8EncodedKeySpec(ED25519_PKCS8_PREFIX + seed))
+    }
 
     private class MemoryAssertionUses : AssertionUsesStore {
         val rows = mutableMapOf<String, Instant>()
@@ -135,6 +152,117 @@ class DmAssertionVerifierTest {
         assertTrue(line.contains(sha256Hex("attacker-sub".toByteArray())), line)
     }
 
+    @Test
+    fun `an assertion accepted within leeway is refused as replay even after a sweep`() {
+        // The valid fixture assertion expires at fixture now + 120. At now + 150
+        // its exp is 30 s past, so it is accepted only through the 60 s leeway.
+        val at = now.plusSeconds(150)
+        val verifier = DmAssertionVerifier(issuer = issuer, keys = jwks, clock = { at })
+        val uses = MemoryAssertionUses()
+        val valid = caseAssertion("valid")
+
+        val first = verifier.verify(valid, uses)
+        val accepted = first as? DmVerification.Accepted ?: fail("expected accept, got $first")
+        assertEquals(Instant.ofEpochSecond(now.epochSecond + 120), accepted.identity.expiresAt)
+
+        val immediate = verifier.verify(valid, uses)
+        assertEquals(
+            DmRejectReason.REPLAY,
+            (immediate as? DmVerification.Rejected)?.reason ?: fail("expected replay, got $immediate"),
+        )
+
+        // An accepted insert triggers the store's sweep.
+        val other = verifier.verify(caseAssertion("iat-within-leeway"), uses)
+        assertTrue(other is DmVerification.Accepted, "expected accept, got $other")
+
+        val later = verifier.verify(valid, uses)
+        assertEquals(
+            DmRejectReason.REPLAY,
+            (later as? DmVerification.Rejected)?.reason ?: fail("expected replay, got $later"),
+        )
+    }
+
+    @Test
+    fun `a normal assertion is still replay at exp plus 40 and a new assertion still works`() {
+        var at = now.plusSeconds(120) // the valid fixture assertion's exp
+        val verifier = DmAssertionVerifier(issuer = issuer, keys = jwks, clock = { at })
+        val uses = MemoryAssertionUses()
+        val valid = caseAssertion("valid")
+
+        val first = verifier.verify(valid, uses)
+        assertTrue(first is DmVerification.Accepted, "expected accept, got $first")
+
+        at = at.plusSeconds(40)
+        val retry = verifier.verify(valid, uses)
+        assertEquals(
+            DmRejectReason.REPLAY,
+            (retry as? DmVerification.Rejected)?.reason ?: fail("expected replay, got $retry"),
+        )
+
+        val fresh = verifier.verify(caseAssertion("lifetime-at-300"), uses)
+        assertTrue(fresh is DmVerification.Accepted, "expected a new assertion to work, got $fresh")
+    }
+
+    @Test
+    fun `records replay expiry as exp plus the leeway while identity expiry stays raw`() {
+        val recorded = mutableListOf<Pair<String, Instant>>()
+        val uses = object : AssertionUsesStore {
+            override fun recordIfUnused(jti: String, expiresAt: Instant, now: Instant): Boolean {
+                recorded += jti to expiresAt
+                return true
+            }
+        }
+        val verifier = DmAssertionVerifier(issuer = issuer, keys = jwks, clock = { now })
+
+        val result = verifier.verify(caseAssertion("valid"), uses)
+        val accepted = result as? DmVerification.Accepted ?: fail("expected accept, got $result")
+        val rawExp = Instant.ofEpochSecond(now.epochSecond + 120)
+        assertEquals(rawExp, accepted.identity.expiresAt)
+        assertEquals(
+            listOf("a1b2c3d4e5f60718293a4b5c" to rawExp.plusSeconds(60)),
+            recorded,
+        )
+    }
+
+    @Test
+    fun `float or string iat and exp are malformed`() {
+        val verifier = DmAssertionVerifier(issuer = issuer, keys = jwks, clock = { now })
+        val header = validCase["header"]!!.jsonObject
+        val baseClaims = validCase["claims"]!!.jsonObject
+
+        val control = verifier.verify(sign(header, baseClaims), MemoryAssertionUses())
+        assertTrue(control is DmVerification.Accepted, "signing helper produced a rejection: $control")
+
+        val variants = listOf(
+            "iat" to JsonPrimitive(now.epochSecond.toDouble() + 0.5),
+            "iat" to JsonPrimitive(now.epochSecond.toString()),
+            "exp" to JsonPrimitive(now.epochSecond + 120.5),
+            "exp" to JsonPrimitive((now.epochSecond + 120).toString()),
+        )
+        val uses = MemoryAssertionUses()
+        for ((claim, value) in variants) {
+            val claims = JsonObject(baseClaims.toMutableMap().apply { put(claim, value) })
+            val assertion = sign(header, claims)
+            val result = verifier.verify(assertion, uses)
+            val rejected = result as? DmVerification.Rejected
+                ?: fail("$claim=$value: expected malformed, got $result")
+            assertEquals(DmRejectReason.MALFORMED, rejected.reason, "$claim=$value")
+        }
+    }
+
+    private fun sign(header: JsonObject, claims: JsonObject): String {
+        val encoder = Base64.getUrlEncoder().withoutPadding()
+        val headerSegment = encoder.encodeToString(header.toString().toByteArray(StandardCharsets.UTF_8))
+        val claimsSegment = encoder.encodeToString(claims.toString().toByteArray(StandardCharsets.UTF_8))
+        val signingInput = "$headerSegment.$claimsSegment".toByteArray(StandardCharsets.US_ASCII)
+        val signature = Signature.getInstance("EdDSA").run {
+            initSign(signer)
+            update(signingInput)
+            sign()
+        }
+        return "$headerSegment.$claimsSegment.${encoder.encodeToString(signature)}"
+    }
+
     private fun caseAssertion(name: String): String {
         val case = fixture["cases"]!!.jsonArray
             .map { it.jsonObject }
@@ -149,4 +277,10 @@ class DmAssertionVerifierTest {
         Json.parseToJsonElement(
             requireNotNull(javaClass.getResource("/fixtures/dm-assertion.json")) { "fixture missing" }.readText(),
         ).jsonObject
+
+    private companion object {
+        val ED25519_PKCS8_PREFIX = byteArrayOf(
+            0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20,
+        )
+    }
 }
