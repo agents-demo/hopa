@@ -7,6 +7,8 @@ import com.hopa.agent.decision.DecisionPolicy
 import com.hopa.contracts.error.ErrorCodes
 import com.hopa.contracts.error.HopaError
 import com.hopa.contracts.wire.Action
+import com.hopa.contracts.wire.Observation
+import com.hopa.contracts.wire.ObservationNode
 import com.hopa.decision.anchor.AnchorApp
 import com.hopa.decision.anchor.AnchorDates
 import com.hopa.decision.anchor.AnchorEngine
@@ -112,10 +114,18 @@ class AnchorDecisionPolicy(
     private var started = false
     private var app: AnchorApp? = null
     private var kind: String = ""
+    private val captureSeen = HashMap<String, LinkedHashSet<String>>()
     private val variables = LinkedHashMap<String, String>()
     private val calls = ArrayList<String>()
     private var current: String? = null
     private var launched = false
+    /** Scroll-to-find bookkeeping for a selector that starts off screen. */
+    private var scrollKey: String? = null
+    private var scrollAttempts = 0
+    private var scrollDirection = "down"
+    private var scrollSwitched = false
+    private var scrollLastLayout: String? = null
+    private var scrollLastSuccessfulDirection: String? = null
 
     /** The deeplink/intent/api channels planned for this mission, tried in order before the UI graph. */
     private var plannedIntents: List<AnchorIntent> = emptyList()
@@ -260,8 +270,8 @@ class AnchorDecisionPolicy(
             // instead of handing a done turn to the model.
             val last = input.observation
             if (last != null && chosen.isUiPackage(last.app)) {
-                val nodes = ScreenMatcher.flatten(last.tree)
-                val actual = ScreenMatcher.identify(chosen.graph, nodes, variables)
+                val nodes = flatten(last)
+                val actual = ScreenMatcher.identify(chosen.graph, nodes, variables, kind.takeIf { it.isNotBlank() })
                 val state = actual?.let { chosen.graph.states[it] }
                 if (state != null && state.final && finishAccepted(chosen, state)) {
                     return finished(chosen, state, nodes)
@@ -296,7 +306,7 @@ class AnchorDecisionPolicy(
             val launchPackage = chosen.missionLaunch[kind]?.takeIf { it.isNotBlank() } ?: chosen.packageName
             return act(Action(kind = "ui.launch", app = launchPackage, timeoutMs = 8_000))
         }
-        val nodes = ScreenMatcher.flatten(observation.tree)
+        val nodes = flatten(observation)
         // resolve_actual: the tracked state wins while its landmarks hold (some
         // live screens are indistinguishable), UNLESS a strictly
         // HIGHER-priority state's landmarks also hold - then the more specific
@@ -305,7 +315,7 @@ class AnchorDecisionPolicy(
         val actual: String? = if (tracked != null && tracked.conditions.isNotEmpty() &&
             ScreenMatcher.holds(tracked.conditions, nodes, variables)
         ) {
-            val found = ScreenMatcher.identify(chosen.graph, nodes, variables)
+            val found = ScreenMatcher.identify(chosen.graph, nodes, variables, kind.takeIf { it.isNotBlank() })
             if (found != null && found != tracked.id &&
                 (chosen.graph.states[found]?.priority ?: 0) > tracked.priority
             ) {
@@ -314,7 +324,7 @@ class AnchorDecisionPolicy(
                 tracked.id
             }
         } else {
-            ScreenMatcher.identify(chosen.graph, nodes, variables)
+            ScreenMatcher.identify(chosen.graph, nodes, variables, kind.takeIf { it.isNotBlank() })
         }
         // The channel action was the last action: if the app landed in the
         // expected screen use the anchor flow from there; otherwise re-observe
@@ -543,6 +553,76 @@ class AnchorDecisionPolicy(
             current = actual
             calls += actual
         }
+        chosen.graph.states[actual]?.capture?.forEach { (name, selector) ->
+            if (selector.append || selector.appendUnique || selector.overwrite || variables[name].isNullOrBlank()) {
+                val rawValues: List<String> = if (selector.all || selector.count || selector.maxDistanceMeters || selector.sumDurationMinutes || selector.sumDistanceMeters) {
+                    ScreenMatcher.resolveAll(selector, nodes, variables)
+                } else {
+                    val hit = ScreenMatcher.resolve(selector, nodes, variables).first
+                    listOfNotNull(
+                        hit?.let { if (selector.by == "desc") it.node.description else it.node.text }
+                            ?.trim()?.takeIf { it.isNotEmpty() },
+                    )
+                }
+                val values = if (selector.first) rawValues.take(1) else rawValues
+                val pattern = selector.pattern
+                val text = when {
+                    selector.productOf.isNotEmpty() -> productOf(selector.productOf, variables)
+                    selector.count && selector.unique -> {
+                        val seen = captureSeen.getOrPut(name) { LinkedHashSet() }
+                        rawValues.forEach { seen += it }
+                        seen.size.toString()
+                    }
+                    selector.count -> rawValues.size.toString()
+                    selector.durationMinutes -> durationMinutes(values.firstOrNull().orEmpty())
+                    selector.maxDistanceMeters -> maxDistanceMeters(values)
+                    selector.sumDurationMinutes -> sumDurationMinutes(values)
+                    selector.sumDistanceMeters -> sumDistanceMeters(values)
+                    else -> values.joinToString(", ") { raw ->
+                        if (pattern != null && raw.isNotEmpty()) {
+                            runCatching {
+                                val regex = Regex(ScreenMatcher.fill(pattern, variables))
+                                val match = regex.findAll(raw)
+                                    .drop(selector.occurrence.coerceAtLeast(1) - 1)
+                                    .firstOrNull()
+                                val groups = match?.groupValues?.drop(1).orEmpty()
+                                if (selector.patternAny) {
+                                    groups.firstOrNull { it.isNotEmpty() }.orEmpty().trim()
+                                } else {
+                                    groups.getOrNull(0).orEmpty().trim()
+                                }
+                            }.getOrDefault("")
+                        } else {
+                            raw
+                        }
+                    }
+                }
+                val collapsed = if (selector.collapseWhitespace) {
+                    text.replace(Regex("\\s+"), " ").trim()
+                } else {
+                    text
+                }
+                val finalText = if (selector.mapValues.isNotEmpty()) {
+                    selector.mapValues[collapsed.trim().lowercase()] ?: collapsed
+                } else {
+                    collapsed
+                }
+                if (finalText.isNotEmpty()) {
+                    val withPrefix = selector.prefix + finalText
+                    val append = selector.append || selector.appendUnique
+                    val previous = if (append) variables[name].orEmpty() else ""
+                    val separator = selector.appendSeparator ?: ", "
+                    if (selector.appendUnique) {
+                        val parts = previous.split(separator).map { it.trim() }.filter { it.isNotEmpty() }
+                        if (withPrefix !in parts) {
+                            variables[name] = (parts + withPrefix).joinToString(separator)
+                        }
+                    } else {
+                        variables[name] = if (previous.isBlank()) withPrefix else "$previous$separator$withPrefix"
+                    }
+                }
+            }
+        }
         // The goal state may already be on screen (the event exists): finish
         // before the home prelude would drag the app away from it. Only a
         // graph-final state may finish this way; a plain finish state (Gmail's
@@ -605,7 +685,7 @@ class AnchorDecisionPolicy(
             }
         }
         val options = state.transitions.map { it.to }.toSet() + AnchorEngine.FINISH
-        val prediction = AnchorEngine.predict(chosen.rules, task, calls, options, threshold, kind = kind)
+        val prediction = AnchorEngine.predict(chosen.rules, task, calls, options, threshold, kind = kind, variables = variables)
         if (prediction.askModel) {
             lastFailure = Failure.ASK_MODEL
             return pass("rules abstain at $actual")
@@ -629,6 +709,7 @@ class AnchorDecisionPolicy(
                     return pass("the draft's recipient does not match the mission's")
                 }
             }
+            scrollToFind(actual, tr, nodes)?.let { return act(it) }
             val action = transition(tr, nodes)
             if (action != null) {
                 if (tr.outward) {
@@ -1084,6 +1165,121 @@ class AnchorDecisionPolicy(
         return Action(kind = "ui.tap", ref = target.node.ref)
     }
 
+    /**
+     * A transition whose selector is off screen can ask to scroll until the row
+     * is visible. The gesture is a read-only step and does not touch the
+     * graph's expected state; rules run again on the next observation. If a
+     * gesture leaves the visible layout unchanged the search reverses once
+     * instead of spending its budget at the end of a list.
+     */
+    private fun scrollToFind(actual: String, tr: AnchorTransition, nodes: List<FlatNode>): Action? {
+        val find = tr.find ?: return null
+        val mode = find.scroll ?: return null
+        if (find.by == "recipient" || find.point != null) return null
+        if (ScreenMatcher.resolve(find, nodes, variables).first != null) {
+            scrollKey = null
+            scrollAttempts = 0
+            scrollLastLayout = null
+            scrollSwitched = false
+            return null
+        }
+        val key = "$actual|${tr.to}|${find.by}|${find.value}|${find.ancestorText.orEmpty()}|${find.rowText.orEmpty()}"
+        val layout = nodes.joinToString("|") { n ->
+            "${n.node.id}:${n.node.text}:${n.node.description}:${n.node.bounds}"
+        }
+        if (scrollKey != key) {
+            scrollKey = key
+            scrollAttempts = 0
+            scrollLastLayout = null
+            scrollSwitched = false
+            scrollDirection = when (mode) {
+                "up" -> "up"
+                "down" -> "down"
+                else -> scrollLastSuccessfulDirection ?: "down"
+            }
+        } else if (scrollLastLayout != null && scrollLastLayout == layout) {
+            // The last swipe did not move the visible list: it hit an end.
+            if (mode == "both" && !scrollSwitched) {
+                scrollDirection = if (scrollDirection == "down") "up" else "down"
+                scrollSwitched = true
+            } else {
+                lastReason = "could not find '${ScreenMatcher.fill(find.value, variables)}' after scrolling"
+                return null
+            }
+        }
+        val perDirection = find.scrollMax.coerceIn(0, 8)
+        val max = if (mode == "both") perDirection * 2 else perDirection
+        if (scrollAttempts >= max) {
+            lastReason = "could not find '${ScreenMatcher.fill(find.value, variables)}' after scrolling"
+            return null
+        }
+        scrollAttempts++
+        scrollLastLayout = layout
+        scrollLastSuccessfulDirection = scrollDirection
+        return if (scrollDirection == "down") {
+            Action(kind = "ui.swipe", x = 540, y = 1800, toX = 540, toY = 800)
+        } else {
+            Action(kind = "ui.swipe", x = 540, y = 800, toX = 540, toY = 1800)
+        }
+    }
+
+    private fun durationMinutes(raw: String): String {
+        val m = Regex("""(?:(\d+):)?(\d+):(\d+)""").find(raw) ?: return ""
+        val h = m.groupValues[1].toIntOrNull() ?: 0
+        val min = m.groupValues[2].toIntOrNull() ?: return ""
+        val sec = m.groupValues[3].toIntOrNull() ?: 0
+        return (h * 60 + min + if (sec >= 30) 1 else 0).toString()
+    }
+
+    private fun productOf(names: List<String>, variables: Map<String, String>): String {
+        var product = 1L
+        for (name in names) {
+            val value = variables[name]?.trim()?.toLongOrNull() ?: return ""
+            product *= value
+        }
+        return product.toString()
+    }
+
+    private fun maxDistanceMeters(rawValues: List<String>): String {
+        val regex = Regex("""\(([0-9][0-9,]*\.?[0-9]*)\s*(mi|ft)\)""", RegexOption.IGNORE_CASE)
+        var best = -1.0
+        for (raw in rawValues) {
+            val m = regex.find(raw) ?: continue
+            val value = m.groupValues[1].replace(",", "").toDoubleOrNull() ?: continue
+            val meters = if (m.groupValues[2].equals("mi", ignoreCase = true)) value * 1609.344 else value * 0.3048
+            if (meters > best) best = meters
+        }
+        return if (best < 0.0) "" else Math.round(best).toString()
+    }
+
+    private fun sumDistanceMeters(rawValues: List<String>): String {
+        val regex = Regex("""\(([0-9][0-9,]*\.?[0-9]*)\s*(mi|ft)\)""", RegexOption.IGNORE_CASE)
+        var total = 0.0
+        var found = false
+        for (raw in rawValues) {
+            val m = regex.find(raw) ?: continue
+            val value = m.groupValues[1].replace(",", "").toDoubleOrNull() ?: continue
+            total += if (m.groupValues[2].equals("mi", ignoreCase = true)) value * 1609.344 else value * 0.3048
+            found = true
+        }
+        return if (found) Math.round(total).toString() else ""
+    }
+
+    private fun sumDurationMinutes(rawValues: List<String>): String {
+        val regex = Regex("""(?:^(\d+):)?(\d+):(\d+)""")
+        var total = 0
+        var found = false
+        for (raw in rawValues) {
+            val m = regex.find(raw) ?: continue
+            val h = m.groupValues[1].toIntOrNull() ?: 0
+            val min = m.groupValues[2].toIntOrNull() ?: continue
+            val sec = m.groupValues[3].toIntOrNull() ?: 0
+            total += h * 60 + min + if (sec >= 30) 1 else 0
+            found = true
+        }
+        return if (found) total.toString() else ""
+    }
+
     private fun applyCaptures(tr: AnchorTransition, nodes: List<FlatNode>) {
         for ((name, selector) in tr.capture) {
             val hit = ScreenMatcher.resolve(selector, nodes, variables).first ?: continue
@@ -1105,96 +1301,101 @@ class AnchorDecisionPolicy(
         return action
     }
 
-    private fun resolveAction(tr: AnchorTransition, nodes: List<FlatNode>): Action? = when (tr.op) {
-        "click" -> {
-            val find = tr.find ?: return null
-            if (find.point != null) {
-                // a fixed tap point for a control the tree cannot see
-                Action(kind = "ui.tap", x = find.point!!.first, y = find.point!!.second)
-            } else if (find.by == "recipient") {
-                val wanted = ScreenMatcher.fill(find.value, variables)
-                val (row, address, error) = ScreenMatcher.resolveRecipient(nodes, wanted)
-                if (row == null) {
-                    lastReason = "recipient: $error"
-                    return null
-                }
-                address?.let { variables["to_address"] = it }
-                val target = ScreenMatcher.tapTarget(row, nodes, find.tapAncestor || find.by == "recipient")
-                if (target.node.ref.isBlank()) return null
-                Action(kind = "ui.tap", ref = target.node.ref)
-            } else {
-                val hit = ScreenMatcher.resolve(find, nodes, variables).first ?: return null
-                val target = ScreenMatcher.tapTarget(hit, nodes, find.tapAncestor)
-                val tapPoint = find.tapPoint
-                if (tapPoint != null) {
-                    // The control's centre sits under an invisible touch
-                    // consumer (Google Maps' swap button): tap at the
-                    // declared fraction of the target's bounds instead.
-                    val bounds = target.node.bounds
-                    if (bounds == null || bounds.size < 4) return null
-                    val x = bounds[0] + ((bounds[2] - bounds[0]) * tapPoint.first).toInt()
-                    val y = bounds[1] + ((bounds[3] - bounds[1]) * tapPoint.second).toInt()
-                    Action(kind = "ui.tap", x = x, y = y)
-                } else {
+    private fun resolveAction(tr: AnchorTransition, nodes: List<FlatNode>): Action? {
+        return when (tr.op) {
+            "click" -> {
+                val find = tr.find ?: return null
+                if (find.point != null) {
+                    // a fixed tap point for a control the tree cannot see
+                    Action(kind = "ui.tap", x = find.point!!.first, y = find.point!!.second)
+                } else if (find.by == "recipient") {
+                    val wanted = ScreenMatcher.fill(find.value, variables)
+                    val (row, address, error) = ScreenMatcher.resolveRecipient(nodes, wanted)
+                    if (row == null) {
+                        lastReason = "recipient: $error"
+                        return null
+                    }
+                    address?.let { variables["to_address"] = it }
+                    val target = ScreenMatcher.tapTarget(row, nodes, find.tapAncestor || find.by == "recipient")
                     if (target.node.ref.isBlank()) return null
                     Action(kind = "ui.tap", ref = target.node.ref)
+                } else {
+                    val hit = ScreenMatcher.resolve(find, nodes, variables).first ?: return null
+                    val target = ScreenMatcher.tapTarget(hit, nodes, find.tapAncestor)
+                    val tapPoint = find.tapPoint
+                    if (tapPoint != null) {
+                        // The control's centre sits under an invisible touch
+                        // consumer (Google Maps' swap button): tap at the
+                        // declared fraction of the target's bounds instead.
+                        val bounds = target.node.bounds
+                        if (bounds == null || bounds.size < 4) return null
+                        val x = bounds[0] + ((bounds[2] - bounds[0]) * tapPoint.first).toInt()
+                        val y = bounds[1] + ((bounds[3] - bounds[1]) * tapPoint.second).toInt()
+                        Action(kind = "ui.tap", x = x, y = y)
+                    } else {
+                        if (target.node.ref.isBlank()) return null
+                        Action(kind = "ui.tap", ref = target.node.ref)
+                    }
                 }
             }
-        }
-        "long_press" -> {
-            val find = tr.find ?: return null
-            val hit = ScreenMatcher.resolve(find, nodes, variables).first ?: return null
-            val target = ScreenMatcher.tapTarget(hit, nodes, find.tapAncestor)
-            if (target.node.ref.isBlank()) return null
-            Action(kind = "ui.longPress", ref = target.node.ref)
-        }
-        "set_text" -> {
-            val find = tr.find
-            val target = find?.let { ScreenMatcher.resolve(it, nodes, variables).first }
-                ?: nodes.firstOrNull { it.node.focused && it.node.type.endsWith("EditText") }
-            val payload = ScreenMatcher.fill(tr.text.orEmpty(), variables)
-            val text = when {
-                tr.mode == "prepend" && target != null -> payload + target.node.text
-                tr.mode == "append" && target != null -> target.node.text + payload
-                else -> payload
+            "long_press" -> {
+                val find = tr.find ?: return null
+                val hit = ScreenMatcher.resolve(find, nodes, variables).first ?: return null
+                val target = ScreenMatcher.tapTarget(hit, nodes, find.tapAncestor)
+                if (target.node.ref.isBlank()) return null
+                Action(kind = "ui.longPress", ref = target.node.ref)
             }
-            Action(
-                kind = "ui.type",
-                text = text,
-                ref = target?.node?.ref?.takeIf { it.isNotBlank() },
-            )
-        }
-        "press" -> if (tr.key == "BACK") {
-            Action(kind = "ui.back")
-        } else {
-            null // HOPA has no Enter action yet: the next rung submits this step
-        }
-        "launch" -> {
-            val packageName = ScreenMatcher.fill(tr.text.orEmpty(), variables).trim()
-            if (packageName.isBlank()) {
-                null
+            "set_text" -> {
+                val focused = nodes.firstOrNull { it.node.focused && it.node.type.endsWith("EditText") }
+                val chosen = tr.find?.let { find ->
+                    ScreenMatcher.resolve(find, nodes, variables).first
+                } ?: focused
+                val template = tr.text.orEmpty()
+                // ${current_text} carries the targeted field's visible value so a
+                // transition can prepend/append around existing note content.
+                val filled = if (template.contains("\${current_text}")) {
+                    ScreenMatcher.fill(template, variables + ("current_text" to chosen?.node?.text.orEmpty()))
+                } else {
+                    ScreenMatcher.fill(template, variables)
+                }
+                val text = when {
+                    tr.mode == "prepend" && chosen != null -> filled + chosen.node.text
+                    tr.mode == "append" && chosen != null -> chosen.node.text + filled
+                    else -> filled
+                }
+                Action(
+                    kind = "ui.type",
+                    text = text,
+                    ref = chosen?.node?.ref?.takeIf { it.isNotBlank() },
+                )
+            }
+            "set_number" -> setNumber(tr, nodes)
+            "press" -> if (tr.key == "BACK") {
+                Action(kind = "ui.back")
             } else {
-                Action(kind = "ui.launch", app = packageName, timeoutMs = 8_000)
+                null // HOPA has no Enter action yet: the next rung submits this step
             }
-        }
-        "swipe", "drag" -> {
-            val move = tr.move ?: return null
-            val (x, y, toX, toY) = when {
-                move.fromX != null && move.fromY != null && move.toX != null && move.toY != null ->
-                    listOf(move.fromX, move.fromY, move.toX, move.toY)
-                else -> {
-                    // a delta from the resolved node's center, or the screen center
-                    val hit = tr.find?.let { ScreenMatcher.resolve(it, nodes, variables).first }
-                    val bounds = hit?.node?.bounds
-                    val cx = bounds?.let { (it[0] + it[2]) / 2 } ?: SCREEN_CENTER_X
-                    val cy = bounds?.let { (it[1] + it[3]) / 2 } ?: SCREEN_CENTER_Y
-                    listOf(cx, cy, cx + move.deltaX, cy + move.deltaY)
+            "wait" -> Action(kind = "ui.wait", timeoutMs = waitMs(tr).takeIf { it > 0 }?.toInt() ?: 500)
+            "launch" -> ScreenMatcher.fill(tr.text.orEmpty(), variables).trim().takeIf { it.isNotBlank() }
+                ?.let { Action(kind = "ui.launch", app = it, timeoutMs = 8_000) }
+            "swipe", "drag" -> {
+                val move = tr.move ?: return null
+                val (x, y, toX, toY) = when {
+                    move.fromX != null && move.fromY != null && move.toX != null && move.toY != null ->
+                        listOf(move.fromX, move.fromY, move.toX, move.toY)
+                    else -> {
+                        // a delta from the resolved node's center, or the screen center
+                        val hit = tr.find?.let { ScreenMatcher.resolve(it, nodes, variables).first }
+                        val bounds = hit?.node?.bounds
+                        val cx = bounds?.let { (it[0] + it[2]) / 2 } ?: SCREEN_CENTER_X
+                        val cy = bounds?.let { (it[1] + it[3]) / 2 } ?: SCREEN_CENTER_Y
+                        listOf(cx, cy, cx + move.deltaX, cy + move.deltaY)
+                    }
                 }
+                Action(kind = "ui.swipe", x = x, y = y, toX = toX, toY = toY)
             }
-            Action(kind = "ui.swipe", x = x, y = y, toX = toX, toY = toY)
+            else -> null
         }
-        "set_number" -> setNumber(tr, nodes)
-        else -> null
     }
 
     /**
@@ -1256,7 +1457,7 @@ class AnchorDecisionPolicy(
         // MAX_SETTLE_ROUNDS even when wait_ms asks for more: a screen that
         // needs longer than that hands the step to the model instead of
         // spending the turn's step budget on observing.
-        val wait = waitMs(tr)
+        val wait = if (tr.op == "wait") 0L else waitMs(tr)
         settle = true
         settleBudget = if (wait > 0) {
             minOf(MAX_SETTLE_ROUNDS.toLong(), 1L + wait / SETTLE_ROUND_MS).toInt()
@@ -1380,7 +1581,11 @@ class AnchorDecisionPolicy(
     }
 
     private fun finished(chosen: AnchorApp, state: AnchorState, nodes: List<FlatNode>): DecisionOutcome {
-        val outcome = chosen.outcomes[state.id]
+        val rawOutcome = chosen.outcomes["${state.id}:$kind"] ?: chosen.outcomes[state.id]
+        val outcome = rawOutcome?.let { raw ->
+            val filled = ScreenMatcher.fill(raw, variables)
+            if (filled.startsWith("=")) filled.substring(1) else filled
+        }
         val spec = chosen.collect
         if (outcome == null && spec != null && state.id in spec.states) {
             // Read the whole list: scroll while new rows keep coming (Shira: a
@@ -1400,6 +1605,7 @@ class AnchorDecisionPolicy(
             collected.putAll(ScreenMatcher.collectValues(value, nodes, variables))
         }
         val say = when {
+            outcome != null && rawOutcome?.startsWith("=") == true -> outcome
             outcome == "NOT_FOUND" && variables["folder"] != null -> "Nothing in ${variables["folder"]}."
             outcome == "NOT_FOUND" -> "Nothing matches '${variables["query"].orEmpty()}'."
             outcome != null -> "$outcome at ${state.label}."
@@ -1424,7 +1630,26 @@ class AnchorDecisionPolicy(
 
     private fun act(action: Action, then: String? = null): DecisionOutcome {
         lastReason = ""
-        return DecisionOutcome(Decision.Act(action, then), policy = name)
+        val filled = then?.let { ScreenMatcher.fill(it, variables) }
+        return DecisionOutcome(Decision.Act(action, filled), policy = name)
+    }
+
+    /**
+     * Flatten the accessibility tree; when OCR merged text is present, expose
+     * it as a synthetic `ocr:text` node so anchors can read image-only screens.
+     */
+    private fun flatten(observation: Observation): List<FlatNode> {
+        val marker = "OCR TEXT:\n"
+        val index = observation.text.lastIndexOf(marker)
+        val ocr = if (index >= 0) observation.text.substring(index + marker.length).trim() else ""
+        if (ocr.isEmpty()) return ScreenMatcher.flatten(observation.tree)
+        val node = ObservationNode(
+            id = "ocr:text",
+            type = "ocr",
+            text = ocr,
+            bounds = listOf(0, 0, observation.screenSize.width, observation.screenSize.height),
+        )
+        return ScreenMatcher.flatten(observation.tree.copy(children = observation.tree.children + node))
     }
 
     private fun pass(why: String): DecisionOutcome {

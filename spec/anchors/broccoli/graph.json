@@ -2,761 +2,85 @@
   "meta": {
     "app": "Broccoli",
     "package": "com.flauschcode.broccoli",
-    "device": "Xiaomi M2102J20SG (Android 12, API 31)",
-    "screen": "1080x2179",
-    "app_version": "1.4.7",
-    "states": "21",
-    "transitions": "21",
-    "task": "Add one recipe from a pipe-delimited row, or delete one recipe by title (search the recipe list, open the recipe, More options -> Delete -> confirm)",
-    "note": "Captured from live uiautomator dumps of com.flauschcode.broccoli 1.4.7 on the connected test device (1080x2179). Selectors only, no coordinates (except the form ScrollView swipe). The add flow taps each EditText to focus it before ui.type and swipes once to bring the lower fields into view. Deleting is approval-gated at the 'Delete this recipe?' dialog; the anchor never taps DELETE without a person's yes. Multi-recipe payloads/title lists and ingredient constraint deletion are not represented: the anchor grammar has no loops or arrays, so those prompts parse as NEEDS_MODEL.",
+    "screen": "1080x2400",
+    "states": "76",
+    "transitions": "89",
+    "task": "Delete the following recipes from Broccoli app: ${title}.",
+    "note": "Shaped from the AndroidWorld RecipeDeleteSingleRecipe model run and live uiautomator dumps. Card -> detail -> More options -> Delete -> Delete this recipe? confirmation; DELETE is approval-gated and ends with then. Noise path adds s4 list -> s5 search focused -> s6 filtered card -> s1 detail. delete_recipe_three walks s10->s20->s30->s40(approval)->s11->s21->s31->s41(approval)->s12->s22->s32->s42(approval then). add_recipe: s4 -> s50 blank New Recipe -> set_text title/description/servings/prep/ingredients/directions s51..s56 -> SAVE then. delete_recipe_three noise path starts at s4 -> s70 -> s71/s72/s73/s74(approval)->s75 -> s77... -> s87(approval then). add_recipe_three walks s4->s100..s106->s107->s110..s116->s117->s120..s126 save then (three recipes). add_recipe_three after each save: detail s107/s117 -> Back s108/s118 -> list -> FAB next.",
     "generated_from": "live uiautomator dumps of com.flauschcode.broccoli",
-    "templating": "${title}, ${description}, ${servings}, ${preptime}, ${ingredients}, ${directions} are the parsed single-recipe payload fields; ${title} is also the delete target and the search query",
-    "synthetic_states": [
-      "finish"
-    ]
+    "synthetic_states": []
   },
   "states": [
     {
-      "id": "s1",
-      "label": "Recipe list (home, empty or populated)",
+      "id": "s0",
+      "label": "Recipes list - recipe card '${title}' visible",
       "final": false,
       "identify": {
-        "priority": 60,
+        "priority": 30,
         "conditions": [
           {
             "kind": "has_id",
-            "value": "recycler_view"
+            "value": "com.flauschcode.broccoli:id/recycler_view"
           },
           {
             "kind": "has_id",
-            "value": "spinner"
+            "value": "com.flauschcode.broccoli:id/fab_recipes"
           },
           {
-            "kind": "has_id",
-            "value": "fab_recipes"
+            "kind": "text",
+            "value": "${title}",
+            "id": "com.flauschcode.broccoli:id/card_text_view_title"
           }
         ]
       },
       "signature": {
         "resource_ids": [
           "com.flauschcode.broccoli:id/recycler_view",
-          "com.flauschcode.broccoli:id/spinner",
-          "com.flauschcode.broccoli:id/action_search",
           "com.flauschcode.broccoli:id/fab_recipes",
-          "com.flauschcode.broccoli:id/toolbar_recipes"
+          "com.flauschcode.broccoli:id/card_text_view_title",
+          "com.flauschcode.broccoli:id/card_text_view_description"
         ]
       },
       "transitions": [
         {
-          "to": "s2",
+          "to": "s1",
           "op": "click",
-          "action": "ui.click(desc='New Recipe')",
-          "target": "New Recipe floating action button",
+          "action": "ui.click(the recipe card '${title}')",
+          "target": "recipe card titled '${title}'",
           "find": {
-            "by": "desc",
-            "value": "New Recipe",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s20",
-          "op": "click",
-          "action": "ui.click(desc='Search')",
-          "target": "Search button in the recipes toolbar",
-          "find": {
-            "by": "desc",
-            "value": "Search",
-            "match": "exact"
-          }
-        }
-      ],
-      "explored": [
-        "empty list shows 'No recipes found.' and the New Recipe FAB",
-        "populated list shows one clickable CardView per recipe",
-        "the Categories spinner filters the list; search opens in the toolbar"
-      ]
-    },
-    {
-      "id": "s2",
-      "label": "New recipe form - blank (title field not focused)",
-      "final": false,
-      "identify": {
-        "priority": 70,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "button_save_recipe"
-          },
-          {
-            "kind": "text",
-            "value": "New Recipe"
-          },
-          {
-            "kind": "none_focused_id",
-            "value": [
-              "com.flauschcode.broccoli:id/new_title",
-              "com.flauschcode.broccoli:id/new_description",
-              "com.flauschcode.broccoli:id/new_servings",
-              "com.flauschcode.broccoli:id/new_preparation_time",
-              "com.flauschcode.broccoli:id/new_ingredients",
-              "com.flauschcode.broccoli:id/new_directions"
-            ]
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.flauschcode.broccoli:id/button_save_recipe",
-          "com.flauschcode.broccoli:id/new_title",
-          "com.flauschcode.broccoli:id/new_description",
-          "com.flauschcode.broccoli:id/new_servings",
-          "com.flauschcode.broccoli:id/new_preparation_time"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s3",
-          "op": "click",
-          "action": "ui.click(resource-id='new_title')",
-          "target": "Title text field",
-          "find": {
-            "by": "resource-id",
-            "value": "com.flauschcode.broccoli:id/new_title",
-            "match": "exact"
-          }
-        }
-      ],
-      "explored": [
-        "form fields: new_title, new_categories, new_description, new_source, new_servings, new_preparation_time, new_ingredients, new_directions, new_nutritional_values, new_notes",
-        "categories/source/nutrition/notes are optional; the task payload fills title, description, servings, preparation time, ingredients and directions"
-      ]
-    },
-    {
-      "id": "s3",
-      "label": "New recipe form - title field focused (keyboard open)",
-      "final": false,
-      "identify": {
-        "priority": 70,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "button_save_recipe"
-          },
-          {
-            "kind": "text",
-            "value": "New Recipe"
-          },
-          {
-            "kind": "focused_id",
-            "value": "com.flauschcode.broccoli:id/new_title"
-          },
-          {
-            "kind": "none_text",
+            "by": "text",
             "value": "${title}",
-            "id": "com.flauschcode.broccoli:id/new_title"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.flauschcode.broccoli:id/action_bar_root"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s4",
-          "op": "set_text",
-          "action": "ui.type(title)",
-          "target": "Title field",
-          "text": "${title}",
-          "find": {
-            "by": "resource-id",
-            "value": "com.flauschcode.broccoli:id/new_title",
-            "match": "exact"
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/card_text_view_title"
+            ],
+            "tap": "clickable_ancestor"
           }
         }
       ],
-      "explored": []
+      "explored": [
+        "Noise-free single-recipe tasks list only the target card; card_text_view_title is inside a clickable CardView."
+      ]
     },
     {
-      "id": "s4",
-      "label": "New recipe form - title entered",
+      "id": "s1",
+      "label": "Recipe detail - '${title}' with More options",
       "final": false,
       "identify": {
-        "priority": 70,
+        "priority": 40,
         "conditions": [
           {
             "kind": "has_id",
-            "value": "button_save_recipe"
-          },
-          {
-            "kind": "text",
-            "value": "New Recipe"
-          },
-          {
-            "kind": "focused_id",
-            "value": "com.flauschcode.broccoli:id/new_title"
+            "value": "com.flauschcode.broccoli:id/action_details_like"
           },
           {
             "kind": "text",
             "value": "${title}",
-            "id": "com.flauschcode.broccoli:id/new_title"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.flauschcode.broccoli:id/action_bar_root"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s5",
-          "op": "click",
-          "action": "ui.click(resource-id='new_description')",
-          "target": "Description text field",
-          "find": {
-            "by": "resource-id",
-            "value": "com.flauschcode.broccoli:id/new_description",
-            "match": "exact"
-          }
-        }
-      ],
-      "explored": []
-    },
-    {
-      "id": "s5",
-      "label": "New recipe form - description field focused",
-      "final": false,
-      "identify": {
-        "priority": 70,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "button_save_recipe"
+            "id": "com.flauschcode.broccoli:id/details_title"
           },
           {
-            "kind": "text",
-            "value": "New Recipe"
-          },
-          {
-            "kind": "focused_id",
-            "value": "com.flauschcode.broccoli:id/new_description"
-          },
-          {
-            "kind": "none_text",
-            "value": "${description}",
-            "id": "com.flauschcode.broccoli:id/new_description"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.flauschcode.broccoli:id/action_bar_root"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s6",
-          "op": "set_text",
-          "action": "ui.type(description)",
-          "target": "Description field",
-          "text": "${description}",
-          "find": {
-            "by": "resource-id",
-            "value": "com.flauschcode.broccoli:id/new_description",
-            "match": "exact"
-          }
-        }
-      ],
-      "explored": []
-    },
-    {
-      "id": "s6",
-      "label": "New recipe form - description entered",
-      "final": false,
-      "identify": {
-        "priority": 70,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "button_save_recipe"
-          },
-          {
-            "kind": "text",
-            "value": "New Recipe"
-          },
-          {
-            "kind": "focused_id",
-            "value": "com.flauschcode.broccoli:id/new_description"
-          },
-          {
-            "kind": "text",
-            "value": "${description}",
-            "id": "com.flauschcode.broccoli:id/new_description"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.flauschcode.broccoli:id/action_bar_root"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s7",
-          "op": "swipe",
-          "action": "ui.swipe(scroll form down)",
-          "target": "recipe form ScrollView (brings servings, time, ingredients and directions into view)",
-          "move": {
-            "from": [
-              540,
-              1400
-            ],
-            "to": [
-              540,
-              600
-            ],
-            "duration_ms": 500
-          }
-        }
-      ],
-      "explored": []
-    },
-    {
-      "id": "s7",
-      "label": "New recipe form - scrolled to the lower fields",
-      "final": false,
-      "identify": {
-        "priority": 70,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "button_save_recipe"
-          },
-          {
-            "kind": "text",
-            "value": "New Recipe"
-          },
-          {
-            "kind": "focused_id",
-            "value": "com.flauschcode.broccoli:id/new_description"
-          },
-          {
-            "kind": "text",
-            "value": "${description}",
-            "id": "com.flauschcode.broccoli:id/new_description"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.flauschcode.broccoli:id/action_bar_root"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s8",
-          "op": "click",
-          "action": "ui.click(resource-id='new_servings')",
-          "target": "Servings text field",
-          "find": {
-            "by": "resource-id",
-            "value": "com.flauschcode.broccoli:id/new_servings",
-            "match": "exact"
-          }
-        }
-      ],
-      "explored": [
-        "one swipe up from the description field exposes new_servings, new_preparation_time, new_ingredients and new_directions"
-      ]
-    },
-    {
-      "id": "s8",
-      "label": "New recipe form - servings field focused",
-      "final": false,
-      "identify": {
-        "priority": 70,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "button_save_recipe"
-          },
-          {
-            "kind": "text",
-            "value": "New Recipe"
-          },
-          {
-            "kind": "focused_id",
-            "value": "com.flauschcode.broccoli:id/new_servings"
-          },
-          {
-            "kind": "none_text",
-            "value": "${servings}",
-            "id": "com.flauschcode.broccoli:id/new_servings"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.flauschcode.broccoli:id/action_bar_root"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s9",
-          "op": "set_text",
-          "action": "ui.type(servings)",
-          "target": "Servings field",
-          "text": "${servings}",
-          "find": {
-            "by": "resource-id",
-            "value": "com.flauschcode.broccoli:id/new_servings",
-            "match": "exact"
-          }
-        }
-      ],
-      "explored": []
-    },
-    {
-      "id": "s9",
-      "label": "New recipe form - servings entered",
-      "final": false,
-      "identify": {
-        "priority": 70,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "button_save_recipe"
-          },
-          {
-            "kind": "text",
-            "value": "New Recipe"
-          },
-          {
-            "kind": "focused_id",
-            "value": "com.flauschcode.broccoli:id/new_servings"
-          },
-          {
-            "kind": "text",
-            "value": "${servings}",
-            "id": "com.flauschcode.broccoli:id/new_servings"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.flauschcode.broccoli:id/action_bar_root"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s10",
-          "op": "click",
-          "action": "ui.click(resource-id='new_preparation_time')",
-          "target": "Time (preparation time) text field",
-          "find": {
-            "by": "resource-id",
-            "value": "com.flauschcode.broccoli:id/new_preparation_time",
-            "match": "exact"
-          }
-        }
-      ],
-      "explored": []
-    },
-    {
-      "id": "s10",
-      "label": "New recipe form - preparation time field focused",
-      "final": false,
-      "identify": {
-        "priority": 70,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "button_save_recipe"
-          },
-          {
-            "kind": "text",
-            "value": "New Recipe"
-          },
-          {
-            "kind": "focused_id",
-            "value": "com.flauschcode.broccoli:id/new_preparation_time"
-          },
-          {
-            "kind": "none_text",
-            "value": "${preptime}",
-            "id": "com.flauschcode.broccoli:id/new_preparation_time"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.flauschcode.broccoli:id/action_bar_root"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s11",
-          "op": "set_text",
-          "action": "ui.type(preptime)",
-          "target": "Time field",
-          "text": "${preptime}",
-          "find": {
-            "by": "resource-id",
-            "value": "com.flauschcode.broccoli:id/new_preparation_time",
-            "match": "exact"
-          }
-        }
-      ],
-      "explored": []
-    },
-    {
-      "id": "s11",
-      "label": "New recipe form - preparation time entered",
-      "final": false,
-      "identify": {
-        "priority": 70,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "button_save_recipe"
-          },
-          {
-            "kind": "text",
-            "value": "New Recipe"
-          },
-          {
-            "kind": "focused_id",
-            "value": "com.flauschcode.broccoli:id/new_preparation_time"
-          },
-          {
-            "kind": "text",
-            "value": "${preptime}",
-            "id": "com.flauschcode.broccoli:id/new_preparation_time"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.flauschcode.broccoli:id/action_bar_root"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s12",
-          "op": "click",
-          "action": "ui.click(resource-id='new_ingredients')",
-          "target": "Ingredients text field",
-          "find": {
-            "by": "resource-id",
-            "value": "com.flauschcode.broccoli:id/new_ingredients",
-            "match": "exact"
-          }
-        }
-      ],
-      "explored": []
-    },
-    {
-      "id": "s12",
-      "label": "New recipe form - ingredients field focused",
-      "final": false,
-      "identify": {
-        "priority": 70,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "button_save_recipe"
-          },
-          {
-            "kind": "text",
-            "value": "New Recipe"
-          },
-          {
-            "kind": "focused_id",
-            "value": "com.flauschcode.broccoli:id/new_ingredients"
-          },
-          {
-            "kind": "none_text",
-            "value": "${ingredients}",
-            "id": "com.flauschcode.broccoli:id/new_ingredients"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.flauschcode.broccoli:id/action_bar_root"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s13",
-          "op": "set_text",
-          "action": "ui.type(ingredients)",
-          "target": "Ingredients field",
-          "text": "${ingredients}",
-          "find": {
-            "by": "resource-id",
-            "value": "com.flauschcode.broccoli:id/new_ingredients",
-            "match": "exact"
-          }
-        }
-      ],
-      "explored": []
-    },
-    {
-      "id": "s13",
-      "label": "New recipe form - ingredients entered",
-      "final": false,
-      "identify": {
-        "priority": 70,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "button_save_recipe"
-          },
-          {
-            "kind": "text",
-            "value": "New Recipe"
-          },
-          {
-            "kind": "focused_id",
-            "value": "com.flauschcode.broccoli:id/new_ingredients"
-          },
-          {
-            "kind": "text",
-            "value": "${ingredients}",
-            "id": "com.flauschcode.broccoli:id/new_ingredients"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.flauschcode.broccoli:id/action_bar_root"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s14",
-          "op": "click",
-          "action": "ui.click(resource-id='new_directions')",
-          "target": "Directions text field",
-          "find": {
-            "by": "resource-id",
-            "value": "com.flauschcode.broccoli:id/new_directions",
-            "match": "exact"
-          }
-        }
-      ],
-      "explored": []
-    },
-    {
-      "id": "s14",
-      "label": "New recipe form - directions field focused",
-      "final": false,
-      "identify": {
-        "priority": 70,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "button_save_recipe"
-          },
-          {
-            "kind": "text",
-            "value": "New Recipe"
-          },
-          {
-            "kind": "focused_id",
-            "value": "com.flauschcode.broccoli:id/new_directions"
-          },
-          {
-            "kind": "none_text",
-            "value": "${directions}",
-            "id": "com.flauschcode.broccoli:id/new_directions"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.flauschcode.broccoli:id/action_bar_root"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s15",
-          "op": "set_text",
-          "action": "ui.type(directions)",
-          "target": "Directions field",
-          "text": "${directions}",
-          "find": {
-            "by": "resource-id",
-            "value": "com.flauschcode.broccoli:id/new_directions",
-            "match": "exact"
-          }
-        }
-      ],
-      "explored": []
-    },
-    {
-      "id": "s15",
-      "label": "New recipe form - directions entered (ready to save)",
-      "final": false,
-      "identify": {
-        "priority": 70,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "button_save_recipe"
-          },
-          {
-            "kind": "text",
-            "value": "New Recipe"
-          },
-          {
-            "kind": "focused_id",
-            "value": "com.flauschcode.broccoli:id/new_directions"
-          },
-          {
-            "kind": "text",
-            "value": "${directions}",
-            "id": "com.flauschcode.broccoli:id/new_directions"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.flauschcode.broccoli:id/action_bar_root"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s16",
-          "op": "click",
-          "action": "ui.click(resource-id='button_save_recipe')",
-          "target": "SAVE button in the toolbar (saves the recipe and opens its details screen)",
-          "find": {
-            "by": "resource-id",
-            "value": "com.flauschcode.broccoli:id/button_save_recipe",
-            "match": "exact"
-          }
-        }
-      ],
-      "explored": []
-    },
-    {
-      "id": "s16",
-      "label": "Recipe details screen",
-      "final": false,
-      "identify": {
-        "priority": 92,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "details_title"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_details_like"
+            "kind": "desc",
+            "value": "More options"
           }
         ]
       },
@@ -764,18 +88,15 @@
         "resource_ids": [
           "com.flauschcode.broccoli:id/details_title",
           "com.flauschcode.broccoli:id/action_details_like",
-          "com.flauschcode.broccoli:id/details_servings",
-          "com.flauschcode.broccoli:id/details_description",
-          "com.flauschcode.broccoli:id/details_ingredients",
-          "com.flauschcode.broccoli:id/details_directions"
+          "com.flauschcode.broccoli:id/toolbar"
         ]
       },
       "transitions": [
         {
-          "to": "s17",
+          "to": "s2",
           "op": "click",
-          "action": "ui.click(desc='More options')",
-          "target": "More options button on the recipe details toolbar",
+          "action": "ui.click(More options in the recipe toolbar)",
+          "target": "More options button in the recipe detail toolbar",
           "find": {
             "by": "desc",
             "value": "More options",
@@ -784,199 +105,263 @@
         }
       ],
       "explored": [
-        "Save returns here: details_title, details_description, details_servings, details_preparation_time, details_ingredients and details_directions",
-        "More options opens Share, Share as file, Edit, Duplicate, Delete and Create PDF"
+        "Recipe detail shows title, servings, prep time, description, ingredients, directions and the More options menu."
       ]
     },
     {
-      "id": "s17",
-      "label": "Recipe details overflow menu open",
+      "id": "s2",
+      "label": "Recipe overflow menu - Share / Share as file / Edit / Delete",
       "final": false,
       "identify": {
-        "priority": 96,
+        "priority": 50,
         "conditions": [
           {
             "kind": "text",
-            "value": "Delete"
+            "value": "Delete",
+            "id": "com.flauschcode.broccoli:id/title"
           },
           {
             "kind": "text",
-            "value": "Edit"
+            "value": "Edit",
+            "id": "com.flauschcode.broccoli:id/title"
           },
           {
             "kind": "text",
-            "value": "Share"
+            "value": "Share",
+            "id": "com.flauschcode.broccoli:id/title"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "com.flauschcode.broccoli:id/title",
-          "com.flauschcode.broccoli:id/content"
+          "com.flauschcode.broccoli:id/title"
         ]
       },
       "transitions": [
         {
-          "to": "s18",
+          "to": "s3",
           "op": "click",
-          "action": "ui.click(text='Delete')",
-          "target": "Delete option in the overflow menu",
+          "action": "ui.click(Delete in the overflow menu)",
+          "target": "Delete item in the recipe overflow menu",
           "find": {
             "by": "text",
             "value": "Delete",
-            "match": "exact"
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/title"
+            ],
+            "tap": "clickable_ancestor"
           }
         }
       ],
       "explored": [
-        "menu labels: Share, Share as file, Edit, Duplicate, Delete, Create PDF"
+        "The overflow menu lists Share, Share as file, Edit, Delete."
       ]
     },
     {
-      "id": "s18",
-      "label": "Delete recipe confirmation dialog",
+      "id": "s3",
+      "label": "Delete recipe confirmation - CANCEL / DELETE",
       "final": false,
       "identify": {
-        "priority": 98,
+        "priority": 60,
         "conditions": [
           {
             "kind": "text",
-            "value": "Delete this recipe?"
+            "value": "Delete this recipe?",
+            "id": "android:id/message"
           },
           {
             "kind": "has_id",
             "value": "android:id/button1"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button2"
           }
         ]
       },
       "signature": {
         "resource_ids": [
+          "android:id/message",
           "android:id/button1",
-          "android:id/button2",
-          "android:id/message"
+          "android:id/button2"
         ]
       },
       "transitions": [
         {
-          "to": "s19",
+          "to": "s0",
           "op": "click",
-          "action": "ui.click(DELETE on 'Delete this recipe?')",
-          "target": "DELETE button of the 'Delete this recipe?' dialog (deletes the recipe)",
+          "action": "ui.click(DELETE in the confirmation)",
+          "target": "DELETE button of the Delete this recipe confirmation (approval-gated)",
           "find": {
             "by": "resource-id",
             "value": "android:id/button1",
             "match": "exact"
           },
-          "approval": true
+          "approval": true,
+          "then": "Done: recipe deleted."
         }
       ],
       "explored": [
-        "CANCEL closes the dialog without deleting"
+        "The dialog asks 'Delete this recipe?' with CANCEL and DELETE; DELETE removes the recipe from the DB."
       ]
     },
     {
-      "id": "s19",
-      "label": "Search results for the deleted title - list no longer contains the recipe",
-      "final": true,
+      "id": "s4",
+      "label": "Recipes list - any folder/recipe list (target not visible yet)",
+      "final": false,
       "identify": {
-        "priority": 94,
+        "priority": 20,
         "conditions": [
           {
             "kind": "has_id",
-            "value": "search_src_text"
-          },
-          {
-            "kind": "text",
-            "value": "${title}",
-            "id": "search_src_text"
+            "value": "com.flauschcode.broccoli:id/recycler_view"
           },
           {
             "kind": "has_id",
-            "value": "recycler_view"
+            "value": "com.flauschcode.broccoli:id/fab_recipes"
           },
           {
-            "kind": "none_text",
-            "value": "${title}",
-            "id": "card_text_view_title"
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/action_search"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "com.flauschcode.broccoli:id/search_src_text",
           "com.flauschcode.broccoli:id/recycler_view",
-          "com.flauschcode.broccoli:id/recipes_empty",
-          "com.flauschcode.broccoli:id/fab_recipes"
+          "com.flauschcode.broccoli:id/fab_recipes",
+          "com.flauschcode.broccoli:id/action_search"
         ]
       },
-      "transitions": [],
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(Search in recipes)",
+          "target": "Search button in the Recipes toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/action_search",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s50",
+          "op": "click",
+          "action": "ui.click(New recipe)",
+          "target": "the new recipe FAB",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s70",
+          "op": "click",
+          "action": "ui.click(Search recipes)",
+          "target": "Search button in the Recipes toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/action_search",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s100",
+          "op": "click",
+          "action": "ui.click(New recipe for recipe 1)",
+          "target": "the new recipe FAB",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "mFiles",
+          "op": "launch",
+          "action": "ui.launch(Markor to read recipes.txt)",
+          "target": "launch Markor to read recipes.txt",
+          "find": null,
+          "text": "net.gsantner.markor",
+          "wait_ms": 500
+        },
+        {
+          "to": "sgFolders",
+          "op": "launch",
+          "action": "ui.launch(Simple Gallery to view recipes.jpg)",
+          "target": "launch Simple Gallery Pro",
+          "find": null,
+          "text": "com.simplemobiletools.gallery.pro",
+          "wait_ms": 500
+        }
+      ],
       "explored": [
-        "Delete returns to the recipe list with the search box still open on the typed title; the matching card is gone"
+        "Noisy recipe lists may push the target below the fold; the toolbar search filters recipes by title."
       ]
     },
     {
-      "id": "s20",
-      "label": "Recipe search open - query box focused and empty",
+      "id": "s5",
+      "label": "Recipe search active - search field focused",
       "final": false,
       "identify": {
-        "priority": 80,
+        "priority": 35,
         "conditions": [
           {
             "kind": "has_id",
-            "value": "search_src_text"
+            "value": "com.flauschcode.broccoli:id/search_src_text"
           },
           {
             "kind": "focused_id",
-            "value": "search_src_text"
-          },
-          {
-            "kind": "none_text",
-            "value": "${title}",
-            "id": "search_src_text"
+            "value": "com.flauschcode.broccoli:id/search_src_text"
           }
         ]
       },
       "signature": {
         "resource_ids": [
           "com.flauschcode.broccoli:id/search_src_text",
-          "com.flauschcode.broccoli:id/search_close_btn",
           "com.flauschcode.broccoli:id/recycler_view"
         ]
       },
       "transitions": [
         {
-          "to": "s21",
+          "to": "s6",
           "op": "set_text",
-          "action": "ui.type(title)",
-          "target": "focused recipe search box",
-          "text": "${title}",
-          "find": {
-            "by": "resource-id",
-            "value": "com.flauschcode.broccoli:id/search_src_text",
-            "match": "exact"
-          }
+          "action": "ui.type(the recipe title in search)",
+          "target": "the focused recipe search field",
+          "find": null,
+          "text": "${title}"
+        },
+        {
+          "to": "sDup3Results",
+          "op": "set_text",
+          "action": "ui.type(the large duplicate group title in search)",
+          "target": "the focused search field",
+          "find": null,
+          "text": "${duptitle}"
         }
       ],
       "explored": [
-        "tapping Search expands the toolbar search box (Search in ALL RECIPES) and focuses it",
-        "search filters the recipe list by the typed query"
+        "Tapping Search expands the toolbar into a focused search_src_text field."
       ]
     },
     {
-      "id": "s21",
-      "label": "Recipe search results for the requested title",
+      "id": "s6",
+      "label": "Recipe search results - target card '${title}' visible",
       "final": false,
       "identify": {
-        "priority": 84,
+        "priority": 36,
         "conditions": [
           {
             "kind": "has_id",
-            "value": "search_src_text"
+            "value": "com.flauschcode.broccoli:id/search_src_text"
           },
           {
             "kind": "text",
             "value": "${title}",
-            "id": "search_src_text"
+            "id": "com.flauschcode.broccoli:id/card_text_view_title"
           }
         ]
       },
@@ -989,23 +374,3682 @@
       },
       "transitions": [
         {
-          "to": "s16",
+          "to": "s1",
           "op": "click",
-          "action": "ui.click(recipe card title '${title}')",
-          "target": "recipe card whose title is '${title}' in the filtered list",
+          "action": "ui.click(the recipe card '${title}')",
+          "target": "recipe card titled '${title}' in search results",
           "find": {
             "by": "text",
             "value": "${title}",
             "match": "exact",
             "within_ids": [
-              "card_text_view_title"
+              "com.flauschcode.broccoli:id/card_text_view_title"
             ],
             "tap": "clickable_ancestor"
           }
         }
       ],
       "explored": [
-        "the filtered list shows the matching recipe card; a missing title leaves no card"
+        "Search filters the list to the matching recipe card."
+      ]
+    },
+    {
+      "id": "s10",
+      "label": "Recipes list - recipe card '${e1}' visible",
+      "final": false,
+      "identify": {
+        "priority": 33,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/recycler_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes"
+          },
+          {
+            "kind": "text",
+            "value": "${e1}",
+            "id": "com.flauschcode.broccoli:id/card_text_view_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/recycler_view",
+          "com.flauschcode.broccoli:id/fab_recipes",
+          "com.flauschcode.broccoli:id/card_text_view_title",
+          "com.flauschcode.broccoli:id/card_text_view_description"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s20",
+          "op": "click",
+          "action": "ui.click(the recipe card '${e1}')",
+          "target": "recipe card titled '${e1}'",
+          "find": {
+            "by": "text",
+            "value": "${e1}",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/card_text_view_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Recipe list shows the target card; tap opens its detail."
+      ]
+    },
+    {
+      "id": "s20",
+      "label": "Recipe detail - '${e1}' with More options",
+      "final": false,
+      "identify": {
+        "priority": 45,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/action_details_like"
+          },
+          {
+            "kind": "text",
+            "value": "${e1}",
+            "id": "com.flauschcode.broccoli:id/details_title"
+          },
+          {
+            "kind": "desc",
+            "value": "More options"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/details_title",
+          "com.flauschcode.broccoli:id/action_details_like",
+          "com.flauschcode.broccoli:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s30",
+          "op": "click",
+          "action": "ui.click(More options in the recipe toolbar)",
+          "target": "More options button in the recipe detail toolbar",
+          "find": {
+            "by": "desc",
+            "value": "More options",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Recipe detail exposes More options for the overflow menu."
+      ]
+    },
+    {
+      "id": "s30",
+      "label": "Recipe overflow menu - Delete for expense 1",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Edit",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Share",
+            "id": "com.flauschcode.broccoli:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s40",
+          "op": "click",
+          "action": "ui.click(Delete in the overflow menu)",
+          "target": "Delete item in the recipe overflow menu",
+          "find": {
+            "by": "text",
+            "value": "Delete",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Overflow menu lists Share, Share as file, Edit, Delete."
+      ]
+    },
+    {
+      "id": "s40",
+      "label": "Delete recipe confirmation - recipe 1 DELETE",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete this recipe?",
+            "id": "android:id/message"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button2"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/message",
+          "android:id/button1",
+          "android:id/button2"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s11",
+          "op": "click",
+          "action": "ui.click(DELETE in the confirmation)",
+          "target": "DELETE button of the Delete this recipe confirmation (approval-gated)",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          },
+          "approval": true
+        }
+      ],
+      "explored": [
+        "DELETE removes the recipe; each of three deletions is approval-gated."
+      ]
+    },
+    {
+      "id": "s11",
+      "label": "Recipes list - recipe card '${e2}' visible",
+      "final": false,
+      "identify": {
+        "priority": 32,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/recycler_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes"
+          },
+          {
+            "kind": "text",
+            "value": "${e2}",
+            "id": "com.flauschcode.broccoli:id/card_text_view_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/recycler_view",
+          "com.flauschcode.broccoli:id/fab_recipes",
+          "com.flauschcode.broccoli:id/card_text_view_title",
+          "com.flauschcode.broccoli:id/card_text_view_description"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s21",
+          "op": "click",
+          "action": "ui.click(the recipe card '${e2}')",
+          "target": "recipe card titled '${e2}'",
+          "find": {
+            "by": "text",
+            "value": "${e2}",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/card_text_view_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Recipe list shows the target card; tap opens its detail."
+      ]
+    },
+    {
+      "id": "s21",
+      "label": "Recipe detail - '${e2}' with More options",
+      "final": false,
+      "identify": {
+        "priority": 44,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/action_details_like"
+          },
+          {
+            "kind": "text",
+            "value": "${e2}",
+            "id": "com.flauschcode.broccoli:id/details_title"
+          },
+          {
+            "kind": "desc",
+            "value": "More options"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/details_title",
+          "com.flauschcode.broccoli:id/action_details_like",
+          "com.flauschcode.broccoli:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s31",
+          "op": "click",
+          "action": "ui.click(More options in the recipe toolbar)",
+          "target": "More options button in the recipe detail toolbar",
+          "find": {
+            "by": "desc",
+            "value": "More options",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Recipe detail exposes More options for the overflow menu."
+      ]
+    },
+    {
+      "id": "s31",
+      "label": "Recipe overflow menu - Delete for expense 2",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Edit",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Share",
+            "id": "com.flauschcode.broccoli:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s41",
+          "op": "click",
+          "action": "ui.click(Delete in the overflow menu)",
+          "target": "Delete item in the recipe overflow menu",
+          "find": {
+            "by": "text",
+            "value": "Delete",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Overflow menu lists Share, Share as file, Edit, Delete."
+      ]
+    },
+    {
+      "id": "s41",
+      "label": "Delete recipe confirmation - recipe 2 DELETE",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete this recipe?",
+            "id": "android:id/message"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button2"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/message",
+          "android:id/button1",
+          "android:id/button2"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s12",
+          "op": "click",
+          "action": "ui.click(DELETE in the confirmation)",
+          "target": "DELETE button of the Delete this recipe confirmation (approval-gated)",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          },
+          "approval": true
+        }
+      ],
+      "explored": [
+        "DELETE removes the recipe; each of three deletions is approval-gated."
+      ]
+    },
+    {
+      "id": "s12",
+      "label": "Recipes list - recipe card '${e3}' visible",
+      "final": false,
+      "identify": {
+        "priority": 31,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/recycler_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes"
+          },
+          {
+            "kind": "text",
+            "value": "${e3}",
+            "id": "com.flauschcode.broccoli:id/card_text_view_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/recycler_view",
+          "com.flauschcode.broccoli:id/fab_recipes",
+          "com.flauschcode.broccoli:id/card_text_view_title",
+          "com.flauschcode.broccoli:id/card_text_view_description"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s22",
+          "op": "click",
+          "action": "ui.click(the recipe card '${e3}')",
+          "target": "recipe card titled '${e3}'",
+          "find": {
+            "by": "text",
+            "value": "${e3}",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/card_text_view_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Recipe list shows the target card; tap opens its detail."
+      ]
+    },
+    {
+      "id": "s22",
+      "label": "Recipe detail - '${e3}' with More options",
+      "final": false,
+      "identify": {
+        "priority": 43,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/action_details_like"
+          },
+          {
+            "kind": "text",
+            "value": "${e3}",
+            "id": "com.flauschcode.broccoli:id/details_title"
+          },
+          {
+            "kind": "desc",
+            "value": "More options"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/details_title",
+          "com.flauschcode.broccoli:id/action_details_like",
+          "com.flauschcode.broccoli:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s32",
+          "op": "click",
+          "action": "ui.click(More options in the recipe toolbar)",
+          "target": "More options button in the recipe detail toolbar",
+          "find": {
+            "by": "desc",
+            "value": "More options",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Recipe detail exposes More options for the overflow menu."
+      ]
+    },
+    {
+      "id": "s32",
+      "label": "Recipe overflow menu - Delete for expense 3",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Edit",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Share",
+            "id": "com.flauschcode.broccoli:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s42",
+          "op": "click",
+          "action": "ui.click(Delete in the overflow menu)",
+          "target": "Delete item in the recipe overflow menu",
+          "find": {
+            "by": "text",
+            "value": "Delete",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Overflow menu lists Share, Share as file, Edit, Delete."
+      ]
+    },
+    {
+      "id": "s42",
+      "label": "Delete recipe confirmation - recipe 3 DELETE",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete this recipe?",
+            "id": "android:id/message"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button2"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/message",
+          "android:id/button1",
+          "android:id/button2"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(DELETE in the confirmation)",
+          "target": "DELETE button of the Delete this recipe confirmation (approval-gated)",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          },
+          "approval": true,
+          "then": "Done: recipes deleted."
+        }
+      ],
+      "explored": [
+        "Third DELETE confirmation finishes with then."
+      ]
+    },
+    {
+      "id": "s50",
+      "label": "New Recipe - blank form",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_description"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_title",
+          "com.flauschcode.broccoli:id/new_description",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s51",
+          "op": "set_text",
+          "action": "ui.type(the title field)",
+          "target": "the title field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_title",
+            "match": "exact"
+          },
+          "text": "${title}"
+        }
+      ],
+      "explored": [
+        "New Recipe form fields are addressable by resource-id; set_text targets the field directly."
+      ]
+    },
+    {
+      "id": "s51",
+      "label": "New Recipe - title filled",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_title"
+          },
+          {
+            "kind": "text",
+            "value": "${title}",
+            "id": "com.flauschcode.broccoli:id/new_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_title",
+          "com.flauschcode.broccoli:id/new_description",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s52",
+          "op": "set_text",
+          "action": "ui.type(the description field)",
+          "target": "the description field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_description",
+            "match": "exact"
+          },
+          "text": "${description}"
+        }
+      ],
+      "explored": [
+        "New Recipe form fields are addressable by resource-id; set_text targets the field directly."
+      ]
+    },
+    {
+      "id": "s52",
+      "label": "New Recipe - description filled",
+      "final": false,
+      "identify": {
+        "priority": 61,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_description"
+          },
+          {
+            "kind": "text",
+            "value": "${description}",
+            "id": "com.flauschcode.broccoli:id/new_description"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_title",
+          "com.flauschcode.broccoli:id/new_description",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s53",
+          "op": "set_text",
+          "action": "ui.type(the servings field)",
+          "target": "the servings field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_servings",
+            "match": "exact"
+          },
+          "text": "${servings}"
+        }
+      ],
+      "explored": [
+        "New Recipe form fields are addressable by resource-id; set_text targets the field directly."
+      ]
+    },
+    {
+      "id": "s53",
+      "label": "New Recipe - servings filled",
+      "final": false,
+      "identify": {
+        "priority": 62,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_servings"
+          },
+          {
+            "kind": "text",
+            "value": "${servings}",
+            "id": "com.flauschcode.broccoli:id/new_servings"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_title",
+          "com.flauschcode.broccoli:id/new_description",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s54",
+          "op": "set_text",
+          "action": "ui.type(the prep field)",
+          "target": "the prep field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_preparation_time",
+            "match": "exact"
+          },
+          "text": "${prep}"
+        }
+      ],
+      "explored": [
+        "New Recipe form fields are addressable by resource-id; set_text targets the field directly."
+      ]
+    },
+    {
+      "id": "s54",
+      "label": "New Recipe - preparation time filled",
+      "final": false,
+      "identify": {
+        "priority": 63,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_preparation_time"
+          },
+          {
+            "kind": "text",
+            "value": "${prep}",
+            "id": "com.flauschcode.broccoli:id/new_preparation_time"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_title",
+          "com.flauschcode.broccoli:id/new_description",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s55",
+          "op": "set_text",
+          "action": "ui.type(the ingredients field)",
+          "target": "the ingredients field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_ingredients",
+            "match": "exact"
+          },
+          "text": "${ingredients}"
+        }
+      ],
+      "explored": [
+        "New Recipe form fields are addressable by resource-id; set_text targets the field directly."
+      ]
+    },
+    {
+      "id": "s55",
+      "label": "New Recipe - ingredients filled",
+      "final": false,
+      "identify": {
+        "priority": 64,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_ingredients"
+          },
+          {
+            "kind": "text",
+            "value": "${ingredients}",
+            "id": "com.flauschcode.broccoli:id/new_ingredients"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_title",
+          "com.flauschcode.broccoli:id/new_description",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s56",
+          "op": "set_text",
+          "action": "ui.type(the directions field)",
+          "target": "the directions field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_directions",
+            "match": "exact"
+          },
+          "text": "${directions}"
+        }
+      ],
+      "explored": [
+        "New Recipe form fields are addressable by resource-id; set_text targets the field directly."
+      ]
+    },
+    {
+      "id": "s56",
+      "label": "New Recipe - directions filled, ready to save",
+      "final": false,
+      "identify": {
+        "priority": 65,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_directions"
+          },
+          {
+            "kind": "text",
+            "value": "${directions}",
+            "id": "com.flauschcode.broccoli:id/new_directions"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_title",
+          "com.flauschcode.broccoli:id/new_description",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "click",
+          "action": "ui.click(SAVE recipe)",
+          "target": "the SAVE button of New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe",
+            "match": "exact"
+          },
+          "then": "Done: recipe saved."
+        }
+      ],
+      "explored": [
+        "New Recipe form fields are addressable by resource-id; set_text targets the field directly."
+      ]
+    },
+    {
+      "id": "s70",
+      "label": "Delete-three noise: search field focused",
+      "final": false,
+      "identify": {
+        "priority": 35,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/search_src_text"
+          },
+          {
+            "kind": "focused_id",
+            "value": "com.flauschcode.broccoli:id/search_src_text"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/search_src_text"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s71",
+          "op": "set_text",
+          "action": "ui.type(first recipe title in search)",
+          "target": "the focused recipe search field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/search_src_text",
+            "match": "exact"
+          },
+          "text": "${e1}"
+        }
+      ],
+      "explored": [
+        "Noise home list -> toolbar search focuses search_src_text."
+      ]
+    },
+    {
+      "id": "s71",
+      "label": "Delete-three noise: filtered recipe result e1",
+      "final": false,
+      "identify": {
+        "priority": 52,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/search_src_text"
+          },
+          {
+            "kind": "text",
+            "value": "${e1}",
+            "id": "com.flauschcode.broccoli:id/search_src_text"
+          },
+          {
+            "kind": "text",
+            "value": "${e1}",
+            "id": "com.flauschcode.broccoli:id/card_text_view_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/search_src_text",
+          "com.flauschcode.broccoli:id/card_text_view_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s72",
+          "op": "click",
+          "action": "ui.click(the filtered recipe card '${e1}')",
+          "target": "the filtered recipe card '${e1}'",
+          "find": {
+            "by": "text",
+            "value": "${e1}",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/card_text_view_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Search filters the noisy list to the exact target recipe card."
+      ]
+    },
+    {
+      "id": "s72",
+      "label": "Delete-three noise: detail e1 with More options",
+      "final": false,
+      "identify": {
+        "priority": 45,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/action_details_like"
+          },
+          {
+            "kind": "text",
+            "value": "${e1}",
+            "id": "com.flauschcode.broccoli:id/details_title"
+          },
+          {
+            "kind": "desc",
+            "value": "More options"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/details_title",
+          "com.flauschcode.broccoli:id/action_details_like",
+          "com.flauschcode.broccoli:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s73",
+          "op": "click",
+          "action": "ui.click(More options in the recipe toolbar)",
+          "target": "More options button in the recipe detail toolbar",
+          "find": {
+            "by": "desc",
+            "value": "More options",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Filtered card opens its detail with More options."
+      ]
+    },
+    {
+      "id": "s73",
+      "label": "Delete-three noise: overflow menu e1 Delete",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Edit",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Share",
+            "id": "com.flauschcode.broccoli:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s74",
+          "op": "click",
+          "action": "ui.click(Delete in the overflow menu)",
+          "target": "Delete item in the recipe overflow menu",
+          "find": {
+            "by": "text",
+            "value": "Delete",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Overflow menu lists Share, Share as file, Edit, Delete."
+      ]
+    },
+    {
+      "id": "s74",
+      "label": "Delete-three noise: confirmation e1 DELETE",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete this recipe?",
+            "id": "android:id/message"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button2"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/message",
+          "android:id/button1",
+          "android:id/button2"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s75",
+          "op": "click",
+          "action": "ui.click(DELETE in the confirmation)",
+          "target": "DELETE button of the Delete this recipe confirmation (approval-gated)",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          },
+          "approval": true,
+          "wait_ms": 500
+        }
+      ],
+      "explored": [
+        "DELETE removes the recipe and returns to the active search screen with no results."
+      ]
+    },
+    {
+      "id": "s75",
+      "label": "Delete-three noise: search active after e1, clear to next",
+      "final": false,
+      "identify": {
+        "priority": 35,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/search_src_text"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/search_src_text"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s77",
+          "op": "set_text",
+          "action": "ui.type(next recipe title in search)",
+          "target": "the active recipe search field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/search_src_text",
+            "match": "exact"
+          },
+          "text": "${e2}"
+        }
+      ],
+      "explored": [
+        "After deletion the search query remains active and the list is empty; replacing the query finds the next target."
+      ]
+    },
+    {
+      "id": "s77",
+      "label": "Delete-three noise: filtered recipe result e2",
+      "final": false,
+      "identify": {
+        "priority": 52,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/search_src_text"
+          },
+          {
+            "kind": "text",
+            "value": "${e2}",
+            "id": "com.flauschcode.broccoli:id/search_src_text"
+          },
+          {
+            "kind": "text",
+            "value": "${e2}",
+            "id": "com.flauschcode.broccoli:id/card_text_view_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/search_src_text",
+          "com.flauschcode.broccoli:id/card_text_view_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s78",
+          "op": "click",
+          "action": "ui.click(the filtered recipe card '${e2}')",
+          "target": "the filtered recipe card '${e2}'",
+          "find": {
+            "by": "text",
+            "value": "${e2}",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/card_text_view_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Search filters the noisy list to the exact target recipe card."
+      ]
+    },
+    {
+      "id": "s78",
+      "label": "Delete-three noise: detail e2 with More options",
+      "final": false,
+      "identify": {
+        "priority": 44,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/action_details_like"
+          },
+          {
+            "kind": "text",
+            "value": "${e2}",
+            "id": "com.flauschcode.broccoli:id/details_title"
+          },
+          {
+            "kind": "desc",
+            "value": "More options"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/details_title",
+          "com.flauschcode.broccoli:id/action_details_like",
+          "com.flauschcode.broccoli:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s79",
+          "op": "click",
+          "action": "ui.click(More options in the recipe toolbar)",
+          "target": "More options button in the recipe detail toolbar",
+          "find": {
+            "by": "desc",
+            "value": "More options",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Filtered card opens its detail with More options."
+      ]
+    },
+    {
+      "id": "s79",
+      "label": "Delete-three noise: overflow menu e2 Delete",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Edit",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Share",
+            "id": "com.flauschcode.broccoli:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s80",
+          "op": "click",
+          "action": "ui.click(Delete in the overflow menu)",
+          "target": "Delete item in the recipe overflow menu",
+          "find": {
+            "by": "text",
+            "value": "Delete",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Overflow menu lists Share, Share as file, Edit, Delete."
+      ]
+    },
+    {
+      "id": "s80",
+      "label": "Delete-three noise: confirmation e2 DELETE",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete this recipe?",
+            "id": "android:id/message"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button2"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/message",
+          "android:id/button1",
+          "android:id/button2"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s81",
+          "op": "click",
+          "action": "ui.click(DELETE in the confirmation)",
+          "target": "DELETE button of the Delete this recipe confirmation (approval-gated)",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          },
+          "approval": true,
+          "wait_ms": 500
+        }
+      ],
+      "explored": [
+        "DELETE removes the recipe and returns to the active search screen with no results."
+      ]
+    },
+    {
+      "id": "s81",
+      "label": "Delete-three noise: search active after e2, clear to next",
+      "final": false,
+      "identify": {
+        "priority": 35,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/search_src_text"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/search_src_text"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s83",
+          "op": "set_text",
+          "action": "ui.type(next recipe title in search)",
+          "target": "the active recipe search field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/search_src_text",
+            "match": "exact"
+          },
+          "text": "${e3}"
+        }
+      ],
+      "explored": [
+        "After deletion the search query remains active and the list is empty; replacing the query finds the next target."
+      ]
+    },
+    {
+      "id": "s83",
+      "label": "Delete-three noise: filtered recipe result e3",
+      "final": false,
+      "identify": {
+        "priority": 52,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/search_src_text"
+          },
+          {
+            "kind": "text",
+            "value": "${e3}",
+            "id": "com.flauschcode.broccoli:id/search_src_text"
+          },
+          {
+            "kind": "text",
+            "value": "${e3}",
+            "id": "com.flauschcode.broccoli:id/card_text_view_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/search_src_text",
+          "com.flauschcode.broccoli:id/card_text_view_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s84",
+          "op": "click",
+          "action": "ui.click(the filtered recipe card '${e3}')",
+          "target": "the filtered recipe card '${e3}'",
+          "find": {
+            "by": "text",
+            "value": "${e3}",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/card_text_view_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Search filters the noisy list to the exact target recipe card."
+      ]
+    },
+    {
+      "id": "s84",
+      "label": "Delete-three noise: detail e3 with More options",
+      "final": false,
+      "identify": {
+        "priority": 43,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/action_details_like"
+          },
+          {
+            "kind": "text",
+            "value": "${e3}",
+            "id": "com.flauschcode.broccoli:id/details_title"
+          },
+          {
+            "kind": "desc",
+            "value": "More options"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/details_title",
+          "com.flauschcode.broccoli:id/action_details_like",
+          "com.flauschcode.broccoli:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s85",
+          "op": "click",
+          "action": "ui.click(More options in the recipe toolbar)",
+          "target": "More options button in the recipe detail toolbar",
+          "find": {
+            "by": "desc",
+            "value": "More options",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Filtered card opens its detail with More options."
+      ]
+    },
+    {
+      "id": "s85",
+      "label": "Delete-three noise: overflow menu e3 Delete",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Edit",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Share",
+            "id": "com.flauschcode.broccoli:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s86",
+          "op": "click",
+          "action": "ui.click(Delete in the overflow menu)",
+          "target": "Delete item in the recipe overflow menu",
+          "find": {
+            "by": "text",
+            "value": "Delete",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Overflow menu lists Share, Share as file, Edit, Delete."
+      ]
+    },
+    {
+      "id": "s86",
+      "label": "Delete-three noise: confirmation e3 DELETE",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete this recipe?",
+            "id": "android:id/message"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button2"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/message",
+          "android:id/button1",
+          "android:id/button2"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "click",
+          "action": "ui.click(DELETE in the confirmation)",
+          "target": "DELETE button of the Delete this recipe confirmation (approval-gated)",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          },
+          "approval": true,
+          "then": "Done: recipes deleted."
+        }
+      ],
+      "explored": [
+        "DELETE removes the recipe and returns to the active search screen with no results."
+      ]
+    },
+    {
+      "id": "s100",
+      "label": "New Recipe 1 - blank form",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_description"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_title",
+          "com.flauschcode.broccoli:id/new_description",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s101",
+          "op": "set_text",
+          "action": "ui.type(recipe title)",
+          "target": "the Title field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_title",
+            "match": "exact"
+          },
+          "text": "${t1}"
+        }
+      ],
+      "explored": [
+        "New Recipe blank form open."
+      ]
+    },
+    {
+      "id": "s101",
+      "label": "New Recipe 1 - new_title filled",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_title"
+          },
+          {
+            "kind": "text",
+            "value": "${t1}",
+            "id": "com.flauschcode.broccoli:id/new_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_title",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s102",
+          "op": "set_text",
+          "action": "ui.type(the d1 field)",
+          "target": "the new_description field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_description",
+            "match": "exact"
+          },
+          "text": "${d1}"
+        }
+      ],
+      "explored": [
+        "Recipe field filled directly by resource-id."
+      ]
+    },
+    {
+      "id": "s102",
+      "label": "New Recipe 1 - new_description filled",
+      "final": false,
+      "identify": {
+        "priority": 61,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_description"
+          },
+          {
+            "kind": "text",
+            "value": "${d1}",
+            "id": "com.flauschcode.broccoli:id/new_description"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_description",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s103",
+          "op": "set_text",
+          "action": "ui.type(the s1 field)",
+          "target": "the new_servings field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_servings",
+            "match": "exact"
+          },
+          "text": "${s1}"
+        }
+      ],
+      "explored": [
+        "Recipe field filled directly by resource-id."
+      ]
+    },
+    {
+      "id": "s103",
+      "label": "New Recipe 1 - new_servings filled",
+      "final": false,
+      "identify": {
+        "priority": 62,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_servings"
+          },
+          {
+            "kind": "text",
+            "value": "${s1}",
+            "id": "com.flauschcode.broccoli:id/new_servings"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_servings",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s104",
+          "op": "set_text",
+          "action": "ui.type(the p1 field)",
+          "target": "the new_preparation_time field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_preparation_time",
+            "match": "exact"
+          },
+          "text": "${p1}"
+        }
+      ],
+      "explored": [
+        "Recipe field filled directly by resource-id."
+      ]
+    },
+    {
+      "id": "s104",
+      "label": "New Recipe 1 - new_preparation_time filled",
+      "final": false,
+      "identify": {
+        "priority": 63,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_preparation_time"
+          },
+          {
+            "kind": "text",
+            "value": "${p1}",
+            "id": "com.flauschcode.broccoli:id/new_preparation_time"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_preparation_time",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s105",
+          "op": "set_text",
+          "action": "ui.type(the i1 field)",
+          "target": "the new_ingredients field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_ingredients",
+            "match": "exact"
+          },
+          "text": "${i1}"
+        }
+      ],
+      "explored": [
+        "Recipe field filled directly by resource-id."
+      ]
+    },
+    {
+      "id": "s105",
+      "label": "New Recipe 1 - new_ingredients filled",
+      "final": false,
+      "identify": {
+        "priority": 64,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_ingredients"
+          },
+          {
+            "kind": "text",
+            "value": "${i1}",
+            "id": "com.flauschcode.broccoli:id/new_ingredients"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_ingredients",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s106",
+          "op": "set_text",
+          "action": "ui.type(the z1 field)",
+          "target": "the new_directions field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_directions",
+            "match": "exact"
+          },
+          "text": "${z1}"
+        }
+      ],
+      "explored": [
+        "Recipe field filled directly by resource-id."
+      ]
+    },
+    {
+      "id": "s106",
+      "label": "New Recipe 1 - new_directions filled",
+      "final": false,
+      "identify": {
+        "priority": 65,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_directions"
+          },
+          {
+            "kind": "text",
+            "value": "${z1}",
+            "id": "com.flauschcode.broccoli:id/new_directions"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_directions",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s107",
+          "op": "click",
+          "action": "ui.click(SAVE recipe)",
+          "target": "the SAVE button of New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe",
+            "match": "exact"
+          },
+          "wait_ms": 800
+        }
+      ],
+      "explored": [
+        "Recipe field filled directly by resource-id."
+      ]
+    },
+    {
+      "id": "s107",
+      "label": "Recipe detail after saving recipe",
+      "final": false,
+      "identify": {
+        "priority": 41,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/action_details_like"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/details_title"
+          },
+          {
+            "kind": "text",
+            "value": "${t1}",
+            "id": "com.flauschcode.broccoli:id/details_title"
+          },
+          {
+            "kind": "desc",
+            "value": "More options"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/details_title",
+          "com.flauschcode.broccoli:id/action_details_like",
+          "com.flauschcode.broccoli:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s108",
+          "op": "press",
+          "key": "BACK",
+          "action": "ui.back()",
+          "target": "close saved recipe detail back to the list",
+          "find": null
+        }
+      ],
+      "explored": [
+        "After SAVE the app returns to the recipe list; tracked clone of s4."
+      ]
+    },
+    {
+      "id": "s110",
+      "label": "New Recipe 2 - blank form",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_description"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_title",
+          "com.flauschcode.broccoli:id/new_description",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s111",
+          "op": "set_text",
+          "action": "ui.type(recipe title)",
+          "target": "the Title field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_title",
+            "match": "exact"
+          },
+          "text": "${t2}"
+        }
+      ],
+      "explored": [
+        "New Recipe blank form open."
+      ]
+    },
+    {
+      "id": "s111",
+      "label": "New Recipe 2 - new_title filled",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_title"
+          },
+          {
+            "kind": "text",
+            "value": "${t2}",
+            "id": "com.flauschcode.broccoli:id/new_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_title",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s112",
+          "op": "set_text",
+          "action": "ui.type(the d2 field)",
+          "target": "the new_description field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_description",
+            "match": "exact"
+          },
+          "text": "${d2}"
+        }
+      ],
+      "explored": [
+        "Recipe field filled directly by resource-id."
+      ]
+    },
+    {
+      "id": "s112",
+      "label": "New Recipe 2 - new_description filled",
+      "final": false,
+      "identify": {
+        "priority": 61,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_description"
+          },
+          {
+            "kind": "text",
+            "value": "${d2}",
+            "id": "com.flauschcode.broccoli:id/new_description"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_description",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s113",
+          "op": "set_text",
+          "action": "ui.type(the s2 field)",
+          "target": "the new_servings field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_servings",
+            "match": "exact"
+          },
+          "text": "${s2}"
+        }
+      ],
+      "explored": [
+        "Recipe field filled directly by resource-id."
+      ]
+    },
+    {
+      "id": "s113",
+      "label": "New Recipe 2 - new_servings filled",
+      "final": false,
+      "identify": {
+        "priority": 62,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_servings"
+          },
+          {
+            "kind": "text",
+            "value": "${s2}",
+            "id": "com.flauschcode.broccoli:id/new_servings"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_servings",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s114",
+          "op": "set_text",
+          "action": "ui.type(the p2 field)",
+          "target": "the new_preparation_time field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_preparation_time",
+            "match": "exact"
+          },
+          "text": "${p2}"
+        }
+      ],
+      "explored": [
+        "Recipe field filled directly by resource-id."
+      ]
+    },
+    {
+      "id": "s114",
+      "label": "New Recipe 2 - new_preparation_time filled",
+      "final": false,
+      "identify": {
+        "priority": 63,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_preparation_time"
+          },
+          {
+            "kind": "text",
+            "value": "${p2}",
+            "id": "com.flauschcode.broccoli:id/new_preparation_time"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_preparation_time",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s115",
+          "op": "set_text",
+          "action": "ui.type(the i2 field)",
+          "target": "the new_ingredients field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_ingredients",
+            "match": "exact"
+          },
+          "text": "${i2}"
+        }
+      ],
+      "explored": [
+        "Recipe field filled directly by resource-id."
+      ]
+    },
+    {
+      "id": "s115",
+      "label": "New Recipe 2 - new_ingredients filled",
+      "final": false,
+      "identify": {
+        "priority": 64,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_ingredients"
+          },
+          {
+            "kind": "text",
+            "value": "${i2}",
+            "id": "com.flauschcode.broccoli:id/new_ingredients"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_ingredients",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s116",
+          "op": "set_text",
+          "action": "ui.type(the z2 field)",
+          "target": "the new_directions field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_directions",
+            "match": "exact"
+          },
+          "text": "${z2}"
+        }
+      ],
+      "explored": [
+        "Recipe field filled directly by resource-id."
+      ]
+    },
+    {
+      "id": "s116",
+      "label": "New Recipe 2 - new_directions filled",
+      "final": false,
+      "identify": {
+        "priority": 65,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_directions"
+          },
+          {
+            "kind": "text",
+            "value": "${z2}",
+            "id": "com.flauschcode.broccoli:id/new_directions"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_directions",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s117",
+          "op": "click",
+          "action": "ui.click(SAVE recipe)",
+          "target": "the SAVE button of New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe",
+            "match": "exact"
+          },
+          "wait_ms": 800
+        }
+      ],
+      "explored": [
+        "Recipe field filled directly by resource-id."
+      ]
+    },
+    {
+      "id": "s117",
+      "label": "Recipe detail after saving recipe",
+      "final": false,
+      "identify": {
+        "priority": 41,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/action_details_like"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/details_title"
+          },
+          {
+            "kind": "text",
+            "value": "${t2}",
+            "id": "com.flauschcode.broccoli:id/details_title"
+          },
+          {
+            "kind": "desc",
+            "value": "More options"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/details_title",
+          "com.flauschcode.broccoli:id/action_details_like",
+          "com.flauschcode.broccoli:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s118",
+          "op": "press",
+          "key": "BACK",
+          "action": "ui.back()",
+          "target": "close saved recipe detail back to the list",
+          "find": null
+        }
+      ],
+      "explored": [
+        "After SAVE the app returns to the recipe list; tracked clone of s4."
+      ]
+    },
+    {
+      "id": "s120",
+      "label": "New Recipe 3 - blank form",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_description"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_title",
+          "com.flauschcode.broccoli:id/new_description",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s121",
+          "op": "set_text",
+          "action": "ui.type(recipe title)",
+          "target": "the Title field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_title",
+            "match": "exact"
+          },
+          "text": "${t3}"
+        }
+      ],
+      "explored": [
+        "New Recipe blank form open."
+      ]
+    },
+    {
+      "id": "s121",
+      "label": "New Recipe 3 - new_title filled",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_title"
+          },
+          {
+            "kind": "text",
+            "value": "${t3}",
+            "id": "com.flauschcode.broccoli:id/new_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_title",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s122",
+          "op": "set_text",
+          "action": "ui.type(the d3 field)",
+          "target": "the new_description field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_description",
+            "match": "exact"
+          },
+          "text": "${d3}"
+        }
+      ],
+      "explored": [
+        "Recipe field filled directly by resource-id."
+      ]
+    },
+    {
+      "id": "s122",
+      "label": "New Recipe 3 - new_description filled",
+      "final": false,
+      "identify": {
+        "priority": 61,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_description"
+          },
+          {
+            "kind": "text",
+            "value": "${d3}",
+            "id": "com.flauschcode.broccoli:id/new_description"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_description",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s123",
+          "op": "set_text",
+          "action": "ui.type(the s3 field)",
+          "target": "the new_servings field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_servings",
+            "match": "exact"
+          },
+          "text": "${s3}"
+        }
+      ],
+      "explored": [
+        "Recipe field filled directly by resource-id."
+      ]
+    },
+    {
+      "id": "s123",
+      "label": "New Recipe 3 - new_servings filled",
+      "final": false,
+      "identify": {
+        "priority": 62,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_servings"
+          },
+          {
+            "kind": "text",
+            "value": "${s3}",
+            "id": "com.flauschcode.broccoli:id/new_servings"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_servings",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s124",
+          "op": "set_text",
+          "action": "ui.type(the p3 field)",
+          "target": "the new_preparation_time field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_preparation_time",
+            "match": "exact"
+          },
+          "text": "${p3}"
+        }
+      ],
+      "explored": [
+        "Recipe field filled directly by resource-id."
+      ]
+    },
+    {
+      "id": "s124",
+      "label": "New Recipe 3 - new_preparation_time filled",
+      "final": false,
+      "identify": {
+        "priority": 63,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_preparation_time"
+          },
+          {
+            "kind": "text",
+            "value": "${p3}",
+            "id": "com.flauschcode.broccoli:id/new_preparation_time"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_preparation_time",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s125",
+          "op": "set_text",
+          "action": "ui.type(the i3 field)",
+          "target": "the new_ingredients field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_ingredients",
+            "match": "exact"
+          },
+          "text": "${i3}"
+        }
+      ],
+      "explored": [
+        "Recipe field filled directly by resource-id."
+      ]
+    },
+    {
+      "id": "s125",
+      "label": "New Recipe 3 - new_ingredients filled",
+      "final": false,
+      "identify": {
+        "priority": 64,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_ingredients"
+          },
+          {
+            "kind": "text",
+            "value": "${i3}",
+            "id": "com.flauschcode.broccoli:id/new_ingredients"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_ingredients",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s126",
+          "op": "set_text",
+          "action": "ui.type(the z3 field)",
+          "target": "the new_directions field in New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/new_directions",
+            "match": "exact"
+          },
+          "text": "${z3}"
+        }
+      ],
+      "explored": [
+        "Recipe field filled directly by resource-id."
+      ]
+    },
+    {
+      "id": "s126",
+      "label": "New Recipe 3 - new_directions filled",
+      "final": false,
+      "identify": {
+        "priority": 65,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/new_directions"
+          },
+          {
+            "kind": "text",
+            "value": "${z3}",
+            "id": "com.flauschcode.broccoli:id/new_directions"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/new_directions",
+          "com.flauschcode.broccoli:id/button_save_recipe"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "click",
+          "action": "ui.click(SAVE recipe 3)",
+          "target": "the SAVE button of New Recipe",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/button_save_recipe",
+            "match": "exact"
+          },
+          "then": "Done: recipes added."
+        }
+      ],
+      "explored": [
+        "Recipe field filled directly by resource-id."
+      ]
+    },
+    {
+      "id": "s108",
+      "label": "Recipes list after returning from saved recipe",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/recycler_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/action_search"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/recycler_view",
+          "com.flauschcode.broccoli:id/fab_recipes",
+          "com.flauschcode.broccoli:id/action_search"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s110",
+          "op": "click",
+          "action": "ui.click(New recipe for next recipe)",
+          "target": "the new recipe FAB",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Tracked clone of s4 after Back from saved detail."
+      ]
+    },
+    {
+      "id": "s118",
+      "label": "Recipes list after returning from saved recipe",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/recycler_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/action_search"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/recycler_view",
+          "com.flauschcode.broccoli:id/fab_recipes",
+          "com.flauschcode.broccoli:id/action_search"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s120",
+          "op": "click",
+          "action": "ui.click(New recipe for next recipe)",
+          "target": "the new recipe FAB",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Tracked clone of s4 after Back from saved detail."
+      ]
+    },
+    {
+      "id": "sDupList",
+      "label": "Recipes list - duplicate recipe cards visible",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/recycler_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/card_text_view_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/card_text_view_title",
+          "com.flauschcode.broccoli:id/fab_recipes"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sDupDetail",
+          "op": "click",
+          "action": "ui.click(the duplicate recipe card)",
+          "target": "the second identical recipe card",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/card_text_view_title",
+            "match": "exact",
+            "duplicate_row": true,
+            "tap": "clickable_ancestor",
+            "scroll": "both",
+            "scroll_max": 8,
+            "last": true
+          }
+        },
+        {
+          "to": "mFiles",
+          "op": "launch",
+          "action": "ui.launch(Markor to read recipes.txt)",
+          "target": "launch Markor to read recipes.txt",
+          "find": null,
+          "text": "net.gsantner.markor",
+          "wait_ms": 500
+        },
+        {
+          "to": "s100",
+          "op": "click",
+          "action": "ui.click(New recipe from noisy list)",
+          "target": "the new recipe FAB",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s110",
+          "op": "click",
+          "action": "ui.click(New recipe for next recipe s110)",
+          "target": "the new recipe FAB",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s120",
+          "op": "click",
+          "action": "ui.click(New recipe for next recipe s120)",
+          "target": "the new recipe FAB",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "sgFolders",
+          "op": "launch",
+          "action": "ui.launch(Simple Gallery to view recipes.jpg)",
+          "target": "launch Simple Gallery Pro",
+          "find": null,
+          "text": "com.simplemobiletools.gallery.pro",
+          "wait_ms": 500
+        }
+      ],
+      "explored": [
+        "Recipe list cards with title+description signature; duplicate_row finds identical cards."
+      ],
+      "kinds": [
+        "add_recipes_from_image",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "delete_duplicate_recipes",
+        "delete_recipes_with_constraint"
+      ]
+    },
+    {
+      "id": "sDupDetail",
+      "label": "Recipe detail - duplicate recipe with More options",
+      "final": false,
+      "identify": {
+        "priority": 39,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/action_details_like"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/details_title"
+          },
+          {
+            "kind": "desc",
+            "value": "More options"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/action_details_like",
+          "com.flauschcode.broccoli:id/details_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(More options in duplicate recipe toolbar)",
+          "target": "More options in the recipe toolbar",
+          "find": {
+            "by": "desc",
+            "value": "More options",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Duplicate recipe detail screen with toolbar More options."
+      ],
+      "kinds": [
+        "delete_duplicate_recipes"
+      ]
+    },
+    {
+      "id": "mFiles",
+      "label": "Markor file list - recipes.txt visible",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/opoc_filesystem_item__title"
+          },
+          {
+            "kind": "text",
+            "value": "recipes.txt",
+            "id": "net.gsantner.markor:id/opoc_filesystem_item__title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/opoc_filesystem_item__title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mEditor",
+          "op": "click",
+          "action": "ui.click(recipes.txt in Markor)",
+          "target": "the recipes.txt file row in Markor",
+          "find": {
+            "by": "text",
+            "value": "recipes.txt",
+            "match": "exact",
+            "within_ids": [
+              "net.gsantner.markor:id/opoc_filesystem_item__title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Markor roots shows recipes.txt; tap opens the note editor."
+      ]
+    },
+    {
+      "id": "mEditor",
+      "label": "Markor note editor - recipes.txt content visible",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+        ]
+      },
+      "capture": {
+        "t1": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)([^\\r\\n|]+)\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|${prep}\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "d1": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|([^\\r\\n|]+)\\|[^\\r\\n|]+\\|${prep}\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "s1": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|([^\\r\\n|]+)\\|${prep}\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "p1": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*(${prep})\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|(${prep})\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "i1": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|${prep}\\|([^\\r\\n|]+)\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "z1": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*([^\\r\\n]+)|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|${prep}\\|[^\\r\\n|]+\\|([^\\r\\n]+)$)",
+          "pattern_any": true,
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "t2": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)([^\\r\\n|]+)\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|${prep}\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "d2": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|([^\\r\\n|]+)\\|[^\\r\\n|]+\\|${prep}\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "s2": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|([^\\r\\n|]+)\\|${prep}\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "p2": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*(${prep})\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|(${prep})\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "i2": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|${prep}\\|([^\\r\\n|]+)\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "z2": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*([^\\r\\n]+)|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|${prep}\\|[^\\r\\n|]+\\|([^\\r\\n]+)$)",
+          "pattern_any": true,
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "t3": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)([^\\r\\n|]+)\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|${prep}\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 3,
+          "overwrite": true
+        },
+        "d3": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|([^\\r\\n|]+)\\|[^\\r\\n|]+\\|${prep}\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 3,
+          "overwrite": true
+        },
+        "s3": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|([^\\r\\n|]+)\\|${prep}\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 3,
+          "overwrite": true
+        },
+        "p3": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*(${prep})\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|(${prep})\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 3,
+          "overwrite": true
+        },
+        "i3": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|${prep}\\|([^\\r\\n|]+)\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 3,
+          "overwrite": true
+        },
+        "z3": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*([^\\r\\n]+)|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|${prep}\\|[^\\r\\n|]+\\|([^\\r\\n]+)$)",
+          "pattern_any": true,
+          "occurrence": 3,
+          "overwrite": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "launch",
+          "action": "ui.launch(Broccoli after reading Markor)",
+          "target": "launch Broccoli to add the captured recipes",
+          "find": null,
+          "text": "com.flauschcode.broccoli",
+          "wait_ms": 500
+        }
+      ],
+      "explored": [
+        "Markor editor exposes the whole recipes.txt text; regex capture reads text_block or CSV records and filters by prep time."
+      ]
+    },
+    {
+      "id": "sgFolders",
+      "label": "Simple Gallery Pro folders - DCIM visible",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/top_toolbar_search"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/dir_name"
+          },
+          {
+            "kind": "text",
+            "value": "DCIM",
+            "id": "com.simplemobiletools.gallery.pro:id/dir_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/dir_name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sgGrid",
+          "op": "click",
+          "action": "ui.click(DCIM folder in Simple Gallery)",
+          "target": "the DCIM folder row",
+          "find": {
+            "by": "text",
+            "value": "DCIM",
+            "match": "exact",
+            "within_ids": [
+              "com.simplemobiletools.gallery.pro:id/dir_name"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Simple Gallery Pro home shows the DCIM folder; tapping opens its media grid."
+      ]
+    },
+    {
+      "id": "sgGrid",
+      "label": "Simple Gallery Pro DCIM media grid - recipes.jpg thumbnail",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/media_grid"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/medium_thumbnail"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/media_grid"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sgViewer",
+          "op": "click",
+          "action": "ui.click(recipes.jpg thumbnail)",
+          "target": "the first media thumbnail",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.gallery.pro:id/media_item_holder",
+            "match": "exact",
+            "child_index": 0
+          }
+        }
+      ],
+      "explored": [
+        "DCIM grid contains the single recipes.jpg image; tap its thumbnail."
+      ]
+    },
+    {
+      "id": "sgViewer",
+      "label": "Simple Gallery Pro image viewer - recipes.jpg OCR visible",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/subsampling_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/gestures_view"
+          },
+          {
+            "kind": "text",
+            "value": "recipes.jpg"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/subsampling_view"
+        ]
+      },
+      "capture": {
+        "t1": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*([^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 1,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "d1": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*([\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 1,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "s1": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*([^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 1,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "p1": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*([^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 1,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "i1": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*([^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 1,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "z1": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*([\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 1,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "t2": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*([^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 2,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "d2": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*([\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 2,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "s2": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*([^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 2,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "p2": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*([^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 2,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "i2": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*([^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 2,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "z2": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*([\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 2,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "t3": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*([^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 3,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "d3": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*([\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 3,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "s3": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*([^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 3,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "p3": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*([^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 3,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "i3": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*([^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 3,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "z3": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*([\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 3,
+          "collapse_whitespace": true,
+          "overwrite": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "launch",
+          "action": "ui.launch(Broccoli after reading recipes.jpg)",
+          "target": "launch Broccoli to add the OCR recipes",
+          "find": null,
+          "text": "com.flauschcode.broccoli",
+          "wait_ms": 500
+        }
+      ],
+      "explored": [
+        "Simple Gallery full-screen image exposes OCR text; three wrapped text-block recipes are parsed into fields and whitespace collapsed."
+      ]
+    },
+    {
+      "id": "sDup3Start",
+      "label": "Recipes list - large duplicate group task start (three Avocado cards)",
+      "final": false,
+      "identify": {
+        "priority": 31,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/recycler_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes"
+          },
+          {
+            "kind": "text_count_at_least",
+            "value": "Avocado Toast with Egg",
+            "id": "com.flauschcode.broccoli:id/card_text_view_title",
+            "count": 3
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/card_text_view_title"
+        ]
+      },
+      "capture": {
+        "duptitle": {
+          "by": "resource-id",
+          "value": "com.flauschcode.broccoli:id/card_text_view_title",
+          "match": "exact",
+          "duplicate_row": true,
+          "duplicate_row_min": 5,
+          "limit": 1,
+          "overwrite": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "sDup3Scan",
+          "op": "swipe",
+          "action": "ui.swipe(scroll down to find the large duplicate group)",
+          "target": "scroll the recipes list to find the large duplicate group",
+          "move": {
+            "from": [
+              540,
+              1800
+            ],
+            "to": [
+              540,
+              700
+            ],
+            "duration_ms": 400
+          }
+        }
+      ],
+      "explored": [
+        "RecipeDeleteDuplicateRecipes3 begins with three Avocado Toast with Egg cards; its exact duplicate group of at least five identical cards is further down."
+      ],
+      "kinds": [
+        "delete_duplicate_recipes"
+      ]
+    },
+    {
+      "id": "sDup3Scan",
+      "label": "Recipes list - scanning for a group of five or more identical cards",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/recycler_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/card_text_view_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/card_text_view_title"
+        ]
+      },
+      "capture": {
+        "duptitle": {
+          "by": "resource-id",
+          "value": "com.flauschcode.broccoli:id/card_text_view_title",
+          "match": "exact",
+          "duplicate_row": true,
+          "duplicate_row_min": 5,
+          "limit": 1,
+          "overwrite": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "sDup3Scan",
+          "op": "swipe",
+          "action": "ui.swipe(scroll down scanning for five matching cards)",
+          "target": "scroll down to reveal the large duplicate group",
+          "move": {
+            "from": [
+              540,
+              1800
+            ],
+            "to": [
+              540,
+              700
+            ],
+            "duration_ms": 400
+          }
+        },
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(Search duplicates in recipes)",
+          "target": "Search button in the Recipes toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/action_search",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Scrolling captures the title of the visible five-plus identical group; search filters to that group's variants."
+      ],
+      "kinds": [
+        "delete_duplicate_recipes"
+      ]
+    },
+    {
+      "id": "sDup3Results",
+      "label": "Recipe search results - all variants of the duplicate title",
+      "final": false,
+      "identify": {
+        "priority": 37,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/search_src_text"
+          },
+          {
+            "kind": "text",
+            "value": "${duptitle}",
+            "id": "com.flauschcode.broccoli:id/search_src_text"
+          },
+          {
+            "kind": "text",
+            "value": "${duptitle}",
+            "id": "com.flauschcode.broccoli:id/card_text_view_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/card_text_view_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sDup3Results",
+          "op": "swipe",
+          "action": "ui.swipe(scroll to the bottom of the filtered duplicate group)",
+          "target": "scroll the filtered duplicate group to its end",
+          "move": {
+            "from": [
+              540,
+              1400
+            ],
+            "to": [
+              540,
+              700
+            ],
+            "duration_ms": 400
+          }
+        },
+        {
+          "to": "sDupDetail",
+          "op": "click",
+          "action": "ui.click(the last duplicate recipe card)",
+          "target": "the last card in the filtered duplicate group",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/card_text_view_title",
+            "match": "exact",
+            "duplicate_row": true,
+            "duplicate_row_min": 2,
+            "last": true,
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "The exact duplicate pair was inserted last within the same-title group; scroll to the last visible card and open it."
+      ],
+      "kinds": [
+        "delete_duplicate_recipes"
       ]
     }
   ]

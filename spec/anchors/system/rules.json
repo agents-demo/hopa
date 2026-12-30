@@ -1,822 +1,356 @@
 {
-  "name": "System - next-state rules",
-  "provenance": "Hand-written from the live Android Settings (com.android.settings, MIUI Global 13.0.3 on device 6d982a5, Android 12, 1080x2179) state graph. Rules key on the parsed mission kind and the current screen state, never on free-form prompt text. Wi-Fi and Bluetooth split into checked (on) and unchecked (off) pages; from Settings home the anchor taps the setting row and from the setting's page taps the switch row. Brightness turns automatic brightness off first, then drags the Screen brightness SeekBar to the far right (max) or far left (min); the tracked plan selects the shared-landmark terminal state after the drag. Probabilities are ILLUSTRATIVE: assigned by hand from the graph transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state.",
+  "name": "System Settings - next-state rules",
+  "provenance": "Hand-written rules for brightness, opening Settings, and the cross-setting wifi_off_bt_on task on the emulator Settings graph. Wi-Fi-only and Bluetooth-only anchors carry their own subsets. Hand-written rules for wifi_on/off and bluetooth_on/off through the Settings switches; probabilities illustrative. Brightness walks s1 -> s8 -> s9 -> s10 -> s11 -> s12max/s12min with then. wifi_off_bt_on uses wifi switch off, Back x2, Connected devices -> Connection preferences -> Bluetooth ON. open_app finishes at s1. open_app also finishes on s3on/s3off when Settings is already open after another step.",
   "rules": [
     {
-      "id": "r01-wifi_turn_off-s_home-s_wifi_page",
-      "decision": "s_wifi_page",
+      "id": "r01-wifi-network",
+      "decision": "s2",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "wifi_turn_off"
+        "wifi_on",
+        "wifi_off"
       ],
       "progress_kind": "last_call",
-      "progress_value": "s_home",
-      "probability": 0.96,
-      "description": "Settings home -> tap the Wi-Fi row (Wi-Fi off)"
-    },
-    {
-      "id": "r02-wifi_turn_off-s_display-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_display",
-      "probability": 0.96,
-      "description": "Display settings -> Back to Settings home (Wi-Fi off)"
-    },
-    {
-      "id": "r03-wifi_turn_off-s_wifi_page-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_wifi_page",
-      "probability": 0.96,
-      "description": "Wi-Fi page connector -> Back to Settings home (Wi-Fi off)"
-    },
-    {
-      "id": "r04-wifi_turn_off-s_wifi_on-s_wifi_off",
-      "decision": "s_wifi_off",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_wifi_on",
-      "probability": 0.97,
-      "description": "Wi-Fi page -> tap the switch row to turn Wi-Fi off"
-    },
-    {
-      "id": "r05-wifi_turn_off-s_wifi_off-finish",
-      "decision": "finish",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_wifi_off",
-      "probability": 0.97,
-      "description": "Wi-Fi is already off -> goal reached"
-    },
-    {
-      "id": "r06-wifi_turn_off-s_bluetooth_on-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_bluetooth_on",
-      "probability": 0.96,
-      "description": "Bluetooth settings -> Back to Settings home (Wi-Fi off)"
-    },
-    {
-      "id": "r07-wifi_turn_off-s_bluetooth_off-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_bluetooth_off",
-      "probability": 0.96,
-      "description": "Bluetooth settings -> Back to Settings home (Wi-Fi off)"
-    },
-    {
-      "id": "r08-wifi_turn_off-s_bluetooth_page-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_bluetooth_page",
-      "probability": 0.96,
-      "description": "Bluetooth connector -> Back to Settings home (Wi-Fi off)"
-    },
-    {
-      "id": "r09-wifi_turn_off-s_brightness_page-s_display",
-      "decision": "s_display",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_brightness_page",
-      "probability": 0.96,
-      "description": "Brightness level -> Back to Display settings (Wi-Fi off)"
-    },
-    {
-      "id": "r10-wifi_turn_off-s_brightness_auto-s_display",
-      "decision": "s_display",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_brightness_auto",
-      "probability": 0.96,
-      "description": "Brightness level -> Back to Display settings (Wi-Fi off)"
-    },
-    {
-      "id": "r11-wifi_turn_off-s_brightness_manual-s_display",
-      "decision": "s_display",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_brightness_manual",
-      "probability": 0.96,
-      "description": "Brightness level -> Back to Display settings (Wi-Fi off)"
-    },
-    {
-      "id": "r12-wifi_turn_on-s_home-s_wifi_page",
-      "decision": "s_wifi_page",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_home",
-      "probability": 0.96,
-      "description": "Settings home -> tap the Wi-Fi row (Wi-Fi on)"
-    },
-    {
-      "id": "r13-wifi_turn_on-s_display-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_display",
-      "probability": 0.96,
-      "description": "Display settings -> Back to Settings home (Wi-Fi on)"
-    },
-    {
-      "id": "r14-wifi_turn_on-s_wifi_page-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_wifi_page",
-      "probability": 0.96,
-      "description": "Wi-Fi page connector -> Back to Settings home (Wi-Fi on)"
-    },
-    {
-      "id": "r15-wifi_turn_on-s_wifi_off-s_wifi_on",
-      "decision": "s_wifi_on",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_wifi_off",
-      "probability": 0.97,
-      "description": "Wi-Fi page -> tap the switch row to turn Wi-Fi on"
-    },
-    {
-      "id": "r16-wifi_turn_on-s_wifi_on-finish",
-      "decision": "finish",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_wifi_on",
-      "probability": 0.97,
-      "description": "Wi-Fi is already on -> goal reached"
-    },
-    {
-      "id": "r17-wifi_turn_on-s_bluetooth_on-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_bluetooth_on",
-      "probability": 0.96,
-      "description": "Bluetooth settings -> Back to Settings home (Wi-Fi on)"
-    },
-    {
-      "id": "r18-wifi_turn_on-s_bluetooth_off-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_bluetooth_off",
-      "probability": 0.96,
-      "description": "Bluetooth settings -> Back to Settings home (Wi-Fi on)"
-    },
-    {
-      "id": "r19-wifi_turn_on-s_bluetooth_page-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_bluetooth_page",
-      "probability": 0.96,
-      "description": "Bluetooth connector -> Back to Settings home (Wi-Fi on)"
-    },
-    {
-      "id": "r20-wifi_turn_on-s_brightness_page-s_display",
-      "decision": "s_display",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_brightness_page",
-      "probability": 0.96,
-      "description": "Brightness level -> Back to Display settings (Wi-Fi on)"
-    },
-    {
-      "id": "r21-wifi_turn_on-s_brightness_auto-s_display",
-      "decision": "s_display",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_brightness_auto",
-      "probability": 0.96,
-      "description": "Brightness level -> Back to Display settings (Wi-Fi on)"
-    },
-    {
-      "id": "r22-wifi_turn_on-s_brightness_manual-s_display",
-      "decision": "s_display",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "wifi_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_brightness_manual",
-      "probability": 0.96,
-      "description": "Brightness level -> Back to Display settings (Wi-Fi on)"
-    },
-    {
-      "id": "r23-bluetooth_turn_on-s_home-s_bluetooth_page",
-      "decision": "s_bluetooth_page",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_home",
-      "probability": 0.96,
-      "description": "Settings home -> tap the Bluetooth row (Bluetooth on)"
-    },
-    {
-      "id": "r24-bluetooth_turn_on-s_wifi_on-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_wifi_on",
-      "probability": 0.96,
-      "description": "Wi-Fi settings -> Back to Settings home (Bluetooth on)"
-    },
-    {
-      "id": "r25-bluetooth_turn_on-s_wifi_off-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_wifi_off",
-      "probability": 0.96,
-      "description": "Wi-Fi settings -> Back to Settings home (Bluetooth on)"
-    },
-    {
-      "id": "r26-bluetooth_turn_on-s_wifi_page-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_wifi_page",
-      "probability": 0.96,
-      "description": "Wi-Fi connector -> Back to Settings home (Bluetooth on)"
-    },
-    {
-      "id": "r27-bluetooth_turn_on-s_display-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_display",
-      "probability": 0.96,
-      "description": "Display settings -> Back to Settings home (Bluetooth on)"
-    },
-    {
-      "id": "r28-bluetooth_turn_on-s_bluetooth_page-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_bluetooth_page",
-      "probability": 0.96,
-      "description": "Bluetooth connector -> Back to Settings home (Bluetooth on)"
-    },
-    {
-      "id": "r29-bluetooth_turn_on-s_bluetooth_off-s_bluetooth_on",
-      "decision": "s_bluetooth_on",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_bluetooth_off",
-      "probability": 0.97,
-      "description": "Bluetooth page -> tap the switch row to turn Bluetooth on"
-    },
-    {
-      "id": "r30-bluetooth_turn_on-s_bluetooth_on-finish",
-      "decision": "finish",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_bluetooth_on",
-      "probability": 0.97,
-      "description": "Bluetooth is already on -> goal reached"
-    },
-    {
-      "id": "r31-bluetooth_turn_on-s_brightness_page-s_display",
-      "decision": "s_display",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_brightness_page",
-      "probability": 0.96,
-      "description": "Brightness level -> Back to Display settings (Bluetooth on)"
-    },
-    {
-      "id": "r32-bluetooth_turn_on-s_brightness_auto-s_display",
-      "decision": "s_display",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_brightness_auto",
-      "probability": 0.96,
-      "description": "Brightness level -> Back to Display settings (Bluetooth on)"
-    },
-    {
-      "id": "r33-bluetooth_turn_on-s_brightness_manual-s_display",
-      "decision": "s_display",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_on"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_brightness_manual",
-      "probability": 0.96,
-      "description": "Brightness level -> Back to Display settings (Bluetooth on)"
-    },
-    {
-      "id": "r34-bluetooth_turn_off-s_home-s_bluetooth_page",
-      "decision": "s_bluetooth_page",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_home",
-      "probability": 0.96,
-      "description": "Settings home -> tap the Bluetooth row (Bluetooth off)"
-    },
-    {
-      "id": "r35-bluetooth_turn_off-s_wifi_on-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_wifi_on",
-      "probability": 0.96,
-      "description": "Wi-Fi settings -> Back to Settings home (Bluetooth off)"
-    },
-    {
-      "id": "r36-bluetooth_turn_off-s_wifi_off-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_wifi_off",
-      "probability": 0.96,
-      "description": "Wi-Fi settings -> Back to Settings home (Bluetooth off)"
-    },
-    {
-      "id": "r37-bluetooth_turn_off-s_wifi_page-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_wifi_page",
-      "probability": 0.96,
-      "description": "Wi-Fi connector -> Back to Settings home (Bluetooth off)"
-    },
-    {
-      "id": "r38-bluetooth_turn_off-s_display-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_display",
-      "probability": 0.96,
-      "description": "Display settings -> Back to Settings home (Bluetooth off)"
-    },
-    {
-      "id": "r39-bluetooth_turn_off-s_bluetooth_page-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_bluetooth_page",
-      "probability": 0.96,
-      "description": "Bluetooth connector -> Back to Settings home (Bluetooth off)"
-    },
-    {
-      "id": "r40-bluetooth_turn_off-s_bluetooth_on-s_bluetooth_off",
-      "decision": "s_bluetooth_off",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_bluetooth_on",
-      "probability": 0.97,
-      "description": "Bluetooth page -> tap the switch row to turn Bluetooth off"
-    },
-    {
-      "id": "r41-bluetooth_turn_off-s_bluetooth_off-finish",
-      "decision": "finish",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_bluetooth_off",
-      "probability": 0.97,
-      "description": "Bluetooth is already off -> goal reached"
-    },
-    {
-      "id": "r42-bluetooth_turn_off-s_brightness_page-s_display",
-      "decision": "s_display",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_brightness_page",
-      "probability": 0.96,
-      "description": "Brightness level -> Back to Display settings (Bluetooth off)"
-    },
-    {
-      "id": "r43-bluetooth_turn_off-s_brightness_auto-s_display",
-      "decision": "s_display",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_brightness_auto",
-      "probability": 0.96,
-      "description": "Brightness level -> Back to Display settings (Bluetooth off)"
-    },
-    {
-      "id": "r44-bluetooth_turn_off-s_brightness_manual-s_display",
-      "decision": "s_display",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "bluetooth_turn_off"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_brightness_manual",
-      "probability": 0.96,
-      "description": "Brightness level -> Back to Display settings (Bluetooth off)"
-    },
-    {
-      "id": "r45-brightness_max-s_home-s_display",
-      "decision": "s_display",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_max"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_home",
-      "probability": 0.96,
-      "description": "Settings home -> tap the Display row (brightness max)"
-    },
-    {
-      "id": "r46-brightness_max-s_wifi_on-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_max"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_wifi_on",
-      "probability": 0.96,
-      "description": "Wi-Fi settings -> Back to Settings home (brightness max)"
-    },
-    {
-      "id": "r47-brightness_max-s_wifi_off-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_max"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_wifi_off",
-      "probability": 0.96,
-      "description": "Wi-Fi settings -> Back to Settings home (brightness max)"
-    },
-    {
-      "id": "r48-brightness_max-s_wifi_page-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_max"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_wifi_page",
-      "probability": 0.96,
-      "description": "Wi-Fi connector -> Back to Settings home (brightness max)"
-    },
-    {
-      "id": "r49-brightness_max-s_bluetooth_on-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_max"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_bluetooth_on",
-      "probability": 0.96,
-      "description": "Bluetooth settings -> Back to Settings home (brightness max)"
-    },
-    {
-      "id": "r50-brightness_max-s_bluetooth_off-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_max"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_bluetooth_off",
-      "probability": 0.96,
-      "description": "Bluetooth settings -> Back to Settings home (brightness max)"
-    },
-    {
-      "id": "r51-brightness_max-s_bluetooth_page-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_max"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_bluetooth_page",
-      "probability": 0.96,
-      "description": "Bluetooth connector -> Back to Settings home (brightness max)"
-    },
-    {
-      "id": "r52-brightness_max-s_display-s_brightness_page",
-      "decision": "s_brightness_page",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_max"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_display",
-      "probability": 0.96,
-      "description": "Display settings -> tap the Brightness level row (brightness max)"
-    },
-    {
-      "id": "r53-brightness_max-s_brightness_page-s_display",
-      "decision": "s_display",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_max"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_brightness_page",
-      "probability": 0.96,
-      "description": "Brightness connector -> Back to Display settings (brightness max)"
-    },
-    {
-      "id": "r54-brightness_max-s_brightness_auto-s_brightness_manual",
-      "decision": "s_brightness_manual",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_max"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_brightness_auto",
+      "progress_value": "s1",
       "probability": 0.95,
-      "description": "Automatic brightness on -> tap Automatic brightness to turn it off before setting brightness max"
+      "description": "wifi mission at Settings home -> Network & internet"
     },
     {
-      "id": "r55-brightness_max-s_brightness_manual-s_brightness_max",
-      "decision": "s_brightness_max",
+      "id": "r02-bluetooth-connected",
+      "decision": "s5",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "brightness_max"
+        "bluetooth_on",
+        "bluetooth_off"
       ],
       "progress_kind": "last_call",
-      "progress_value": "s_brightness_manual",
-      "probability": 0.97,
-      "description": "Manual brightness page -> drag the Screen brightness SeekBar to the max value"
-    },
-    {
-      "id": "r56-brightness_max-s_brightness_max-finish",
-      "decision": "finish",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_max"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_brightness_max",
-      "probability": 0.97,
-      "description": "Brightness is at the max value -> goal reached"
-    },
-    {
-      "id": "r57-brightness_min-s_home-s_display",
-      "decision": "s_display",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_min"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_home",
-      "probability": 0.96,
-      "description": "Settings home -> tap the Display row (brightness min)"
-    },
-    {
-      "id": "r58-brightness_min-s_wifi_on-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_min"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_wifi_on",
-      "probability": 0.96,
-      "description": "Wi-Fi settings -> Back to Settings home (brightness min)"
-    },
-    {
-      "id": "r59-brightness_min-s_wifi_off-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_min"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_wifi_off",
-      "probability": 0.96,
-      "description": "Wi-Fi settings -> Back to Settings home (brightness min)"
-    },
-    {
-      "id": "r60-brightness_min-s_wifi_page-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_min"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_wifi_page",
-      "probability": 0.96,
-      "description": "Wi-Fi connector -> Back to Settings home (brightness min)"
-    },
-    {
-      "id": "r61-brightness_min-s_bluetooth_on-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_min"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_bluetooth_on",
-      "probability": 0.96,
-      "description": "Bluetooth settings -> Back to Settings home (brightness min)"
-    },
-    {
-      "id": "r62-brightness_min-s_bluetooth_off-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_min"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_bluetooth_off",
-      "probability": 0.96,
-      "description": "Bluetooth settings -> Back to Settings home (brightness min)"
-    },
-    {
-      "id": "r63-brightness_min-s_bluetooth_page-s_home",
-      "decision": "s_home",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_min"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_bluetooth_page",
-      "probability": 0.96,
-      "description": "Bluetooth connector -> Back to Settings home (brightness min)"
-    },
-    {
-      "id": "r64-brightness_min-s_display-s_brightness_page",
-      "decision": "s_brightness_page",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_min"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_display",
-      "probability": 0.96,
-      "description": "Display settings -> tap the Brightness level row (brightness min)"
-    },
-    {
-      "id": "r65-brightness_min-s_brightness_page-s_display",
-      "decision": "s_display",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_min"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_brightness_page",
-      "probability": 0.96,
-      "description": "Brightness connector -> Back to Display settings (brightness min)"
-    },
-    {
-      "id": "r66-brightness_min-s_brightness_auto-s_brightness_manual",
-      "decision": "s_brightness_manual",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "brightness_min"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_brightness_auto",
+      "progress_value": "s1",
       "probability": 0.95,
-      "description": "Automatic brightness on -> tap Automatic brightness to turn it off before setting brightness min"
+      "description": "bluetooth mission at Settings home -> Connected devices"
     },
     {
-      "id": "r67-brightness_min-s_brightness_manual-s_brightness_min",
-      "decision": "s_brightness_min",
+      "id": "r03-wifi-internet",
+      "decision": "s3on",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "brightness_min"
+        "wifi_on",
+        "wifi_off",
+        "wifi_off_bt_on"
       ],
       "progress_kind": "last_call",
-      "progress_value": "s_brightness_manual",
-      "probability": 0.97,
-      "description": "Manual brightness page -> drag the Screen brightness SeekBar to the min value"
+      "progress_value": "s2",
+      "probability": 0.95,
+      "description": "Network & internet -> Internet"
     },
     {
-      "id": "r68-brightness_min-s_brightness_min-finish",
+      "id": "r04-wifi-turn-on",
+      "decision": "s3on",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "wifi_on"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3off",
+      "probability": 0.95,
+      "description": "Wi-Fi switch OFF on a wifi_on mission -> tap switch"
+    },
+    {
+      "id": "r05-wifi-turn-off",
+      "decision": "s3off",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "wifi_off",
+        "wifi_off_bt_on"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3on",
+      "probability": 0.95,
+      "description": "Wi-Fi switch ON on a wifi_off mission -> tap switch"
+    },
+    {
+      "id": "r06-wifi-on-done",
       "decision": "finish",
       "intent_kind": "mission_kind",
       "intent_value": [
+        "wifi_on"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3on",
+      "probability": 0.95,
+      "description": "Wi-Fi switch ON on wifi_on -> done"
+    },
+    {
+      "id": "r07-wifi-off-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "wifi_off"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3off",
+      "probability": 0.95,
+      "description": "Wi-Fi switch OFF on wifi_off -> done"
+    },
+    {
+      "id": "r08-bluetooth-prefs",
+      "decision": "s6",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "bluetooth_on",
+        "bluetooth_off",
+        "wifi_off_bt_on"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s5",
+      "probability": 0.95,
+      "description": "Connected devices -> Connection preferences"
+    },
+    {
+      "id": "r09-bluetooth-page",
+      "decision": "s7on",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "bluetooth_on",
+        "bluetooth_off",
+        "wifi_off_bt_on"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s6",
+      "probability": 0.95,
+      "description": "Connection preferences -> Bluetooth"
+    },
+    {
+      "id": "r10-bluetooth-turn-on",
+      "decision": "s7on",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "bluetooth_on",
+        "wifi_off_bt_on"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s7off",
+      "probability": 0.95,
+      "description": "Bluetooth switch OFF on a bluetooth_on mission -> tap switch"
+    },
+    {
+      "id": "r11-bluetooth-turn-off",
+      "decision": "s7off",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "bluetooth_off"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s7on",
+      "probability": 0.95,
+      "description": "Bluetooth switch ON on a bluetooth_off mission -> tap switch"
+    },
+    {
+      "id": "r12-bluetooth-on-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "bluetooth_on"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s7on",
+      "probability": 0.95,
+      "description": "Bluetooth switch ON on bluetooth_on -> done"
+    },
+    {
+      "id": "r13-bluetooth-off-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "bluetooth_off"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s7off",
+      "probability": 0.95,
+      "description": "Bluetooth switch OFF on bluetooth_off -> done"
+    },
+    {
+      "id": "r14-brightness-search",
+      "decision": "s8",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "brightness_max",
         "brightness_min"
       ],
       "progress_kind": "last_call",
-      "progress_value": "s_brightness_min",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "brightness mission at Settings home -> tap Search settings"
+    },
+    {
+      "id": "r15-brightness-type",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "brightness_max",
+        "brightness_min"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s8",
+      "probability": 0.95,
+      "description": "search overlay focused -> type brightness"
+    },
+    {
+      "id": "r16-brightness-open-result",
+      "decision": "s10",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "brightness_max",
+        "brightness_min"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s9",
+      "probability": 0.95,
+      "description": "search results -> open Brightness level"
+    },
+    {
+      "id": "r17-brightness-open-slider",
+      "decision": "s11",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "brightness_max",
+        "brightness_min"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.95,
+      "description": "Display page -> tap Brightness level to open the SystemUI slider"
+    },
+    {
+      "id": "r18-brightness-max",
+      "decision": "s12max",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "brightness_max"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s11",
+      "probability": 0.95,
+      "description": "slider overlay -> swipe to max"
+    },
+    {
+      "id": "r19-brightness-min",
+      "decision": "s12min",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "brightness_min"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s11",
+      "probability": 0.95,
+      "description": "slider overlay -> swipe to min"
+    },
+    {
+      "id": "r20-composite-open-network",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "wifi_off_bt_on"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "composite at home -> Network & internet"
+    },
+    {
+      "id": "r21-composite-back-home",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "wifi_off_bt_on"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "s3off",
       "probability": 0.97,
-      "description": "Brightness is at the min value -> goal reached"
+      "description": "after Wi-Fi is off and back on the Network page -> Back to Settings home"
+    },
+    {
+      "id": "r23-composite-wifi-off-back",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "wifi_off_bt_on"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3off",
+      "probability": 0.95,
+      "description": "Internet page with Wi-Fi off after composite flip -> Back to Network page"
+    },
+    {
+      "id": "r24-composite-open-connected",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "wifi_off_bt_on"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "s3off",
+      "probability": 0.97,
+      "description": "back at Settings home after Wi-Fi off -> Connected devices"
+    },
+    {
+      "id": "r25-composite-bt-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "wifi_off_bt_on"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s7on",
+      "probability": 0.95,
+      "description": "Bluetooth switch ON after Wi-Fi off -> done"
+    },
+    {
+      "id": "r26-composite-after-wifi-off",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "wifi_off_bt_on"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3off",
+      "probability": 0.95,
+      "description": "Wi-Fi switch OFF after composite turn-off -> Back to Network page"
+    },
+    {
+      "id": "r-openapp-finish",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_app"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "settings app home shown -> goal reached"
+    },
+    {
+      "id": "r08-openapp-wifi-on-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_app"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3on",
+      "probability": 0.95,
+      "description": "Settings already open on its Wi-Fi page (s3on) for an open-app request -> done"
+    },
+    {
+      "id": "r09-openapp-wifi-off-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_app"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3off",
+      "probability": 0.95,
+      "description": "Settings already open on its Wi-Fi page (s3off) for an open-app request -> done"
     }
   ]
 }

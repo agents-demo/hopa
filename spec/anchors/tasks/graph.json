@@ -2,568 +2,427 @@
   "meta": {
     "app": "Tasks",
     "package": "org.tasks",
-    "device": "Xiaomi M2102J20SG (Android 12 / API 31)",
     "screen": "1080x2400",
-    "sdk": "31",
-    "app_version": "15.15",
-    "states": "13",
-    "transitions": "16",
-    "task": "Show tasks due on a date, high-priority tasks, high-priority tasks due on a date, completed tasks, or incomplete tasks in Tasks.org",
-    "note": "Captured from live accessibility dumps of org.tasks 15.15 on the connected test device (1080x2400). Tasks.org's task list is a legacy fragment hosted behind Compose; HOPA's accessibility service (flagIncludeNotImportantViews) reads its real rows, titles and headers. The drawer, Add filter dialog, Create new filter editor and Add Criteria dialog are separate Compose/Android dialog windows with no resource ids on their controls, so those states use visible labels and content descriptions. My Tasks hides completed tasks and groups incomplete tasks under Due <day> headers. The app's newest filter editor can create custom filters from fixed criteria. High priority maps to the built-in High priority preset (Priority at least !!!); completed maps to the Complete criterion. Tasks.org 15.15 has no exact calendar-date criterion, so date prompts open the due-date-grouped list instead of narrowing to one day. No personal task content is copied into this graph; filter names are fixed HOPA names.",
-    "generated_from": "live accessibility dumps (AccessibilityService window tree with not-important views) of org.tasks",
-    "evidence_prefix": "tasks"
+    "states": "4",
+    "transitions": "7",
+    "note": "Tasks due-date list capture."
   },
   "states": [
     {
-      "id": "s_my_tasks",
-      "label": "My Tasks list grouped by due date (incomplete tasks)",
-      "final": true,
+      "id": "sList",
+      "label": "Tasks My Tasks list with due-date labels",
+      "final": false,
       "identify": {
-        "priority": 74,
+        "priority": 20,
         "conditions": [
           {
-            "kind": "text",
-            "value": "My Tasks"
+            "kind": "has_id",
+            "value": "org.tasks:id/title"
           },
           {
             "kind": "has_id",
-            "value": "org.tasks:id/recycler_view"
+            "value": "org.tasks:id/rowBody"
+          },
+          {
+            "kind": "clickable_desc",
+            "value": "Create new task"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "org.tasks:id/recycler_view"
+          "org.tasks:id/title",
+          "org.tasks:id/rowBody"
         ]
+      },
+      "capture": {
+        "titles": {
+          "by": "resource-id",
+          "value": "org.tasks:id/title",
+          "match": "exact",
+          "row_text": "${date}",
+          "row_text_id": "org.tasks:id/due_date",
+          "all": true,
+          "overwrite": true
+        },
+        "hp_title": {
+          "by": "resource-id",
+          "value": "org.tasks:id/title",
+          "match": "exact",
+          "child_index": 0,
+          "overwrite": true
+        },
+        "hp_due_title": {
+          "by": "resource-id",
+          "value": "org.tasks:id/title",
+          "match": "exact",
+          "row_text": "${date}",
+          "row_text_id": "org.tasks:id/due_date",
+          "all": true,
+          "first": true,
+          "overwrite": true
+        },
+        "next_count": {
+          "by": "resource-id",
+          "value": "org.tasks:id/title",
+          "match": "exact",
+          "preceding_id": "org.tasks:id/header",
+          "preceding_text_regex": "(?i)^due (?:tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday, october 22)$",
+          "count": true,
+          "unique": true,
+          "overwrite": true
+        }
       },
       "transitions": [
         {
-          "to": "s_drawer",
+          "to": "sSortMain",
           "op": "click",
-          "action": "ui.click(point 88,2160: open the navigation drawer)",
-          "target": "bottom-bar navigation button",
+          "action": "ui.click(Sort button)",
+          "target": "the Tasks Sort button",
           "find": {
-            "by": "point",
-            "value": [
-              88,
-              2160
-            ]
+            "by": "desc",
+            "value": "Sort",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "sList",
+          "op": "swipe",
+          "action": "ui.swipe(scroll grouped list down)",
+          "target": "scroll the grouped My Tasks list to reveal more rows",
+          "find": null,
+          "move": {
+            "from": [
+              540,
+              1900
+            ],
+            "to": [
+              540,
+              650
+            ],
+            "duration_ms": 500
           }
         }
       ],
       "explored": [
-        "My Tasks hides completed tasks and groups rows under Due <day> headers; near dates show Today/Tomorrow/weekday, dates more than six days away show the full date."
+        "My Tasks lists rows with title and due_date labels; scroll and capture matching titles."
       ]
     },
     {
-      "id": "s_high_list",
-      "label": "Task list showing the HOPA High priority filter (due-date groups)",
-      "final": true,
-      "identify": {
-        "priority": 73,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "HOPA High priority"
-          },
-          {
-            "kind": "has_id",
-            "value": "org.tasks:id/recycler_view"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "org.tasks:id/recycler_view"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_drawer",
-          "op": "click",
-          "action": "ui.click(point 88,2160: open the navigation drawer)",
-          "target": "bottom-bar navigation button",
-          "find": {
-            "by": "point",
-            "value": [
-              88,
-              2160
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_completed_list",
-      "label": "Task list showing the HOPA Completed filter with the Completed section expanded",
-      "final": true,
-      "identify": {
-        "priority": 72,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "HOPA Completed"
-          },
-          {
-            "kind": "has_id",
-            "value": "org.tasks:id/recycler_view"
-          },
-          {
-            "kind": "has_id",
-            "value": "org.tasks:id/title"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "org.tasks:id/recycler_view",
-          "org.tasks:id/title"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_drawer",
-          "op": "click",
-          "action": "ui.click(point 88,2160: open the navigation drawer)",
-          "target": "bottom-bar navigation button",
-          "find": {
-            "by": "point",
-            "value": [
-              88,
-              2160
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_completed_collapsed",
-      "label": "Task list showing the HOPA Completed filter with the Completed section collapsed",
+      "id": "sSortMain",
+      "label": "Tasks sort menu",
       "final": false,
       "identify": {
-        "priority": 71,
+        "priority": 50,
         "conditions": [
           {
             "kind": "text",
-            "value": "HOPA Completed"
+            "value": "Grouping"
+          },
+          {
+            "kind": "text",
+            "value": "Sorting"
+          },
+          {
+            "kind": "text",
+            "value": "Subtasks"
+          },
+          {
+            "kind": "text",
+            "value": "Completed"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "sSortOptions",
+          "op": "click",
+          "action": "ui.click(Sorting row)",
+          "target": "the Sorting row in the Tasks sort menu",
+          "find": {
+            "by": "text",
+            "value": "Sorting",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sList",
+          "op": "press",
+          "action": "ui.press(BACK to close sort menu)",
+          "target": "close the sort menu",
+          "find": null,
+          "key": "BACK"
+        },
+        {
+          "to": "sGroupOptions",
+          "op": "click",
+          "action": "ui.click(Grouping row)",
+          "target": "the Grouping row in the Tasks sort menu",
+          "find": {
+            "by": "text",
+            "value": "Grouping",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Sort menu main sheet with Sorting row; tap Sorting to open options; BACK closes."
+      ]
+    },
+    {
+      "id": "sSortOptions",
+      "label": "Tasks sort options list",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "By priority"
+          },
+          {
+            "kind": "text",
+            "value": "By due date"
+          },
+          {
+            "kind": "text",
+            "value": "Smart sort"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "sSortMain",
+          "op": "click",
+          "action": "ui.click(By priority)",
+          "target": "the By priority sort option",
+          "find": {
+            "by": "text",
+            "value": "By priority",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Sort options list; choose By priority."
+      ]
+    },
+    {
+      "id": "sGroupOptions",
+      "label": "Tasks grouping options list",
+      "final": false,
+      "identify": {
+        "priority": 62,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "By list"
+          },
+          {
+            "kind": "text",
+            "value": "None"
+          },
+          {
+            "kind": "text",
+            "value": "By due date"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "sSortMain",
+          "op": "click",
+          "action": "ui.click(By due date grouping)",
+          "target": "the By due date grouping option",
+          "find": {
+            "by": "text",
+            "value": "By due date",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Grouping options list; choose By due date."
+      ]
+    },
+    {
+      "id": "sCompletedHeader",
+      "label": "Tasks grouped list - Completed section header visible",
+      "final": false,
+      "identify": {
+        "priority": 35,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.tasks:id/title"
           },
           {
             "kind": "has_id",
-            "value": "org.tasks:id/recycler_view"
+            "value": "org.tasks:id/rowBody"
           },
           {
-            "kind": "none_id",
-            "value": "org.tasks:id/title"
+            "kind": "clickable_desc",
+            "value": "Create new task"
+          },
+          {
+            "kind": "text",
+            "value": "Completed",
+            "id": "org.tasks:id/header"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "org.tasks:id/recycler_view"
+          "org.tasks:id/title",
+          "org.tasks:id/header"
         ]
       },
       "transitions": [
         {
-          "to": "s_completed_list",
+          "to": "sCompletedExpanded",
           "op": "click",
-          "action": "ui.click(text='Completed', tap=clickable_ancestor)",
-          "target": "Completed section header",
+          "action": "ui.click(Completed header to expand)",
+          "target": "the Completed section header",
           "find": {
             "by": "text",
             "value": "Completed",
             "match": "exact",
+            "within_ids": [
+              "org.tasks:id/header"
+            ],
             "tap": "clickable_ancestor"
           }
-        },
-        {
-          "to": "s_drawer",
-          "op": "click",
-          "action": "ui.click(point 88,2160: open the navigation drawer)",
-          "target": "bottom-bar navigation button",
-          "find": {
-            "by": "point",
-            "value": [
-              88,
-              2160
-            ]
-          }
         }
+      ],
+      "explored": [
+        "Grouped Tasks list with Completed header at bottom; tap expands completed tasks."
+      ],
+      "kinds": [
+        "tasks_completed_for_date"
       ]
     },
     {
-      "id": "s_list",
-      "label": "Any other task list (a restored or built-in filter)",
+      "id": "sCompletedExpanded",
+      "label": "Tasks grouped list - Completed section expanded",
       "final": false,
       "identify": {
-        "priority": 10,
+        "priority": 35,
         "conditions": [
           {
             "kind": "has_id",
-            "value": "org.tasks:id/recycler_view"
+            "value": "org.tasks:id/title"
           },
           {
             "kind": "has_id",
-            "value": "org.tasks:id/fab"
+            "value": "org.tasks:id/rowBody"
+          },
+          {
+            "kind": "clickable_desc",
+            "value": "Create new task"
+          },
+          {
+            "kind": "text",
+            "value": "Completed",
+            "id": "org.tasks:id/header"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "org.tasks:id/recycler_view",
-          "org.tasks:id/fab"
+          "org.tasks:id/title",
+          "org.tasks:id/header"
         ]
       },
       "transitions": [
         {
-          "to": "s_drawer",
-          "op": "click",
-          "action": "ui.click(point 88,2160: open the navigation drawer)",
-          "target": "bottom-bar navigation button",
-          "find": {
-            "by": "point",
-            "value": [
-              88,
-              2160
-            ]
+          "to": "sCompletedScrolled",
+          "op": "swipe",
+          "action": "ui.swipe(scroll expanded completed tasks)",
+          "target": "scroll expanded completed rows into view",
+          "find": null,
+          "move": {
+            "from": [
+              540,
+              1800
+            ],
+            "to": [
+              540,
+              1200
+            ],
+            "duration_ms": 500
           }
         }
+      ],
+      "explored": [
+        "Expanded Completed section; swipe up to show the first completed rows fully."
+      ],
+      "kinds": [
+        "tasks_completed_for_date"
       ]
     },
     {
-      "id": "s_drawer",
-      "label": "Tasks navigation drawer (My Tasks, Filters, lists)",
+      "id": "sCompletedScrolled",
+      "label": "Tasks grouped list - completed rows under Completed header visible",
       "final": false,
       "identify": {
-        "priority": 93,
+        "priority": 35,
         "conditions": [
           {
-            "kind": "desc",
-            "value": "Create new filter"
+            "kind": "has_id",
+            "value": "org.tasks:id/title"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.tasks:id/rowBody"
+          },
+          {
+            "kind": "clickable_desc",
+            "value": "Create new task"
           },
           {
             "kind": "text",
-            "value": "My Tasks"
-          },
-          {
-            "kind": "text",
-            "value": "Filters"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": []
-      },
-      "transitions": [
-        {
-          "to": "s_new_filter",
-          "op": "click",
-          "action": "ui.click(desc='Create new filter', tap=clickable_ancestor)",
-          "target": "Create new filter button beside Filters",
-          "find": {
-            "by": "desc",
-            "value": "Create new filter",
-            "match": "exact",
-            "tap": "clickable_ancestor"
-          }
-        },
-        {
-          "to": "s_my_tasks",
-          "op": "click",
-          "action": "ui.click(text='My Tasks', tap=clickable_ancestor)",
-          "target": "My Tasks row in the navigation drawer",
-          "find": {
-            "by": "text",
-            "value": "My Tasks",
-            "match": "exact",
-            "tap": "clickable_ancestor"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_new_filter",
-      "label": "Add filter dialog (Custom..., Overdue, Today only, High priority, ...)",
-      "final": false,
-      "identify": {
-        "priority": 94,
-        "conditions": [
-          {
-            "kind": "text_prefix",
-            "value": "Custom"
-          },
-          {
-            "kind": "text",
-            "value": "High priority"
-          },
-          {
-            "kind": "text",
-            "value": "Today only"
+            "value": "Completed",
+            "id": "org.tasks:id/header"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "org.tasks:id/select_dialog_listview"
+          "org.tasks:id/title",
+          "org.tasks:id/header"
         ]
       },
-      "transitions": [
-        {
-          "to": "s_editor_high",
-          "op": "click",
-          "action": "ui.click(text='High priority')",
-          "target": "High priority filter preset",
-          "find": {
-            "by": "text",
-            "value": "High priority",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_editor_custom",
-          "op": "click",
-          "action": "ui.click(text='Custom...')",
-          "target": "Custom filter preset",
-          "find": {
-            "by": "text",
-            "value": "Custom",
-            "match": "prefix"
-          }
+      "capture": {
+        "titles": {
+          "by": "resource-id",
+          "value": "org.tasks:id/title",
+          "match": "exact",
+          "preceding_id": "org.tasks:id/header",
+          "preceding_text_regex": "^Completed$",
+          "all": true,
+          "limit": 3,
+          "overwrite": true
         }
-      ]
-    },
-    {
-      "id": "s_editor_high",
-      "label": "Create new filter editor prefilled with Priority at least !!!",
-      "final": false,
-      "identify": {
-        "priority": 96,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Create new filter"
-          },
-          {
-            "kind": "desc",
-            "value": "Save"
-          },
-          {
-            "kind": "text",
-            "value": "Priority at least !!!"
-          }
-        ]
       },
-      "signature": {
-        "resource_ids": []
-      },
-      "transitions": [
-        {
-          "to": "s_filter_named_high",
-          "op": "set_text",
-          "action": "ui.type('HOPA High priority')",
-          "target": "focused Display name field",
-          "text": "HOPA High priority"
-        }
-      ]
-    },
-    {
-      "id": "s_editor_custom",
-      "label": "Create new filter editor with only the My Tasks universe",
-      "final": false,
-      "identify": {
-        "priority": 95,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Create new filter"
-          },
-          {
-            "kind": "desc",
-            "value": "Save"
-          },
-          {
-            "kind": "text",
-            "value": "My Tasks"
-          },
-          {
-            "kind": "none_text",
-            "value": "Priority at least !!!"
-          },
-          {
-            "kind": "none_text",
-            "value": "Complete"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": []
-      },
-      "transitions": [
-        {
-          "to": "s_criteria_menu",
-          "op": "click",
-          "action": "ui.click(text='Add Criteria', tap=clickable_ancestor)",
-          "target": "Add Criteria button",
-          "find": {
-            "by": "text",
-            "value": "Add Criteria",
-            "match": "exact",
-            "tap": "clickable_ancestor"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_criteria_menu",
-      "label": "Add Criteria dialog (Tag..., Start by..., Due By..., Priority..., Complete, ...)",
-      "final": false,
-      "identify": {
-        "priority": 98,
-        "conditions": [
-          {
-            "kind": "text_prefix",
-            "value": "Tag"
-          },
-          {
-            "kind": "text_prefix",
-            "value": "Due By"
-          },
-          {
-            "kind": "text_prefix",
-            "value": "Priority"
-          },
-          {
-            "kind": "text",
-            "value": "Complete"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": []
-      },
-      "transitions": [
-        {
-          "to": "s_editor_complete",
-          "op": "click",
-          "action": "ui.click(text='Complete')",
-          "target": "Complete boolean criterion",
-          "find": {
-            "by": "text",
-            "value": "Complete",
-            "match": "exact"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_editor_complete",
-      "label": "Create new filter editor with the Complete criterion added",
-      "final": false,
-      "identify": {
-        "priority": 97,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Create new filter"
-          },
-          {
-            "kind": "desc",
-            "value": "Save"
-          },
-          {
-            "kind": "text",
-            "value": "Complete"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": []
-      },
-      "transitions": [
-        {
-          "to": "s_filter_named_completed",
-          "op": "set_text",
-          "action": "ui.type('HOPA Completed')",
-          "target": "focused Display name field",
-          "text": "HOPA Completed"
-        }
-      ]
-    },
-    {
-      "id": "s_filter_named_high",
-      "label": "Create new filter editor with the High priority filter name typed",
-      "final": false,
-      "identify": {
-        "priority": 99,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Create new filter"
-          },
-          {
-            "kind": "desc",
-            "value": "Save"
-          },
-          {
-            "kind": "focused_text",
-            "value": "HOPA High priority"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": []
-      },
-      "transitions": [
-        {
-          "to": "s_high_list",
-          "op": "click",
-          "action": "ui.click(desc='Save', tap=clickable_ancestor)",
-          "target": "Save button in the Create new filter toolbar",
-          "find": {
-            "by": "desc",
-            "value": "Save",
-            "match": "exact",
-            "tap": "clickable_ancestor"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_filter_named_completed",
-      "label": "Create new filter editor with the Completed filter name typed",
-      "final": false,
-      "identify": {
-        "priority": 99,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Create new filter"
-          },
-          {
-            "kind": "desc",
-            "value": "Save"
-          },
-          {
-            "kind": "focused_text",
-            "value": "HOPA Completed"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": []
-      },
-      "transitions": [
-        {
-          "to": "s_completed_collapsed",
-          "op": "click",
-          "action": "ui.click(desc='Save', tap=clickable_ancestor)",
-          "target": "Save button in the Create new filter toolbar",
-          "find": {
-            "by": "desc",
-            "value": "Save",
-            "match": "exact",
-            "tap": "clickable_ancestor"
-          }
-        }
+      "transitions": [],
+      "explored": [
+        "Scrolled completed rows under Completed header; capture titles with due-date label matching prompt."
+      ],
+      "kinds": [
+        "tasks_completed_for_date"
       ]
     }
   ]

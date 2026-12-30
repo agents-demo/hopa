@@ -6,14 +6,15 @@
     "screen": "1080x2179",
     "sdk": "31",
     "app_version": "2.14.1",
-    "states": "32",
-    "transitions": "41",
+    "states": "37",
+    "transitions": "46",
     "task": "Create, rename, edit, merge, move, and delete Markor notes/folders; deleting is approval-gated",
-    "note": "Captured from live uiautomator dumps of net.gsantner.markor 2.14.1 on the connected test device (1080x2179). The root file list has toolbar title 'Markor'; subfolders show '> <folder>'. Rows expose opoc_filesystem_item__title and clickable opoc_filesystem_item__root. The new-file dialog has new_file_dialog__name (hint 'Title') and new_file_dialog__ext; OK opens the editor, FOLDER creates a folder. The editor's highlighting_editor holds the full note text and action_save is enabled only while there are unsaved changes. Selection mode long-press exposes Rename, Delete, and More options (Move, Select all). Delete opens a Confirm Delete dialog whose OK is approval-gated. Move opens a folder picker with '..', folder rows, and SELECT THIS FOLDER. Markor's one-time rating prompt was dismissed while capturing and is not represented. No personal data was captured.",
+    "note": "Captured from live uiautomator dumps of net.gsantner.markor 2.14.1 on the connected test device (1080x2179). The root file list has toolbar title 'Markor'; subfolders show '> <folder>'. Rows expose opoc_filesystem_item__title and clickable opoc_filesystem_item__root. The new-file dialog has new_file_dialog__name (hint 'Title') and new_file_dialog__ext; OK opens the editor, FOLDER creates a folder. The editor's highlighting_editor holds the full note text and action_save is enabled only while there are unsaved changes. Selection mode long-press selects a row; tapping another File row adds it to the selection (multi-select toolbar exposes Delete). More options holds Clipboard, Move, Copy, Create shortcut and Share on the AndroidWorld AVD's Markor 2.10.9. Delete opens a Confirm Delete dialog whose OK is approval-gated. Move opens a folder picker with '..', folder rows, and SELECT THIS FOLDER. Markor's one-time rating prompt was dismissed while capturing and is not represented. No personal data was captured.",
     "generated_from": "live uiautomator dumps of net.gsantner.markor",
-    "templating": "${filename} is the full file name; ${stem}/${ext} its base name and extension; ${header}/${footer} are inserted at the top/bottom; ${content1}/${content2} are captured from the merge source editors; ${source}/${destination} are folder names; ${folder} is a new folder name.",
+    "templating": "${filename} is the full file name; ${stem} its base name and ${ext} its extension including the leading dot (empty when the prompt gives none); ${header}/${footer} are inserted at the top/bottom; ${content1}/${content2} are captured from the merge source editors; ${source}/${destination} are folder names; ${folder} is a new folder name.",
     "synthetic_states": [
-      "finish"
+      "finish",
+      "s_move_done"
     ]
   },
   "states": [
@@ -288,7 +289,7 @@
           },
           {
             "kind": "none_text",
-            "value": ".${ext}",
+            "value": "${ext}",
             "id": "new_file_dialog__ext"
           },
           {
@@ -302,11 +303,11 @@
       },
       "transitions": [
         {
-          "to": "s2_ready",
+          "to": "s2_ready_focused",
           "op": "set_text",
-          "action": "ui.type('.${ext}')",
+          "action": "ui.type('${ext}')",
           "target": "net.gsantner.markor:id/new_file_dialog__ext",
-          "text": ".${ext}",
+          "text": "${ext}",
           "find": {
             "by": "resource-id",
             "value": "net.gsantner.markor:id/new_file_dialog__ext",
@@ -320,7 +321,7 @@
     },
     {
       "id": "s2_ready",
-      "label": "New-file dialog ready: base name '${stem}' and extension '.${ext}'",
+      "label": "New-file dialog ready: base name '${stem}' and extension '${ext}'",
       "final": false,
       "identify": {
         "priority": 96,
@@ -340,7 +341,7 @@
           },
           {
             "kind": "text",
-            "value": ".${ext}",
+            "value": "${ext}",
             "id": "new_file_dialog__ext"
           },
           {
@@ -372,6 +373,61 @@
       ],
       "explored": [
         "Tapping OK creates the note and opens the blank editor."
+      ]
+    },
+    {
+      "id": "s2_ready_focused",
+      "label": "New-file dialog after the extension field was edited (OK ready)",
+      "final": false,
+      "identify": {
+        "priority": 97,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "new_file_dialog__name"
+          },
+          {
+            "kind": "has_id",
+            "value": "new_file_dialog__ext"
+          },
+          {
+            "kind": "text",
+            "value": "${stem}",
+            "id": "new_file_dialog__name"
+          },
+          {
+            "kind": "focused_id",
+            "value": "new_file_dialog__ext"
+          },
+          {
+            "kind": "text",
+            "value": "FOLDER"
+          },
+          {
+            "kind": "text",
+            "value": "OK",
+            "id": "android:id/button1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s_editor_clean",
+          "op": "click",
+          "action": "ui.click(resource-id='android:id/button1')",
+          "target": "android:id/button1",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Markor shows the extension hint '.md' even after the field is cleared, so the cleared field is identified by focus rather than an empty text value."
       ]
     },
     {
@@ -521,6 +577,19 @@
           "mode": "prepend"
         },
         {
+          "to": "s_editor_dirty_header_blank",
+          "op": "set_text",
+          "action": "ui.type('${header}\\n\\n')",
+          "target": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "text": "${header}\n\n",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+            "match": "exact"
+          },
+          "mode": "prepend"
+        },
+        {
           "to": "s_editor_dirty_footer",
           "op": "set_text",
           "action": "ui.type('\\n${footer}')",
@@ -619,6 +688,46 @@
       "transitions": [
         {
           "to": "s_editor_saved_header",
+          "op": "click",
+          "action": "ui.click(desc='Save')",
+          "target": "Save",
+          "find": {
+            "by": "desc",
+            "value": "Save",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s_editor_dirty_header_blank",
+      "label": "Note editor dirty after prepending the requested header and a blank line",
+      "final": false,
+      "identify": {
+        "priority": 66,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "enabled_id",
+            "value": "action_save"
+          },
+          {
+            "kind": "text_prefix_exact",
+            "value": "${header}\n\n",
+            "id": "document__fragment__edit__highlighting_editor"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s_editor_saved_header_blank",
           "op": "click",
           "action": "ui.click(desc='Save')",
           "target": "Save",
@@ -762,6 +871,34 @@
           {
             "kind": "text_contains",
             "value": "${header}",
+            "id": "document__fragment__edit__highlighting_editor"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [],
+      "explored": []
+    },
+    {
+      "id": "s_editor_saved_header_blank",
+      "label": "Note editor saved with the requested header and blank line at the top",
+      "final": true,
+      "identify": {
+        "priority": 102,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "disabled_id",
+            "value": "action_save"
+          },
+          {
+            "kind": "text_prefix_exact",
+            "value": "${header}\n\n",
             "id": "document__fragment__edit__highlighting_editor"
           }
         ]
@@ -986,13 +1123,26 @@
             "value": "More options",
             "match": "exact"
           }
+        },
+        {
+          "to": "s_selection_multi",
+          "op": "click",
+          "action": "ui.click(desc='File ')",
+          "target": "File ",
+          "find": {
+            "by": "desc",
+            "value": "File ",
+            "match": "prefix",
+            "tap": "clickable_ancestor",
+            "child_index": 0
+          }
         }
       ],
       "explored": []
     },
     {
-      "id": "s_selection_all",
-      "label": "File list selection mode with all items selected",
+      "id": "s_selection_multi",
+      "label": "File list selection mode with several items selected and unselected File rows remaining",
       "final": false,
       "identify": {
         "priority": 82,
@@ -1002,16 +1152,65 @@
             "value": "action_delete_selected_items"
           },
           {
-            "kind": "has_id",
-            "value": "action_favourite"
-          },
-          {
             "kind": "none_id",
             "value": "action_rename_selected_item"
           },
           {
             "kind": "none_id",
             "value": "action_info_selected_item"
+          },
+          {
+            "kind": "none_id",
+            "value": "action_favourite"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "Selected "
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "File "
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s_selection_multi",
+          "op": "click",
+          "action": "ui.click(desc='File ')",
+          "target": "File ",
+          "find": {
+            "by": "desc",
+            "value": "File ",
+            "match": "prefix",
+            "tap": "clickable_ancestor",
+            "child_index": 0
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s_selection_all",
+      "label": "File list selection mode with all note rows selected",
+      "final": false,
+      "identify": {
+        "priority": 83,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "action_delete_selected_items"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "Selected "
+          },
+          {
+            "kind": "none_desc_prefix",
+            "value": "File "
           }
         ]
       },
@@ -1035,7 +1234,7 @@
     },
     {
       "id": "s_selection_more",
-      "label": "Selection mode More options menu (Clipboard, Move, Copy, Share, Clear selection; Select all in the root list)",
+      "label": "Selection mode More options menu (Clipboard, Move, Copy, Create shortcut, Share)",
       "final": false,
       "identify": {
         "priority": 95,
@@ -1055,10 +1254,6 @@
           {
             "kind": "text",
             "value": "Share"
-          },
-          {
-            "kind": "text",
-            "value": "Clear selection"
           }
         ]
       },
@@ -1074,17 +1269,6 @@
           "find": {
             "by": "text",
             "value": "Move",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_selection_all",
-          "op": "click",
-          "action": "ui.click(text='Select all')",
-          "target": "Select all",
-          "find": {
-            "by": "text",
-            "value": "Select all",
             "match": "exact"
           }
         }
@@ -1487,9 +1671,9 @@
       "explored": []
     },
     {
-      "id": "s_move_done",
-      "label": "Source folder '${source}' after '${filename}' moved away",
-      "final": true,
+      "id": "s_folder_source_absent",
+      "label": "Source folder after the note moved away",
+      "final": false,
       "identify": {
         "priority": 75,
         "conditions": [
@@ -1519,8 +1703,44 @@
       "signature": {
         "resource_ids": []
       },
+      "transitions": [
+        {
+          "to": "s_folder_source_absent",
+          "op": "swipe",
+          "action": "ui.swipe(source file list up)",
+          "target": "Source folder list: scroll down to reveal '${filename}'",
+          "move": {
+            "from": [
+              540,
+              1800
+            ],
+            "to": [
+              540,
+              600
+            ],
+            "duration_ms": 400
+          }
+        }
+      ],
+      "explored": [
+        "The target can start below the fold in AndroidWorld's source folder; absence from the visible tree alone does not prove the note was moved, so this state scrolls until s_folder_source sees it."
+      ]
+    },
+    {
+      "id": "s_move_done",
+      "label": "Source folder after the note moved away",
+      "final": false,
+      "identify": {
+        "priority": 0,
+        "conditions": []
+      },
+      "signature": {
+        "resource_ids": []
+      },
       "transitions": [],
-      "explored": []
+      "explored": [
+        "Synthetic history marker added only by the SELECT THIS FOLDER transition; requires_typed gates the finish on this marker, not on the target merely being off-screen."
+      ]
     },
     {
       "id": "s_move_picker",
@@ -1538,8 +1758,9 @@
             "value": "ui__filesystem_dialog__button_cancel"
           },
           {
-            "kind": "text",
-            "value": "Move"
+            "kind": "text_prefix",
+            "value": "Move",
+            "id": "ui__filesystem_dialog__title"
           },
           {
             "kind": "text",
@@ -1596,8 +1817,9 @@
             "value": "ui__filesystem_dialog__button_ok"
           },
           {
-            "kind": "text",
-            "value": "Move"
+            "kind": "text_prefix",
+            "value": "Move",
+            "id": "ui__filesystem_dialog__title"
           },
           {
             "kind": "text",

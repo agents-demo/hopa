@@ -35,6 +35,9 @@ object ScreenMatcher {
     /** Gmail's prefilled body editor carries a trailing NBSP; compare trimmed text. */
     fun normalize(text: String): String = text.replace('\u00a0', ' ').trim()
 
+    /** Like [normalize] but keeps newlines and outer whitespace for exact prefixes. */
+    fun raw(text: String): String = text.replace('\u00a0', ' ')
+
     fun squash(text: String): String = normalize(text).replace(Regex("\\s+"), "").lowercase()
 
     fun holds(conditions: List<Condition>, nodes: List<FlatNode>, variables: Map<String, String>): Boolean =
@@ -53,11 +56,19 @@ object ScreenMatcher {
             }
             "exactly_one_id" -> values.all { v -> all.count { it.node.id.endsWith(v) } == 1 }
             "text", "text_any" -> nodes.any { n -> values.any { normalize(n.text) == normalize(it) } }
+            "multiple_text" -> nodes.count { n -> values.any { normalize(n.text) == normalize(it) } } >= 2
+            "text_count_at_least" -> nodes.count { n -> values.any { normalize(n.text) == normalize(it) } } >= cond.count
             "text_prefix" -> nodes.any { n -> values.any { normalize(n.text).startsWith(normalize(it)) } }
+            "text_prefix_exact" -> nodes.any { n -> values.any { raw(n.text).startsWith(raw(it)) } }
             "text_contains" -> nodes.any { n ->
                 values.any { it.isNotEmpty() && normalize(n.text).lowercase().contains(normalize(it).lowercase()) }
             }
             "text_squashed" -> nodes.any { n -> values.any { it.isNotEmpty() && squash(n.text) == squash(it) } }
+            "text_regex" -> nodes.any { n ->
+                values.any { v ->
+                    v.isNotEmpty() && runCatching { Regex(v).containsMatchIn(normalize(n.text)) }.getOrDefault(false)
+                }
+            }
             "focused_text" -> nodes.any { n -> n.focused && values.any { normalize(n.text) == normalize(it) } }
             "none_text" -> nodes.none { n -> values.any { normalize(n.text) == normalize(it) } }
             "none_desc" -> nodes.none { n -> values.any { n.description == it } }
@@ -77,9 +88,17 @@ object ScreenMatcher {
     }
 
     /** Highest-priority state whose landmarks all hold; null when none does. */
-    fun identify(graph: AnchorGraph, nodes: List<FlatNode>, variables: Map<String, String>): String? =
+    fun identify(
+        graph: AnchorGraph,
+        nodes: List<FlatNode>,
+        variables: Map<String, String>,
+        kind: String? = null,
+    ): String? =
         graph.states.values
-            .filter { it.priority > 0 && it.conditions.isNotEmpty() }
+            .filter {
+                it.priority > 0 && it.conditions.isNotEmpty() &&
+                    (kind == null || it.kinds.isEmpty() || kind in it.kinds)
+            }
             .sortedByDescending { it.priority }
             .firstOrNull { holds(it.conditions, nodes, variables) }
             ?.id
@@ -92,11 +111,7 @@ object ScreenMatcher {
      * see at all (Agoda's WebView field). Nodes with an empty bounds area are
      * never targeted.
      */
-    fun resolve(find: Selector, nodes: List<FlatNode>, variables: Map<String, String>): Pair<FlatNode?, String?> {
-        find.point?.let { (x, y) ->
-            val node = ObservationNode(bounds = listOf(x - 10, y - 10, x + 10, y + 10))
-            return FlatNode(node, -1, -1) to null
-        }
+    private fun matches(find: Selector, nodes: List<FlatNode>, variables: Map<String, String>): List<FlatNode> {
         val value = fill(find.value, variables)
         fun field(n: ObservationNode) = when (find.by) {
             "resource-id" -> n.id
@@ -112,6 +127,7 @@ object ScreenMatcher {
                 "prefix" -> v.startsWith(value)
                 "endswith" -> v.endsWith(value)
                 "icontains" -> value.isNotEmpty() && v.lowercase().contains(value.lowercase())
+                "regex" -> value.isNotEmpty() && runCatching { Regex(value).containsMatchIn(v) }.getOrDefault(false)
                 else -> value.isNotEmpty() && v.contains(value)
             }
         }
@@ -124,25 +140,142 @@ object ScreenMatcher {
                 up != -1
             }
         }
+        fun inRow(f: FlatNode, predicate: (ObservationNode) -> Boolean): Boolean {
+            var row = f.parent
+            while (row != -1 && !nodes[row].node.clickable) row = nodes[row].parent
+            if (row == -1) return false
+            return nodes.any { other ->
+                if (!predicate(other.node)) return@any false
+                var up = other.parent
+                while (up != -1 && up != row) up = nodes[up].parent
+                up == row
+            }
+        }
+        find.rowText?.let { wanted ->
+            val target = normalize(fill(wanted, variables))
+            val idSuffix = find.rowTextId
+            hits = hits.filter { f ->
+                inRow(f) { n ->
+                    (idSuffix == null || n.id.endsWith(idSuffix)) && normalize(n.text) == target
+                }
+            }
+        }
+        find.rowTextPrefix?.let { wanted ->
+            val prefix = normalize(fill(wanted, variables))
+            hits = hits.filter { f -> inRow(f) { n -> normalize(n.text).startsWith(prefix) } }
+        }
+        find.rowTextRegex?.let { wanted ->
+            val regex = runCatching { Regex(fill(wanted, variables)) }.getOrNull()
+            hits = if (regex == null) emptyList() else hits.filter { f ->
+                inRow(f) { n -> regex.containsMatchIn(normalize(n.text)) }
+            }
+        }
+        find.precedingId?.let { suffix ->
+            val regex = Regex(fill(find.precedingTextRegex.orEmpty(), variables))
+            hits = hits.filter { f ->
+                var j = f.index - 1
+                while (j >= 0 && !nodes[j].node.id.endsWith(suffix)) j--
+                j >= 0 && regex.containsMatchIn(normalize(nodes[j].node.text))
+            }
+        }
+        if (find.clickableOnly) hits = hits.filter { it.node.clickable }
+        if (find.duplicateRow) {
+            val rowId = find.duplicateRowId
+            fun rowOf(f: FlatNode): Int {
+                var row = f.parent
+                if (rowId != null) {
+                    while (row != -1 && !nodes[row].node.id.endsWith(rowId)) row = nodes[row].parent
+                } else {
+                    while (row != -1 && !nodes[row].node.clickable) row = nodes[row].parent
+                }
+                return row
+            }
+            fun signature(row: Int): String {
+                val parts = ArrayList<String>()
+                for (other in nodes) {
+                    var up = other.parent
+                    while (up != -1 && up != row) up = nodes[up].parent
+                    if (up == row) normalize(other.node.text).takeIf { it.isNotEmpty() }?.let { parts += it }
+                }
+                return parts.joinToString("|")
+            }
+            val signatures = hits.map { f -> rowOf(f).takeIf { it != -1 }?.let(::signature).orEmpty() }
+            val counts = signatures.filter { it.isNotEmpty() }.groupingBy { it }.eachCount()
+            val minGroup = find.duplicateRowMin.coerceAtLeast(2)
+            hits = hits.filterIndexed { i, f -> rowOf(f) != -1 && (counts[signatures[i]] ?: 0) >= minGroup }
+        }
+        find.nearestColorTarget?.let { rawTarget ->
+            val targetHex = fill(rawTarget, variables)
+            val target = hexRgb(targetHex)
+            if (target != null) {
+                val palette = nodes.filter { f ->
+                    val desc = f.node.description
+                    desc.startsWith("color ", ignoreCase = true) && hexRgb(desc) != null
+                }
+                val best = palette.minByOrNull { f ->
+                    val rgb = hexRgb(f.node.description)!!
+                    val dr = rgb[0] - target[0]
+                    val dg = rgb[1] - target[1]
+                    val db = rgb[2] - target[2]
+                    dr * dr + dg * dg + db * db
+                }
+                hits = if (best == null) emptyList() else listOf(best)
+            }
+        }
+        find.subtreeText?.let { wanted ->
+            val target = normalize(fill(wanted, variables))
+            hits = hits.filter { f ->
+                nodes.any { other ->
+                    if (normalize(other.node.text) != target) return@any false
+                    var up = other.parent
+                    while (up != -1 && up != f.index) up = nodes[up].parent
+                    up == f.index
+                }
+            }
+        }
         fun top(f: FlatNode): Int? = f.node.bounds?.getOrNull(1)
         find.minY?.let { limit -> hits = hits.filter { f -> (top(f) ?: return@filter false) >= limit } }
         find.maxY?.let { limit -> hits = hits.filter { f -> (top(f) ?: return@filter false) < limit } }
         hits = hits.filter { f ->
-            // Off-screen webview cells collapse to a zero-area sliver and are
-            // never targeted; a node without bounds is unknown, not zero.
             val b = f.node.bounds ?: return@filter true
             (b.getOrNull(2) ?: 0) > (b.getOrNull(0) ?: 0) && (b.getOrNull(3) ?: 0) > (b.getOrNull(1) ?: 0)
         }
         if (find.withinIds.isNotEmpty()) {
             hits = hits.filter { f -> find.withinIds.any { f.node.id.endsWith(it) } }
         }
-        find.childIndex?.let { i -> hits = if (hits.size > i) listOf(hits[i]) else emptyList() }
+        val wantedIndex = find.childIndex
+            ?: find.childIndexTemplate?.let { fill(it, variables).trim().toIntOrNull() }
+        wantedIndex?.let { i -> hits = if (hits.size > i) listOf(hits[i]) else emptyList() }
+        if (find.last && hits.isNotEmpty()) hits = listOf(hits.last())
+        find.limit?.let { n -> if (n >= 0) hits = hits.take(n) }
+        return hits
+    }
+
+    private fun hexRgb(text: String): IntArray? {
+        val match = Regex("#([0-9a-fA-F]{6})").find(text) ?: return null
+        val value = match.groupValues[1].toIntOrNull(16) ?: return null
+        return intArrayOf((value shr 16) and 0xff, (value shr 8) and 0xff, value and 0xff)
+    }
+
+    fun resolve(find: Selector, nodes: List<FlatNode>, variables: Map<String, String>): Pair<FlatNode?, String?> {
+        find.point?.let { (x, y) ->
+            val node = ObservationNode(bounds = listOf(x - 10, y - 10, x + 10, y + 10))
+            return FlatNode(node, -1, -1) to null
+        }
+        var hits = matches(find, nodes, variables)
         if (hits.size > 1) {
             val clickable = hits.filter { it.node.clickable }
             if (clickable.size == 1) hits = clickable
         }
         return if (hits.size == 1) hits[0] to null else null to "selector matched ${hits.size} nodes"
     }
+
+    /** Every node the selector matches, preserving screen order (used by state capture all). */
+    fun resolveAll(find: Selector, nodes: List<FlatNode>, variables: Map<String, String>): List<String> =
+        matches(find, nodes, variables).mapNotNull { f ->
+            val text = if (find.by == "desc") f.node.description else f.node.text
+            text.trim().takeIf { it.isNotEmpty() }
+        }
 
     /**
      * The rows of a mail list on this screen, top to bottom: field -> text.

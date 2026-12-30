@@ -83,7 +83,7 @@ class AccessibilityDevice(
             refs = emptyMap()
             return blocked(produced)
         }
-        val observed = withSparseOcr(produced)
+        val observed = MediaHints.enrich(context, withSparseOcr(produced))
         if (!ColorHints.wants(observed)) return observed
         // The system allows one frame a second; a cached frame from before the
         // last action would misreport a canvas/colour change, so wait for a

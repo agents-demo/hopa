@@ -1,537 +1,323 @@
 {
-  "name": "Tasks - next-state cases",
-  "provenance": "Case inputs follow the mission templates in app.json: 'Show tasks due to December 30 2026' / 'Show tasks do I have due December 30 2026' (tasks_due_on_date), 'Show high priority tasks' (high_priority_tasks), 'Show tasks with high priority that are due to January 18 2027' (high_priority_tasks_due_on_date), 'Show completed tasks for December 30 2026' (completed_tasks_for_date) and 'Show incomplete tasks by December 30 2026' (incomplete_tasks_by_date). 'calls' is the UI history (last element = current state in graph.json); 'options' are the graph transitions of that state plus 'finish'; 'expected' is the next state the rules must choose, or 'ask_model' when the engine falls back to the model. The rules key on parsed mission kind and progress state only. Illustrative, NOT held-out evaluation data.",
+  "name": "Tasks - cases",
+  "provenance": "Cases.",
   "cases": [
     {
-      "id": "c01-due-from-my-tasks-01",
-      "task": "Show tasks due to December 30 2026",
+      "id": "tk1-finish",
+      "task": "What tasks do I have due October 24 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
       "kind": "tasks_due_on_date",
       "question": "",
       "calls": [
-        "s_my_tasks"
+        "sList"
       ],
       "options": [
-        "finish",
-        "s_drawer"
+        "sList",
+        "finish"
       ],
       "expected": "finish"
     },
     {
-      "id": "c02-due-example-from-list-01",
-      "task": "Show tasks do I have due December 30 2026",
-      "kind": "tasks_due_on_date",
+      "id": "hp1-open-sort",
+      "task": "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_high_priority",
       "question": "",
       "calls": [
-        "s_list"
+        "sList"
       ],
       "options": [
-        "finish",
-        "s_drawer"
+        "sSortMain",
+        "finish"
       ],
-      "expected": "s_drawer"
+      "expected": "sSortMain"
     },
     {
-      "id": "c03-due-example-from-list-02",
-      "task": "Show tasks do I have due December 30 2026",
-      "kind": "tasks_due_on_date",
+      "id": "hp2-open-options",
+      "task": "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_high_priority",
       "question": "",
       "calls": [
-        "s_list",
-        "s_drawer"
+        "sList",
+        "sSortMain"
       ],
       "options": [
-        "finish",
-        "s_my_tasks",
-        "s_new_filter"
+        "sSortOptions",
+        "sList"
       ],
-      "expected": "s_my_tasks"
+      "expected": "sSortOptions"
     },
     {
-      "id": "c04-due-example-from-list-03",
-      "task": "Show tasks do I have due December 30 2026",
-      "kind": "tasks_due_on_date",
+      "id": "hp3b-pick-not-finish",
+      "task": "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_high_priority",
       "question": "",
       "calls": [
-        "s_list",
-        "s_drawer",
-        "s_my_tasks"
+        "sList",
+        "sSortMain",
+        "sSortOptions"
       ],
       "options": [
-        "finish",
-        "s_drawer"
+        "sSortMain",
+        "finish"
+      ],
+      "expected": "sSortMain"
+    },
+    {
+      "id": "hp3-pick",
+      "task": "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_high_priority",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSortMain",
+        "sSortOptions"
+      ],
+      "options": [
+        "sSortMain"
+      ],
+      "expected": "sSortMain"
+    },
+    {
+      "id": "hp4-close",
+      "task": "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_high_priority",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSortMain",
+        "sSortOptions",
+        "sSortMain"
+      ],
+      "options": [
+        "sSortOptions",
+        "sList"
+      ],
+      "expected": "sList"
+    },
+    {
+      "id": "hp5-finish",
+      "task": "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_high_priority",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSortMain",
+        "sSortOptions",
+        "sSortMain",
+        "sList"
+      ],
+      "options": [
+        "sSortMain",
+        "finish"
       ],
       "expected": "finish"
     },
     {
-      "id": "c05-incomplete-from-high-01",
-      "task": "Show incomplete tasks by December 30 2026",
-      "kind": "incomplete_tasks_by_date",
+      "id": "hpd1-open-sort",
+      "task": "Which tasks with high priority are due October 24 2023 in the Tasks app? Answer with the title only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_high_priority_due_on_date",
       "question": "",
       "calls": [
-        "s_high_list"
+        "sList"
       ],
       "options": [
-        "finish",
-        "s_drawer"
+        "sSortMain",
+        "finish"
       ],
-      "expected": "s_drawer"
+      "expected": "sSortMain"
     },
     {
-      "id": "c06-incomplete-from-high-02",
-      "task": "Show incomplete tasks by December 30 2026",
-      "kind": "incomplete_tasks_by_date",
+      "id": "hpd2-finish",
+      "task": "Which tasks with high priority are due October 24 2023 in the Tasks app? Answer with the title only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_high_priority_due_on_date",
       "question": "",
       "calls": [
-        "s_high_list",
-        "s_drawer"
+        "sList",
+        "sSortMain",
+        "sSortOptions",
+        "sSortMain",
+        "sList"
       ],
       "options": [
-        "finish",
-        "s_my_tasks",
-        "s_new_filter"
-      ],
-      "expected": "s_my_tasks"
-    },
-    {
-      "id": "c07-incomplete-from-high-03",
-      "task": "Show incomplete tasks by December 30 2026",
-      "kind": "incomplete_tasks_by_date",
-      "question": "",
-      "calls": [
-        "s_high_list",
-        "s_drawer",
-        "s_my_tasks"
-      ],
-      "options": [
-        "finish",
-        "s_drawer"
+        "sSortMain",
+        "finish"
       ],
       "expected": "finish"
     },
     {
-      "id": "c08-high-priority-fresh-01",
-      "task": "Show high priority tasks",
-      "kind": "high_priority_tasks",
+      "id": "nw1-open-sort",
+      "task": "How many tasks do I have due next week in Tasks app? Assume the week starts from Monday. Express your answer as a single integer.",
+      "kind": "tasks_due_next_week",
       "question": "",
       "calls": [
-        "s_my_tasks"
+        "sList"
       ],
       "options": [
-        "finish",
-        "s_drawer"
+        "sSortMain",
+        "finish"
       ],
-      "expected": "s_drawer"
+      "expected": "sSortMain"
     },
     {
-      "id": "c09-high-priority-fresh-02",
-      "task": "Show high priority tasks",
-      "kind": "high_priority_tasks",
+      "id": "nw2-scroll1",
+      "task": "How many tasks do I have due next week in Tasks app? Assume the week starts from Monday. Express your answer as a single integer.",
+      "kind": "tasks_due_next_week",
       "question": "",
       "calls": [
-        "s_my_tasks",
-        "s_drawer"
+        "sList",
+        "sSortMain",
+        "sGroupOptions",
+        "sSortMain",
+        "sList"
       ],
       "options": [
-        "finish",
-        "s_my_tasks",
-        "s_new_filter"
+        "sList",
+        "finish"
       ],
-      "expected": "s_new_filter"
+      "expected": "sList"
     },
     {
-      "id": "c10-high-priority-fresh-03",
-      "task": "Show high priority tasks",
-      "kind": "high_priority_tasks",
+      "id": "nw3-finish",
+      "task": "How many tasks do I have due next week in Tasks app? Assume the week starts from Monday. Express your answer as a single integer.",
+      "kind": "tasks_due_next_week",
       "question": "",
       "calls": [
-        "s_my_tasks",
-        "s_drawer",
-        "s_new_filter"
+        "sList",
+        "sSortMain",
+        "sGroupOptions",
+        "sSortMain",
+        "sList",
+        "sList",
+        "sList"
       ],
       "options": [
-        "finish",
-        "s_editor_custom",
-        "s_editor_high"
-      ],
-      "expected": "s_editor_high"
-    },
-    {
-      "id": "c11-high-priority-fresh-04",
-      "task": "Show high priority tasks",
-      "kind": "high_priority_tasks",
-      "question": "",
-      "calls": [
-        "s_my_tasks",
-        "s_drawer",
-        "s_new_filter",
-        "s_editor_high"
-      ],
-      "options": [
-        "finish",
-        "s_filter_named_high"
-      ],
-      "expected": "s_filter_named_high"
-    },
-    {
-      "id": "c12-high-priority-fresh-05",
-      "task": "Show high priority tasks",
-      "kind": "high_priority_tasks",
-      "question": "",
-      "calls": [
-        "s_my_tasks",
-        "s_drawer",
-        "s_new_filter",
-        "s_editor_high",
-        "s_filter_named_high"
-      ],
-      "options": [
-        "finish",
-        "s_high_list"
-      ],
-      "expected": "s_high_list"
-    },
-    {
-      "id": "c13-high-priority-fresh-06",
-      "task": "Show high priority tasks",
-      "kind": "high_priority_tasks",
-      "question": "",
-      "calls": [
-        "s_my_tasks",
-        "s_drawer",
-        "s_new_filter",
-        "s_editor_high",
-        "s_filter_named_high",
-        "s_high_list"
-      ],
-      "options": [
-        "finish",
-        "s_drawer"
+        "sList",
+        "finish"
       ],
       "expected": "finish"
     },
     {
-      "id": "c14-high-priority-due-fresh-01",
-      "task": "Show tasks with high priority that are due to January 18 2027",
-      "kind": "high_priority_tasks_due_on_date",
+      "id": "tc1-open-sort",
+      "task": "Which tasks have I completed for October 16 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_completed_for_date",
       "question": "",
       "calls": [
-        "s_my_tasks"
+        "sList"
       ],
       "options": [
-        "finish",
-        "s_drawer"
+        "sSortMain",
+        "finish"
       ],
-      "expected": "s_drawer"
+      "expected": "sSortMain"
     },
     {
-      "id": "c15-high-priority-due-fresh-02",
-      "task": "Show tasks with high priority that are due to January 18 2027",
-      "kind": "high_priority_tasks_due_on_date",
+      "id": "tc2-pick-group",
+      "task": "Which tasks have I completed for October 16 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_completed_for_date",
       "question": "",
       "calls": [
-        "s_my_tasks",
-        "s_drawer"
+        "sList",
+        "sSortMain",
+        "sGroupOptions"
       ],
       "options": [
-        "finish",
-        "s_my_tasks",
-        "s_new_filter"
+        "sSortMain"
       ],
-      "expected": "s_new_filter"
+      "expected": "sSortMain"
     },
     {
-      "id": "c16-high-priority-due-fresh-03",
-      "task": "Show tasks with high priority that are due to January 18 2027",
-      "kind": "high_priority_tasks_due_on_date",
+      "id": "tc3-close-sort",
+      "task": "Which tasks have I completed for October 16 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_completed_for_date",
       "question": "",
       "calls": [
-        "s_my_tasks",
-        "s_drawer",
-        "s_new_filter"
+        "sList",
+        "sSortMain",
+        "sGroupOptions",
+        "sSortMain"
       ],
       "options": [
-        "finish",
-        "s_editor_custom",
-        "s_editor_high"
+        "sList"
       ],
-      "expected": "s_editor_high"
+      "expected": "sList"
     },
     {
-      "id": "c17-high-priority-due-fresh-04",
-      "task": "Show tasks with high priority that are due to January 18 2027",
-      "kind": "high_priority_tasks_due_on_date",
+      "id": "tc4-scroll",
+      "task": "Which tasks have I completed for October 16 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_completed_for_date",
       "question": "",
       "calls": [
-        "s_my_tasks",
-        "s_drawer",
-        "s_new_filter",
-        "s_editor_high"
+        "sList",
+        "sSortMain",
+        "sGroupOptions",
+        "sSortMain",
+        "sList"
       ],
       "options": [
-        "finish",
-        "s_filter_named_high"
+        "sList"
       ],
-      "expected": "s_filter_named_high"
+      "expected": "sList"
     },
     {
-      "id": "c18-high-priority-due-fresh-05",
-      "task": "Show tasks with high priority that are due to January 18 2027",
-      "kind": "high_priority_tasks_due_on_date",
+      "id": "tc5-expand",
+      "task": "Which tasks have I completed for October 16 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_completed_for_date",
       "question": "",
       "calls": [
-        "s_my_tasks",
-        "s_drawer",
-        "s_new_filter",
-        "s_editor_high",
-        "s_filter_named_high"
+        "sList",
+        "sSortMain",
+        "sGroupOptions",
+        "sSortMain",
+        "sList",
+        "sList",
+        "sCompletedHeader"
       ],
       "options": [
-        "finish",
-        "s_high_list"
+        "sCompletedExpanded",
+        "finish"
       ],
-      "expected": "s_high_list"
+      "expected": "sCompletedExpanded"
     },
     {
-      "id": "c19-high-priority-due-fresh-06",
-      "task": "Show tasks with high priority that are due to January 18 2027",
-      "kind": "high_priority_tasks_due_on_date",
+      "id": "tc6-scroll-completed",
+      "task": "Which tasks have I completed for October 16 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_completed_for_date",
       "question": "",
       "calls": [
-        "s_my_tasks",
-        "s_drawer",
-        "s_new_filter",
-        "s_editor_high",
-        "s_filter_named_high",
-        "s_high_list"
+        "sList",
+        "sSortMain",
+        "sGroupOptions",
+        "sSortMain",
+        "sList",
+        "sList",
+        "sCompletedHeader",
+        "sCompletedExpanded"
       ],
       "options": [
-        "finish",
-        "s_drawer"
+        "sCompletedScrolled",
+        "finish"
+      ],
+      "expected": "sCompletedScrolled"
+    },
+    {
+      "id": "tc7-finish",
+      "task": "Which tasks have I completed for October 16 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_completed_for_date",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSortMain",
+        "sGroupOptions",
+        "sSortMain",
+        "sList",
+        "sList",
+        "sCompletedHeader",
+        "sCompletedExpanded",
+        "sCompletedScrolled"
+      ],
+      "options": [
+        "finish"
       ],
       "expected": "finish"
-    },
-    {
-      "id": "c20-high-priority-due-reuses-list-01",
-      "task": "Show tasks with high priority that are due to January 18 2027",
-      "kind": "high_priority_tasks_due_on_date",
-      "question": "",
-      "calls": [
-        "s_high_list"
-      ],
-      "options": [
-        "finish",
-        "s_drawer"
-      ],
-      "expected": "finish"
-    },
-    {
-      "id": "c21-completed-fresh-01",
-      "task": "Show completed tasks for December 30 2026",
-      "kind": "completed_tasks_for_date",
-      "question": "",
-      "calls": [
-        "s_my_tasks"
-      ],
-      "options": [
-        "finish",
-        "s_drawer"
-      ],
-      "expected": "s_drawer"
-    },
-    {
-      "id": "c22-completed-fresh-02",
-      "task": "Show completed tasks for December 30 2026",
-      "kind": "completed_tasks_for_date",
-      "question": "",
-      "calls": [
-        "s_my_tasks",
-        "s_drawer"
-      ],
-      "options": [
-        "finish",
-        "s_my_tasks",
-        "s_new_filter"
-      ],
-      "expected": "s_new_filter"
-    },
-    {
-      "id": "c23-completed-fresh-03",
-      "task": "Show completed tasks for December 30 2026",
-      "kind": "completed_tasks_for_date",
-      "question": "",
-      "calls": [
-        "s_my_tasks",
-        "s_drawer",
-        "s_new_filter"
-      ],
-      "options": [
-        "finish",
-        "s_editor_custom",
-        "s_editor_high"
-      ],
-      "expected": "s_editor_custom"
-    },
-    {
-      "id": "c24-completed-fresh-04",
-      "task": "Show completed tasks for December 30 2026",
-      "kind": "completed_tasks_for_date",
-      "question": "",
-      "calls": [
-        "s_my_tasks",
-        "s_drawer",
-        "s_new_filter",
-        "s_editor_custom"
-      ],
-      "options": [
-        "finish",
-        "s_criteria_menu"
-      ],
-      "expected": "s_criteria_menu"
-    },
-    {
-      "id": "c25-completed-fresh-05",
-      "task": "Show completed tasks for December 30 2026",
-      "kind": "completed_tasks_for_date",
-      "question": "",
-      "calls": [
-        "s_my_tasks",
-        "s_drawer",
-        "s_new_filter",
-        "s_editor_custom",
-        "s_criteria_menu"
-      ],
-      "options": [
-        "finish",
-        "s_editor_complete"
-      ],
-      "expected": "s_editor_complete"
-    },
-    {
-      "id": "c26-completed-fresh-06",
-      "task": "Show completed tasks for December 30 2026",
-      "kind": "completed_tasks_for_date",
-      "question": "",
-      "calls": [
-        "s_my_tasks",
-        "s_drawer",
-        "s_new_filter",
-        "s_editor_custom",
-        "s_criteria_menu",
-        "s_editor_complete"
-      ],
-      "options": [
-        "finish",
-        "s_filter_named_completed"
-      ],
-      "expected": "s_filter_named_completed"
-    },
-    {
-      "id": "c27-completed-fresh-07",
-      "task": "Show completed tasks for December 30 2026",
-      "kind": "completed_tasks_for_date",
-      "question": "",
-      "calls": [
-        "s_my_tasks",
-        "s_drawer",
-        "s_new_filter",
-        "s_editor_custom",
-        "s_criteria_menu",
-        "s_editor_complete",
-        "s_filter_named_completed"
-      ],
-      "options": [
-        "finish",
-        "s_completed_collapsed"
-      ],
-      "expected": "s_completed_collapsed"
-    },
-    {
-      "id": "c28-completed-fresh-08",
-      "task": "Show completed tasks for December 30 2026",
-      "kind": "completed_tasks_for_date",
-      "question": "",
-      "calls": [
-        "s_my_tasks",
-        "s_drawer",
-        "s_new_filter",
-        "s_editor_custom",
-        "s_criteria_menu",
-        "s_editor_complete",
-        "s_filter_named_completed",
-        "s_completed_collapsed"
-      ],
-      "options": [
-        "finish",
-        "s_completed_list",
-        "s_drawer"
-      ],
-      "expected": "s_completed_list"
-    },
-    {
-      "id": "c29-completed-fresh-09",
-      "task": "Show completed tasks for December 30 2026",
-      "kind": "completed_tasks_for_date",
-      "question": "",
-      "calls": [
-        "s_my_tasks",
-        "s_drawer",
-        "s_new_filter",
-        "s_editor_custom",
-        "s_criteria_menu",
-        "s_editor_complete",
-        "s_filter_named_completed",
-        "s_completed_collapsed",
-        "s_completed_list"
-      ],
-      "options": [
-        "finish",
-        "s_drawer"
-      ],
-      "expected": "finish"
-    },
-    {
-      "id": "c30-completed-from-high-list-01",
-      "task": "Show completed tasks for December 30 2026",
-      "kind": "completed_tasks_for_date",
-      "question": "",
-      "calls": [
-        "s_high_list"
-      ],
-      "options": [
-        "finish",
-        "s_drawer"
-      ],
-      "expected": "s_drawer"
-    },
-    {
-      "id": "c31-completed-from-high-list-02",
-      "task": "Show completed tasks for December 30 2026",
-      "kind": "completed_tasks_for_date",
-      "question": "",
-      "calls": [
-        "s_high_list",
-        "s_drawer"
-      ],
-      "options": [
-        "finish",
-        "s_my_tasks",
-        "s_new_filter"
-      ],
-      "expected": "s_new_filter"
-    },
-    {
-      "id": "c99-unknown-prompt-asks-model",
-      "task": "Play some music",
-      "kind": "",
-      "question": "",
-      "calls": [
-        "s_my_tasks"
-      ],
-      "options": [
-        "finish",
-        "s_drawer"
-      ],
-      "expected": "ask_model"
     }
   ]
 }

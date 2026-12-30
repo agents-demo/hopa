@@ -25,6 +25,17 @@
       }
     },
     {
+      "prompt": "Add the following expenses expense:\nname|amount_dollars|category_name|note\nLaundry|$96.30|Clothes|Urgent. Reimbursable.",
+      "status": "OK",
+      "kind": "add_expense",
+      "vars": {
+        "name": "Laundry",
+        "amount": "96.30",
+        "category": "Clothes",
+        "note": "Urgent. Reimbursable."
+      }
+    },
+    {
       "prompt": "Add the following expense Meal | $24.5 | Food | Paid by card",
       "status": "OK",
       "kind": "add_expense",

@@ -34,11 +34,7 @@
           },
           {
             "kind": "has_id",
-            "value": "com.arduia.expense:id/ln_home"
-          },
-          {
-            "kind": "has_id",
-            "value": "com.arduia.expense:id/layout_in_out"
+            "value": "com.arduia.expense:id/rv_home"
           },
           {
             "kind": "has_id",
@@ -57,14 +53,10 @@
       "signature": {
         "resource_ids": [
           "com.arduia.expense:id/abl_home",
-          "com.arduia.expense:id/btn_more_logs",
           "com.arduia.expense:id/expense_graph",
           "com.arduia.expense:id/fb_main_add",
-          "com.arduia.expense:id/layout_expense_graph",
-          "com.arduia.expense:id/layout_in_out",
-          "com.arduia.expense:id/layout_recent_lists",
-          "com.arduia.expense:id/ln_home",
           "com.arduia.expense:id/ml_home",
+          "com.arduia.expense:id/rv_home",
           "com.arduia.expense:id/rv_recent_lists",
           "com.arduia.expense:id/toolbar"
         ]
@@ -127,19 +119,11 @@
           },
           {
             "kind": "has_id",
-            "value": "com.arduia.expense:id/ln_home"
+            "value": "com.arduia.expense:id/rv_home"
           },
           {
             "kind": "has_id",
-            "value": "com.arduia.expense:id/layout_in_out"
-          },
-          {
-            "kind": "has_id",
-            "value": "com.arduia.expense:id/layout_recent_lists"
-          },
-          {
-            "kind": "has_id",
-            "value": "com.arduia.expense:id/btn_more_logs"
+            "value": "com.arduia.expense:id/rv_recent_lists"
           },
           {
             "kind": "has_id",
@@ -158,14 +142,10 @@
       "signature": {
         "resource_ids": [
           "com.arduia.expense:id/abl_home",
-          "com.arduia.expense:id/btn_more_logs",
           "com.arduia.expense:id/expense_graph",
           "com.arduia.expense:id/fb_main_add",
-          "com.arduia.expense:id/layout_expense_graph",
-          "com.arduia.expense:id/layout_in_out",
-          "com.arduia.expense:id/layout_recent_lists",
-          "com.arduia.expense:id/ln_home",
           "com.arduia.expense:id/ml_home",
+          "com.arduia.expense:id/rv_home",
           "com.arduia.expense:id/rv_recent_lists",
           "com.arduia.expense:id/toolbar"
         ]

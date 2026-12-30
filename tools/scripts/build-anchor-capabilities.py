@@ -135,7 +135,8 @@ def mission_entries(app_dir: Path, app: dict, app_task: dict | None) -> list[dic
             if values:
                 entry["choices"].setdefault(name, values)
         for name, value in (mission.get("defaults") or {}).items():
-            entry["defaults"].setdefault(name, value)
+            if value != "":
+                entry["defaults"].setdefault(name, value)
         # `fill` copies a captured field into an extra variable. A task
         # template may name that derived variable; normalize it back to the
         # field the mission fields declare. Keep this per mission kind so one

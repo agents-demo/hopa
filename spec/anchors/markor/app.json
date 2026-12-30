@@ -24,7 +24,7 @@
   "missions": [
     {
       "kind": "create_note",
-      "pattern": "^(?:please\\s+)?create\\s+(?:a\\s+)?(?:new\\s+)?note\\s+[`'\\\"]?(?=(?P<filename>[^.\\s`'\\\"]+(?:\\.[A-Za-z0-9]+)*)(?=[\\s`'\\\",.!?]|$))(?P<stem>[^.\\s`'\\\"]+(?:\\.[^.\\s`'\\\"]+)*?)(?:\\.(?P<ext>[A-Za-z0-9]+))?[`'\\\"]?\\s+with\\s+content\\s*:?\\s*[`'\"]?(?P<content>.+?)[`'\"]?\\s*$",
+      "pattern": "^(?:please\\s+)?create\\s+(?:a\\s+)?(?:new\\s+)?note\\s+[`'\\\"]?(?=(?P<filename>[^.\\s`'\\\"]+(?:\\.[A-Za-z0-9]+)*)(?=[\\s`'\\\",.!?]|$))(?P<stem>[^.\\s`'\\\"]+(?:\\.[^.\\s`'\\\"]+)*?)(?P<ext>\\.[A-Za-z0-9]+)?[`'\\\"]?\\s+with\\s+content\\s*:?\\s*[`'\"]?(?P<content>.+?)[`'\"]?\\s*$",
       "fields": {
         "filename": "text",
         "content": "text"
@@ -33,13 +33,13 @@
         "file_name": "filename"
       },
       "defaults": {
-        "ext": "md"
+        "ext": ""
       },
       "engine_task": "create note"
     },
     {
       "kind": "create_note",
-      "pattern": "^(?:please\\s+)?create\\s+(?:a\\s+)?new\\s+note\\s+(?:in\\s+)?markor\\s+named\\s+[`'\\\"]?(?=(?P<filename>[^.\\s`'\\\"]+(?:\\.[A-Za-z0-9]+)*)(?=[\\s`'\\\",.!?]|$))(?P<stem>[^.\\s`'\\\"]+(?:\\.[^.\\s`'\\\"]+)*?)(?:\\.(?P<ext>[A-Za-z0-9]+))?[`'\\\"]?\\s+with\\s+the\\s+following\\s+text\\s*:?\\s*[`'\"]?(?P<content>.+?)[`'\"]?\\s*$",
+      "pattern": "^(?:please\\s+)?create\\s+(?:a\\s+)?new\\s+note\\s+(?:in\\s+)?markor\\s+named\\s+[`'\\\"]?(?=(?P<filename>[^.\\s`'\\\"]+(?:\\.[A-Za-z0-9]+)*)(?=[\\s`'\\\",.!?]|$))(?P<stem>[^.\\s`'\\\"]+(?:\\.[^.\\s`'\\\"]+)*?)(?P<ext>\\.[A-Za-z0-9]+)?[`'\\\"]?\\s+with\\s+the\\s+following\\s+text\\s*:?\\s*[`'\"]?(?P<content>.+?)[`'\"]?\\s*$",
       "fields": {
         "filename": "text",
         "content": "text"
@@ -48,13 +48,13 @@
         "file_name": "filename"
       },
       "defaults": {
-        "ext": "md"
+        "ext": ""
       },
       "engine_task": "create note"
     },
     {
       "kind": "add_note_header",
-      "pattern": "^(?:please\\s+)?update\\s+(?:the\\s+)?(?:markor\\s+)?note\\s+[`'\\\"]?(?=(?P<filename>[^.\\s`'\\\"]+(?:\\.[A-Za-z0-9]+)*)(?=[\\s`'\\\",.!?]|$))(?P<stem>[^.\\s`'\\\"]+(?:\\.[^.\\s`'\\\"]+)*?)(?:\\.(?P<ext>[A-Za-z0-9]+))?[`'\\\"]?\\s+(?:by\\s+)?insert\\s+[`'\"]?(?P<header>.+?)[`'\"]?(?:\\s+(?:at|to)\\s+(?:the\\s+)?(?:start|top))?\\s*$",
+      "pattern": "^(?:please\\s+)?update\\s+(?:the\\s+)?(?:markor\\s+)?note\\s+[`'\\\"]?(?=(?P<filename>[^.\\s`'\\\"]+(?:\\.[A-Za-z0-9]+)*)(?=[\\s`'\\\",.!?]|$))(?P<stem>[^.\\s`'\\\"]+(?:\\.[^.\\s`'\\\"]+)*?)(?:\\.(?P<ext>[A-Za-z0-9]+))?[`'\\\"]?\\s+(?:by\\s+)?insert\\s+[`'\"]?(?P<header>.+?)(?:\\\\n)*[`'\"]?(?:\\s+(?:at|to)\\s+(?:the\\s+)?(?:start|top))?\\s*$",
       "fields": {
         "filename": "text",
         "header": "text"
@@ -153,7 +153,7 @@
     },
     {
       "kind": "merge_notes",
-      "pattern": "^(?:please\\s+)?merge\\s+(?:the\\s+)?contents\\s+of\\s+[`'\\\"]?(?=(?P<file1>[^.\\s`'\\\"]+(?:\\.[A-Za-z0-9]+)*)(?=[\\s`'\\\",.!?]|$))(?P<file1stem>[^.\\s`'\\\"]+(?:\\.[^.\\s`'\\\"]+)*?)(?:\\.(?P<file1ext>[A-Za-z0-9]+))?[`'\\\"]?\\s+with\\s+[`'\\\"]?(?=(?P<file2>[^.\\s`'\\\"]+(?:\\.[A-Za-z0-9]+)*)(?=[\\s`'\\\",.!?]|$))(?P<file2stem>[^.\\s`'\\\"]+(?:\\.[^.\\s`'\\\"]+)*?)(?:\\.(?P<file2ext>[A-Za-z0-9]+))?[`'\\\"]?\\s+(?:into|to)\\s+(?:a\\s+)?new\\s+(?:markor\\s+)?note\\s+named\\s+[`'\\\"]?(?=(?P<filename>[^.\\s`'\\\"]+(?:\\.[A-Za-z0-9]+)*)(?=[\\s`'\\\",.!?]|$))(?P<stem>[^.\\s`'\\\"]+(?:\\.[^.\\s`'\\\"]+)*?)(?:\\.(?P<ext>[A-Za-z0-9]+))?[`'\\\"]?[.!]?\\s*$",
+      "pattern": "^(?:please\\s+)?merge\\s+(?:the\\s+)?contents\\s+of\\s+[`'\\\"]?(?=(?P<file1>[^.\\s`'\\\"]+(?:\\.[A-Za-z0-9]+)*)(?=[\\s`'\\\",.!?]|$))(?P<file1stem>[^.\\s`'\\\"]+(?:\\.[^.\\s`'\\\"]+)*?)(?:\\.(?P<file1ext>[A-Za-z0-9]+))?[`'\\\"]?\\s+with\\s+[`'\\\"]?(?=(?P<file2>[^.\\s`'\\\"]+(?:\\.[A-Za-z0-9]+)*)(?=[\\s`'\\\",.!?]|$))(?P<file2stem>[^.\\s`'\\\"]+(?:\\.[^.\\s`'\\\"]+)*?)(?:\\.(?P<file2ext>[A-Za-z0-9]+))?[`'\\\"]?\\s+(?:into|to)\\s+(?:a\\s+)?new\\s+(?:markor\\s+)?note\\s+named\\s+[`'\\\"]?(?=(?P<filename>[^.\\s`'\\\"]+(?:\\.[A-Za-z0-9]+)*)(?=[\\s`'\\\",.!?]|$))(?P<stem>[^.\\s`'\\\"]+(?:\\.[^.\\s`'\\\"]+)*?)(?P<ext>\\.[A-Za-z0-9]+)?[`'\\\"]?[.!]?\\s*$",
       "fields": {
         "file1": "text",
         "file2": "text",
@@ -165,7 +165,7 @@
         "new_file_name": "filename"
       },
       "defaults": {
-        "ext": "md"
+        "ext": ""
       },
       "engine_task": "merge notes"
     },
@@ -222,7 +222,7 @@
       "s_editor_saved_content"
     ],
     "add_note_header": [
-      "s_editor_saved_header"
+      "s_editor_saved_header_blank"
     ],
     "rename_note": [
       "s_renamed"
@@ -246,17 +246,21 @@
       "s_editor_saved_merge"
     ],
     "move_note": [
-      "s_move_done"
+      "s_folder_source_absent"
     ]
+  },
+  "requires_typed": {
+    "move_note": "s_move_done"
   },
   "finish_states": [
     "s_editor_saved_content",
     "s_editor_saved_header",
+    "s_editor_saved_header_blank",
     "s_editor_saved_footer",
     "s_editor_saved_merge",
     "s_renamed",
     "s_folder_created",
-    "s_move_done"
+    "s_folder_source_absent"
   ],
   "out_of_scope_vars": {},
   "error_texts": [],

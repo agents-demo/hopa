@@ -8,7 +8,7 @@
       "kind": "create_note",
       "vars": {
         "content": "Harri Poter",
-        "ext": "md",
+        "ext": ".md",
         "file_name": "film.md",
         "filename": "film.md",
         "stem": "film"
@@ -20,7 +20,7 @@
       "kind": "create_note",
       "vars": {
         "content": "Harri Poter",
-        "ext": "md",
+        "ext": ".md",
         "file_name": "film.md",
         "filename": "film.md",
         "stem": "film"
@@ -32,7 +32,7 @@
       "kind": "create_note",
       "vars": {
         "content": "Don't forget to water the plants while I'm away.",
-        "ext": "md",
+        "ext": ".md",
         "file_name": "calm_river_final.md",
         "filename": "calm_river_final.md",
         "stem": "calm_river_final"
@@ -52,6 +52,18 @@
     },
     {
       "prompt": "Update the note book.md insert 'James Bond` at start",
+      "status": "OK",
+      "kind": "add_note_header",
+      "vars": {
+        "ext": "md",
+        "file_name": "book.md",
+        "filename": "book.md",
+        "header": "James Bond",
+        "stem": "book"
+      }
+    },
+    {
+      "prompt": "Update the note book.md insert 'James Bond\\n\\n' at start",
       "status": "OK",
       "kind": "add_note_header",
       "vars": {
@@ -190,11 +202,30 @@
       }
     },
     {
+      "prompt": "Merge the contents of films.md with books.md to a new note named books_films",
+      "status": "OK",
+      "kind": "merge_notes",
+      "vars": {
+        "ext": "",
+        "file1": "films.md",
+        "file1_name": "films.md",
+        "file1ext": "md",
+        "file1stem": "films",
+        "file2": "books.md",
+        "file2_name": "books.md",
+        "file2ext": "md",
+        "file2stem": "books",
+        "filename": "books_films",
+        "new_file_name": "books_films",
+        "stem": "books_films"
+      }
+    },
+    {
       "prompt": "Merge the contents of films.md with  books.md to a new note named books_films.md",
       "status": "OK",
       "kind": "merge_notes",
       "vars": {
-        "ext": "md",
+        "ext": ".md",
         "file1": "films.md",
         "file1_name": "films.md",
         "file1ext": "md",
@@ -213,7 +244,7 @@
       "status": "OK",
       "kind": "merge_notes",
       "vars": {
-        "ext": "md",
+        "ext": ".md",
         "file1": "books.md",
         "file1_name": "books.md",
         "file1ext": "md",

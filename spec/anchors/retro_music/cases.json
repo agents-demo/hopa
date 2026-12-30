@@ -1,1791 +1,576 @@
 {
   "name": "Retro Music - next-state cases",
-  "provenance": "Case inputs follow the Retro Music mission templates in app.json: create_playlist/create_playlist_one (RetroCreatePlaylist / RetroSavePlaylist wording, three or one song), add_to_queue/add_to_queue_one (RetroPlayingQueue, three or one song) and playlist_duration (RetroPlaylistDuration with parameterized minute bounds, using the fixed 12-song subset total 47:56). 'calls' is the UI history (last element = current state in graph.json); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. The rules key on the mission kind and progress state/history, never on concrete playlist or song values. The last cases pin honest abstentions on unexpected states and an uncovered prompt. Illustrative, NOT held-out evaluation data.",
+  "provenance": "Hand-written cases following the Retro add_queue_N rules; calls are graph states visited (last element current), options are that state's next states plus finish.",
   "cases": [
     {
-      "id": "c01-create_playlist-s_search_idle",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "c01-home-songs",
+      "task": "Add the following songs, in order, Through the Storm, Hidden Paths to my playing queue in Retro music.",
+      "kind": "add_queue_2",
       "question": "",
       "calls": [
-        "s_songs_top"
+        "s0"
       ],
       "options": [
-        "s_dur_sel1",
-        "s_playlists_duration_done",
-        "s_search_idle",
+        "s1",
         "finish"
       ],
-      "expected": "s_search_idle"
+      "expected": "s1"
     },
     {
-      "id": "c02-create_playlist-s_songs",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "c02-first-open",
+      "task": "Add the following songs, in order, Through the Storm, Hidden Paths to my playing queue in Retro music.",
+      "kind": "add_queue_2",
       "question": "",
       "calls": [
-        "s_playlists"
+        "s0",
+        "s1"
       ],
       "options": [
-        "s_playlist_created",
-        "s_playlist_created_one",
-        "s_songs",
+        "m1",
         "finish"
       ],
-      "expected": "s_songs"
+      "expected": "m1"
     },
     {
-      "id": "c03-create_playlist-s_sr1",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "c03-first-next",
+      "task": "Add the following songs, in order, Through the Storm, Hidden Paths to my playing queue in Retro music.",
+      "kind": "add_queue_2",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle"
+        "s0",
+        "s1",
+        "m1"
       ],
       "options": [
-        "s_sr1",
+        "s1",
+        "s9",
         "finish"
       ],
-      "expected": "s_sr1"
+      "expected": "s1"
     },
     {
-      "id": "c04-create_playlist-s_menu1",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "c04-second-open",
+      "task": "Add the following songs, in order, Through the Storm, Hidden Paths to my playing queue in Retro music.",
+      "kind": "add_queue_2",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1"
+        "s0",
+        "s1",
+        "m1",
+        "s1"
       ],
       "options": [
-        "s_menu1",
-        "s_now_playing",
-        "s_playlists",
-        "s_songs",
-        "s_sr2",
+        "m1",
+        "m2",
         "finish"
       ],
-      "expected": "s_menu1"
+      "expected": "m2"
     },
     {
-      "id": "c05-create_playlist-s_pick1",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "c05-second-done",
+      "task": "Add the following songs, in order, Through the Storm, Hidden Paths to my playing queue in Retro music.",
+      "kind": "add_queue_2",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1"
+        "s0",
+        "s1",
+        "m1",
+        "s1",
+        "m2"
       ],
       "options": [
-        "s_pick1",
-        "s_sr1",
+        "s1",
+        "s9",
         "finish"
       ],
-      "expected": "s_pick1"
+      "expected": "s9"
     },
     {
-      "id": "c06-create_playlist-s_new_name_dialog",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "c06-three-second-next",
+      "task": "Add the following songs, in order, Through the Storm, Hidden Paths, Forever Young to my playing queue in Retro music.",
+      "kind": "add_queue_3",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1"
+        "s0",
+        "s1",
+        "m1",
+        "s1",
+        "m2"
       ],
       "options": [
-        "s_new_name_dialog",
+        "s1",
+        "s9",
         "finish"
       ],
-      "expected": "s_new_name_dialog"
+      "expected": "s1"
     },
     {
-      "id": "c07-create_playlist-s_new_name_filled",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "c07-three-third-open",
+      "task": "Add the following songs, in order, Through the Storm, Hidden Paths, Forever Young to my playing queue in Retro music.",
+      "kind": "add_queue_3",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1",
-        "s_new_name_dialog"
+        "s0",
+        "s1",
+        "m1",
+        "s1",
+        "m2",
+        "s1"
       ],
       "options": [
-        "s_new_name_filled",
+        "m1",
+        "m2",
+        "m3",
         "finish"
       ],
-      "expected": "s_new_name_filled"
+      "expected": "m3"
     },
     {
-      "id": "c08-create_playlist-s_sr1",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "c08-four-fourth-done",
+      "task": "Add the following songs, in order, Through the Storm, Hidden Paths, Forever Young, Whispers of the Past to my playing queue in Retro music.",
+      "kind": "add_queue_4",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1",
-        "s_new_name_dialog",
-        "s_new_name_filled"
+        "s0",
+        "s1",
+        "m1",
+        "s1",
+        "m2",
+        "s1",
+        "m3",
+        "s1",
+        "m4"
       ],
       "options": [
-        "s_songs_band1",
-        "s_sr1",
+        "s1",
+        "s9",
         "finish"
       ],
-      "expected": "s_sr1"
+      "expected": "s9"
     },
     {
-      "id": "c09-create_playlist-s_sr2",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "c09-five-open-fourth",
+      "task": "Add the following songs, in order, Through the Storm, Hidden Paths, Forever Young, Whispers of the Past, Heartbeat Away to my playing queue in Retro music.",
+      "kind": "add_queue_5",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1",
-        "s_new_name_dialog",
-        "s_new_name_filled",
-        "s_sr1"
+        "s0",
+        "s1",
+        "m1",
+        "s1",
+        "m2",
+        "s1",
+        "m3",
+        "s1"
       ],
       "options": [
-        "s_menu1",
-        "s_now_playing",
-        "s_playlists",
-        "s_songs",
-        "s_sr2",
+        "m1",
+        "m2",
+        "m3",
+        "m4",
+        "m5",
         "finish"
       ],
-      "expected": "s_sr2"
+      "expected": "m4"
     },
     {
-      "id": "c10-create_playlist-s_menu2",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "cp01-open-menu1",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths",
+      "kind": "create_playlist_2",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1",
-        "s_new_name_dialog",
-        "s_new_name_filled",
-        "s_sr1",
-        "s_sr2"
+        "s0",
+        "s1"
       ],
       "options": [
-        "s_menu2",
-        "s_songs",
-        "s_sr3",
+        "c1",
         "finish"
       ],
-      "expected": "s_menu2"
+      "expected": "c1"
     },
     {
-      "id": "c11-create_playlist-s_pick2",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "cp02-popup-addpl",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths",
+      "kind": "create_playlist_2",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1",
-        "s_new_name_dialog",
-        "s_new_name_filled",
-        "s_sr1",
-        "s_sr2",
-        "s_menu2"
+        "s0",
+        "s1",
+        "c1"
       ],
       "options": [
-        "s_pick2",
-        "s_sr2",
+        "d0",
         "finish"
       ],
-      "expected": "s_pick2"
+      "expected": "d0"
     },
     {
-      "id": "c12-create_playlist-s_sr2",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "cp03-dialog-new",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths",
+      "kind": "create_playlist_2",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1",
-        "s_new_name_dialog",
-        "s_new_name_filled",
-        "s_sr1",
-        "s_sr2",
-        "s_menu2",
-        "s_pick2"
+        "s0",
+        "s1",
+        "c1",
+        "d0"
       ],
       "options": [
-        "s_sr2",
+        "d1",
+        "s1",
+        "s9",
         "finish"
       ],
-      "expected": "s_sr2"
+      "expected": "d1"
     },
     {
-      "id": "c13-create_playlist-s_sr3",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "cp04-new-dialog-type",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths",
+      "kind": "create_playlist_2",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1",
-        "s_new_name_dialog",
-        "s_new_name_filled",
-        "s_sr1",
-        "s_sr2",
-        "s_menu2",
-        "s_pick2",
-        "s_sr2"
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1"
       ],
       "options": [
-        "s_menu2",
-        "s_songs",
-        "s_sr3",
+        "d2",
         "finish"
       ],
-      "expected": "s_sr3"
+      "expected": "d2"
     },
     {
-      "id": "c14-create_playlist-s_menu3",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "cp05-new-dialog-create",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths",
+      "kind": "create_playlist_2",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1",
-        "s_new_name_dialog",
-        "s_new_name_filled",
-        "s_sr1",
-        "s_sr2",
-        "s_menu2",
-        "s_pick2",
-        "s_sr2",
-        "s_sr3"
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2"
       ],
       "options": [
-        "s_menu3",
-        "s_now_playing",
-        "s_playlists",
-        "s_songs",
+        "s1",
         "finish"
       ],
-      "expected": "s_menu3"
+      "expected": "s1"
     },
     {
-      "id": "c15-create_playlist-s_pick3",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "cp06-open-menu2",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths",
+      "kind": "create_playlist_2",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1",
-        "s_new_name_dialog",
-        "s_new_name_filled",
-        "s_sr1",
-        "s_sr2",
-        "s_menu2",
-        "s_pick2",
-        "s_sr2",
-        "s_sr3",
-        "s_menu3"
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1"
       ],
       "options": [
-        "s_pick3",
-        "s_sr3",
+        "c1",
+        "c2",
         "finish"
       ],
-      "expected": "s_pick3"
+      "expected": "c2"
     },
     {
-      "id": "c16-create_playlist-s_sr3",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "cp07-popup-addpl2",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths",
+      "kind": "create_playlist_2",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1",
-        "s_new_name_dialog",
-        "s_new_name_filled",
-        "s_sr1",
-        "s_sr2",
-        "s_menu2",
-        "s_pick2",
-        "s_sr2",
-        "s_sr3",
-        "s_menu3",
-        "s_pick3"
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2"
       ],
       "options": [
-        "s_sr3",
+        "d0",
         "finish"
       ],
-      "expected": "s_sr3"
+      "expected": "d0"
     },
     {
-      "id": "c17-create_playlist-s_playlists",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "cp08-final-existing",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths",
+      "kind": "create_playlist_2",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1",
-        "s_new_name_dialog",
-        "s_new_name_filled",
-        "s_sr1",
-        "s_sr2",
-        "s_menu2",
-        "s_pick2",
-        "s_sr2",
-        "s_sr3",
-        "s_menu3",
-        "s_pick3",
-        "s_sr3"
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2",
+        "d0"
       ],
       "options": [
-        "s_menu3",
-        "s_now_playing",
-        "s_playlists",
-        "s_songs",
+        "s1",
+        "s9",
+        "d1",
         "finish"
       ],
-      "expected": "s_playlists"
+      "expected": "s9"
     },
     {
-      "id": "c18-create_playlist-s_playlist_created",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "cp09-three-second-existing",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths, Forever Young",
+      "kind": "create_playlist_3",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1",
-        "s_new_name_dialog",
-        "s_new_name_filled",
-        "s_sr1",
-        "s_sr2",
-        "s_menu2",
-        "s_pick2",
-        "s_sr2",
-        "s_sr3",
-        "s_menu3",
-        "s_pick3",
-        "s_sr3",
-        "s_playlists"
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2",
+        "d0"
       ],
       "options": [
-        "s_playlist_created",
-        "s_playlist_created_one",
-        "s_songs",
+        "s1",
+        "s9",
+        "d1",
         "finish"
       ],
-      "expected": "s_playlist_created"
+      "expected": "s1"
     },
     {
-      "id": "c19-create_playlist-finish",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
+      "id": "cp10-three-final",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths, Forever Young",
+      "kind": "create_playlist_3",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1",
-        "s_new_name_dialog",
-        "s_new_name_filled",
-        "s_sr1",
-        "s_sr2",
-        "s_menu2",
-        "s_pick2",
-        "s_sr2",
-        "s_sr3",
-        "s_menu3",
-        "s_pick3",
-        "s_sr3",
-        "s_playlists",
-        "s_playlist_created"
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2",
+        "d0",
+        "s1",
+        "c3",
+        "d0"
       ],
       "options": [
+        "s1",
+        "s9",
+        "d1",
         "finish"
       ],
-      "expected": "finish"
+      "expected": "s9"
     },
     {
-      "id": "c20-create_playlist_one-s_search_idle",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours",
-      "kind": "create_playlist_one",
+      "id": "sp01-create-song1",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths. Then export the playlist to the Downloads directory on the device.",
+      "kind": "save_playlist_2",
       "question": "",
       "calls": [
-        "s_songs_top"
+        "s0",
+        "s1"
       ],
       "options": [
-        "s_dur_sel1",
-        "s_playlists_duration_done",
-        "s_search_idle",
+        "c1",
         "finish"
       ],
-      "expected": "s_search_idle"
+      "expected": "c1"
     },
     {
-      "id": "c21-create_playlist_one-s_songs",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours",
-      "kind": "create_playlist_one",
+      "id": "sp02-final-existing-add",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths. Then export the playlist to the Downloads directory on the device.",
+      "kind": "save_playlist_2",
       "question": "",
       "calls": [
-        "s_playlists"
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2",
+        "d0"
       ],
       "options": [
-        "s_playlist_created",
-        "s_playlist_created_one",
-        "s_songs",
+        "s1",
+        "s9",
+        "d1",
         "finish"
       ],
-      "expected": "s_songs"
+      "expected": "s1"
     },
     {
-      "id": "c22-create_playlist_one-s_sr1",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours",
-      "kind": "create_playlist_one",
+      "id": "sp03-final-to-playlists",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths. Then export the playlist to the Downloads directory on the device.",
+      "kind": "save_playlist_2",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle"
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2",
+        "d0",
+        "s1"
       ],
       "options": [
-        "s_sr1",
+        "c1",
+        "c2",
+        "e0",
         "finish"
       ],
-      "expected": "s_sr1"
+      "expected": "e0"
     },
     {
-      "id": "c23-create_playlist_one-s_menu1",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours",
-      "kind": "create_playlist_one",
+      "id": "sp04-playlist-menu",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths. Then export the playlist to the Downloads directory on the device.",
+      "kind": "save_playlist_2",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1"
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2",
+        "d0",
+        "s1",
+        "e0"
       ],
       "options": [
-        "s_menu1",
-        "s_now_playing",
-        "s_playlists",
-        "s_songs",
-        "s_sr2",
+        "e1",
         "finish"
       ],
-      "expected": "s_menu1"
+      "expected": "e1"
     },
     {
-      "id": "c24-create_playlist_one-s_pick1",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours",
-      "kind": "create_playlist_one",
+      "id": "sp05-save-as-file",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths. Then export the playlist to the Downloads directory on the device.",
+      "kind": "save_playlist_2",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1"
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2",
+        "d0",
+        "s1",
+        "e0",
+        "e1"
       ],
       "options": [
-        "s_pick1",
-        "s_sr1",
+        "e2",
         "finish"
       ],
-      "expected": "s_pick1"
+      "expected": "e2"
     },
     {
-      "id": "c25-create_playlist_one-s_new_name_dialog",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours",
-      "kind": "create_playlist_one",
+      "id": "sp06-save-confirm",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths. Then export the playlist to the Downloads directory on the device.",
+      "kind": "save_playlist_2",
       "question": "",
       "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1"
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2",
+        "d0",
+        "s1",
+        "e0",
+        "e1",
+        "e2"
       ],
       "options": [
-        "s_new_name_dialog",
+        "s9",
         "finish"
       ],
-      "expected": "s_new_name_dialog"
+      "expected": "s9"
     },
     {
-      "id": "c26-create_playlist_one-s_new_name_filled",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours",
-      "kind": "create_playlist_one",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1",
-        "s_new_name_dialog"
-      ],
-      "options": [
-        "s_new_name_filled",
-        "finish"
-      ],
-      "expected": "s_new_name_filled"
-    },
-    {
-      "id": "c27-create_playlist_one-s_sr1",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours",
-      "kind": "create_playlist_one",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1",
-        "s_new_name_dialog",
-        "s_new_name_filled"
-      ],
-      "options": [
-        "s_songs_band1",
-        "s_sr1",
-        "finish"
-      ],
-      "expected": "s_sr1"
-    },
-    {
-      "id": "c28-create_playlist_one-s_playlists",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours",
-      "kind": "create_playlist_one",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1",
-        "s_new_name_dialog",
-        "s_new_name_filled",
-        "s_sr1"
-      ],
-      "options": [
-        "s_menu1",
-        "s_now_playing",
-        "s_playlists",
-        "s_songs",
-        "s_sr2",
-        "finish"
-      ],
-      "expected": "s_playlists"
-    },
-    {
-      "id": "c29-create_playlist_one-s_playlist_created_one",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours",
-      "kind": "create_playlist_one",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1",
-        "s_new_name_dialog",
-        "s_new_name_filled",
-        "s_sr1",
-        "s_playlists"
-      ],
-      "options": [
-        "s_playlist_created",
-        "s_playlist_created_one",
-        "s_songs",
-        "finish"
-      ],
-      "expected": "s_playlist_created_one"
-    },
-    {
-      "id": "c30-create_playlist_one-finish",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours",
-      "kind": "create_playlist_one",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_pick1",
-        "s_new_name_dialog",
-        "s_new_name_filled",
-        "s_sr1",
-        "s_playlists",
-        "s_playlist_created_one"
-      ],
-      "options": [
-        "finish"
-      ],
-      "expected": "finish"
-    },
-    {
-      "id": "c31-add_to_queue-s_search_idle",
-      "task": "Add the following songs, in order, My Heart is Yours, Endless Summer, Whispering Wind to my playing queue.",
-      "kind": "add_to_queue",
-      "question": "",
-      "calls": [
-        "s_songs_top"
-      ],
-      "options": [
-        "s_dur_sel1",
-        "s_playlists_duration_done",
-        "s_search_idle",
-        "finish"
-      ],
-      "expected": "s_search_idle"
-    },
-    {
-      "id": "c32-add_to_queue-s_songs",
-      "task": "Add the following songs, in order, My Heart is Yours, Endless Summer, Whispering Wind to my playing queue.",
-      "kind": "add_to_queue",
-      "question": "",
-      "calls": [
-        "s_albums"
-      ],
-      "options": [
-        "s_songs",
-        "finish"
-      ],
-      "expected": "s_songs"
-    },
-    {
-      "id": "c33-add_to_queue-s_sr1",
-      "task": "Add the following songs, in order, My Heart is Yours, Endless Summer, Whispering Wind to my playing queue.",
-      "kind": "add_to_queue",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle"
-      ],
-      "options": [
-        "s_sr1",
-        "finish"
-      ],
-      "expected": "s_sr1"
-    },
-    {
-      "id": "c34-add_to_queue-s_menu1",
-      "task": "Add the following songs, in order, My Heart is Yours, Endless Summer, Whispering Wind to my playing queue.",
-      "kind": "add_to_queue",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1"
-      ],
-      "options": [
-        "s_menu1",
-        "s_now_playing",
-        "s_playlists",
-        "s_songs",
-        "s_sr2",
-        "finish"
-      ],
-      "expected": "s_menu1"
-    },
-    {
-      "id": "c35-add_to_queue-s_sr1",
-      "task": "Add the following songs, in order, My Heart is Yours, Endless Summer, Whispering Wind to my playing queue.",
-      "kind": "add_to_queue",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1"
-      ],
-      "options": [
-        "s_pick1",
-        "s_sr1",
-        "finish"
-      ],
-      "expected": "s_sr1"
-    },
-    {
-      "id": "c36-add_to_queue-s_sr2",
-      "task": "Add the following songs, in order, My Heart is Yours, Endless Summer, Whispering Wind to my playing queue.",
-      "kind": "add_to_queue",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_sr1"
-      ],
-      "options": [
-        "s_menu1",
-        "s_now_playing",
-        "s_playlists",
-        "s_songs",
-        "s_sr2",
-        "finish"
-      ],
-      "expected": "s_sr2"
-    },
-    {
-      "id": "c37-add_to_queue-s_menu2",
-      "task": "Add the following songs, in order, My Heart is Yours, Endless Summer, Whispering Wind to my playing queue.",
-      "kind": "add_to_queue",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_sr1",
-        "s_sr2"
-      ],
-      "options": [
-        "s_menu2",
-        "s_songs",
-        "s_sr3",
-        "finish"
-      ],
-      "expected": "s_menu2"
-    },
-    {
-      "id": "c38-add_to_queue-s_sr2",
-      "task": "Add the following songs, in order, My Heart is Yours, Endless Summer, Whispering Wind to my playing queue.",
-      "kind": "add_to_queue",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_sr1",
-        "s_sr2",
-        "s_menu2"
-      ],
-      "options": [
-        "s_pick2",
-        "s_sr2",
-        "finish"
-      ],
-      "expected": "s_sr2"
-    },
-    {
-      "id": "c39-add_to_queue-s_sr3",
-      "task": "Add the following songs, in order, My Heart is Yours, Endless Summer, Whispering Wind to my playing queue.",
-      "kind": "add_to_queue",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_sr1",
-        "s_sr2",
-        "s_menu2",
-        "s_sr2"
-      ],
-      "options": [
-        "s_menu2",
-        "s_songs",
-        "s_sr3",
-        "finish"
-      ],
-      "expected": "s_sr3"
-    },
-    {
-      "id": "c40-add_to_queue-s_menu3",
-      "task": "Add the following songs, in order, My Heart is Yours, Endless Summer, Whispering Wind to my playing queue.",
-      "kind": "add_to_queue",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_sr1",
-        "s_sr2",
-        "s_menu2",
-        "s_sr2",
-        "s_sr3"
-      ],
-      "options": [
-        "s_menu3",
-        "s_now_playing",
-        "s_playlists",
-        "s_songs",
-        "finish"
-      ],
-      "expected": "s_menu3"
-    },
-    {
-      "id": "c41-add_to_queue-s_sr3",
-      "task": "Add the following songs, in order, My Heart is Yours, Endless Summer, Whispering Wind to my playing queue.",
-      "kind": "add_to_queue",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_sr1",
-        "s_sr2",
-        "s_menu2",
-        "s_sr2",
-        "s_sr3",
-        "s_menu3"
-      ],
-      "options": [
-        "s_pick3",
-        "s_sr3",
-        "finish"
-      ],
-      "expected": "s_sr3"
-    },
-    {
-      "id": "c42-add_to_queue-s_now_playing",
-      "task": "Add the following songs, in order, My Heart is Yours, Endless Summer, Whispering Wind to my playing queue.",
-      "kind": "add_to_queue",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_sr1",
-        "s_sr2",
-        "s_menu2",
-        "s_sr2",
-        "s_sr3",
-        "s_menu3",
-        "s_sr3"
-      ],
-      "options": [
-        "s_menu3",
-        "s_now_playing",
-        "s_playlists",
-        "s_songs",
-        "finish"
-      ],
-      "expected": "s_now_playing"
-    },
-    {
-      "id": "c43-add_to_queue-s_queue_done",
-      "task": "Add the following songs, in order, My Heart is Yours, Endless Summer, Whispering Wind to my playing queue.",
-      "kind": "add_to_queue",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_sr1",
-        "s_sr2",
-        "s_menu2",
-        "s_sr2",
-        "s_sr3",
-        "s_menu3",
-        "s_sr3",
-        "s_now_playing"
-      ],
-      "options": [
-        "s_queue_done",
-        "s_queue_done_one",
-        "finish"
-      ],
-      "expected": "s_queue_done"
-    },
-    {
-      "id": "c44-add_to_queue-finish",
-      "task": "Add the following songs, in order, My Heart is Yours, Endless Summer, Whispering Wind to my playing queue.",
-      "kind": "add_to_queue",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_sr1",
-        "s_sr2",
-        "s_menu2",
-        "s_sr2",
-        "s_sr3",
-        "s_menu3",
-        "s_sr3",
-        "s_now_playing",
-        "s_queue_done"
-      ],
-      "options": [
-        "finish"
-      ],
-      "expected": "finish"
-    },
-    {
-      "id": "c45-add_to_queue_one-s_search_idle",
-      "task": "Add the following songs, in order, My Heart is Yours to my playing queue.",
-      "kind": "add_to_queue_one",
-      "question": "",
-      "calls": [
-        "s_songs_top"
-      ],
-      "options": [
-        "s_dur_sel1",
-        "s_playlists_duration_done",
-        "s_search_idle",
-        "finish"
-      ],
-      "expected": "s_search_idle"
-    },
-    {
-      "id": "c46-add_to_queue_one-s_songs",
-      "task": "Add the following songs, in order, My Heart is Yours to my playing queue.",
-      "kind": "add_to_queue_one",
-      "question": "",
-      "calls": [
-        "s_albums"
-      ],
-      "options": [
-        "s_songs",
-        "finish"
-      ],
-      "expected": "s_songs"
-    },
-    {
-      "id": "c47-add_to_queue_one-s_sr1",
-      "task": "Add the following songs, in order, My Heart is Yours to my playing queue.",
-      "kind": "add_to_queue_one",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle"
-      ],
-      "options": [
-        "s_sr1",
-        "finish"
-      ],
-      "expected": "s_sr1"
-    },
-    {
-      "id": "c48-add_to_queue_one-s_menu1",
-      "task": "Add the following songs, in order, My Heart is Yours to my playing queue.",
-      "kind": "add_to_queue_one",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1"
-      ],
-      "options": [
-        "s_menu1",
-        "s_now_playing",
-        "s_playlists",
-        "s_songs",
-        "s_sr2",
-        "finish"
-      ],
-      "expected": "s_menu1"
-    },
-    {
-      "id": "c49-add_to_queue_one-s_sr1",
-      "task": "Add the following songs, in order, My Heart is Yours to my playing queue.",
-      "kind": "add_to_queue_one",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1"
-      ],
-      "options": [
-        "s_pick1",
-        "s_sr1",
-        "finish"
-      ],
-      "expected": "s_sr1"
-    },
-    {
-      "id": "c50-add_to_queue_one-s_now_playing",
-      "task": "Add the following songs, in order, My Heart is Yours to my playing queue.",
-      "kind": "add_to_queue_one",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_sr1"
-      ],
-      "options": [
-        "s_menu1",
-        "s_now_playing",
-        "s_playlists",
-        "s_songs",
-        "s_sr2",
-        "finish"
-      ],
-      "expected": "s_now_playing"
-    },
-    {
-      "id": "c51-add_to_queue_one-s_queue_done_one",
-      "task": "Add the following songs, in order, My Heart is Yours to my playing queue.",
-      "kind": "add_to_queue_one",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_sr1",
-        "s_now_playing"
-      ],
-      "options": [
-        "s_queue_done",
-        "s_queue_done_one",
-        "finish"
-      ],
-      "expected": "s_queue_done_one"
-    },
-    {
-      "id": "c52-add_to_queue_one-finish",
-      "task": "Add the following songs, in order, My Heart is Yours to my playing queue.",
-      "kind": "add_to_queue_one",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_search_idle",
-        "s_sr1",
-        "s_menu1",
-        "s_sr1",
-        "s_now_playing",
-        "s_queue_done_one"
-      ],
-      "options": [
-        "finish"
-      ],
-      "expected": "finish"
-    },
-    {
-      "id": "c53-playlist_duration-s_songs_top",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
+      "id": "dur-open1",
+      "task": "Create a playlist in Retro Music titled \"Reggae Rhythms 51\" with a duration between 45 and 50 minutes using the provided songs.",
       "kind": "playlist_duration",
       "question": "",
       "calls": [
-        "s_songs_band2"
+        "s0",
+        "s1"
       ],
       "options": [
-        "s_playlists_duration_done",
-        "s_search_idle",
-        "s_songs_top",
+        "c1",
         "finish"
       ],
-      "expected": "s_songs_top"
+      "expected": "c1"
     },
     {
-      "id": "c54-playlist_duration-s_dur_sel1",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
+      "id": "dur-final",
+      "task": "Create a playlist in Retro Music titled \"Reggae Rhythms 51\" with a duration between 45 and 50 minutes using the provided songs.",
       "kind": "playlist_duration",
       "question": "",
       "calls": [
-        "s_songs_top"
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2",
+        "d0",
+        "s1",
+        "c3",
+        "d0",
+        "s1",
+        "c4",
+        "d0",
+        "s1",
+        "c5",
+        "d0",
+        "s1",
+        "c6",
+        "d0",
+        "s1",
+        "c7",
+        "d0",
+        "s1",
+        "c8",
+        "d0"
       ],
       "options": [
-        "s_dur_sel1",
-        "s_playlists_duration_done",
-        "s_search_idle",
+        "s9",
+        "s1",
         "finish"
       ],
-      "expected": "s_dur_sel1"
-    },
-    {
-      "id": "c55-playlist_duration-s_dur_sel2",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1"
-      ],
-      "options": [
-        "s_dur_sel2",
-        "finish"
-      ],
-      "expected": "s_dur_sel2"
-    },
-    {
-      "id": "c56-playlist_duration-s_dur_sel3",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1",
-        "s_dur_sel2"
-      ],
-      "options": [
-        "s_dur_sel3",
-        "finish"
-      ],
-      "expected": "s_dur_sel3"
-    },
-    {
-      "id": "c57-playlist_duration-s_dur_sel4",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1",
-        "s_dur_sel2",
-        "s_dur_sel3"
-      ],
-      "options": [
-        "s_dur_sel4",
-        "finish"
-      ],
-      "expected": "s_dur_sel4"
-    },
-    {
-      "id": "c58-playlist_duration-s_dur_sel5",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1",
-        "s_dur_sel2",
-        "s_dur_sel3",
-        "s_dur_sel4"
-      ],
-      "options": [
-        "s_dur_sel5",
-        "finish"
-      ],
-      "expected": "s_dur_sel5"
-    },
-    {
-      "id": "c59-playlist_duration-s_dur_sel6",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1",
-        "s_dur_sel2",
-        "s_dur_sel3",
-        "s_dur_sel4",
-        "s_dur_sel5"
-      ],
-      "options": [
-        "s_dur_sel6",
-        "finish"
-      ],
-      "expected": "s_dur_sel6"
-    },
-    {
-      "id": "c60-playlist_duration-s_dur_sel7",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1",
-        "s_dur_sel2",
-        "s_dur_sel3",
-        "s_dur_sel4",
-        "s_dur_sel5",
-        "s_dur_sel6"
-      ],
-      "options": [
-        "s_dur_sel7",
-        "finish"
-      ],
-      "expected": "s_dur_sel7"
-    },
-    {
-      "id": "c61-playlist_duration-s_dur_sel7_scrolled",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1",
-        "s_dur_sel2",
-        "s_dur_sel3",
-        "s_dur_sel4",
-        "s_dur_sel5",
-        "s_dur_sel6",
-        "s_dur_sel7"
-      ],
-      "options": [
-        "s_dur_sel7_scrolled",
-        "finish"
-      ],
-      "expected": "s_dur_sel7_scrolled"
-    },
-    {
-      "id": "c62-playlist_duration-s_dur_sel8",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1",
-        "s_dur_sel2",
-        "s_dur_sel3",
-        "s_dur_sel4",
-        "s_dur_sel5",
-        "s_dur_sel6",
-        "s_dur_sel7",
-        "s_dur_sel7_scrolled"
-      ],
-      "options": [
-        "s_dur_sel8",
-        "finish"
-      ],
-      "expected": "s_dur_sel8"
-    },
-    {
-      "id": "c63-playlist_duration-s_dur_sel9",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1",
-        "s_dur_sel2",
-        "s_dur_sel3",
-        "s_dur_sel4",
-        "s_dur_sel5",
-        "s_dur_sel6",
-        "s_dur_sel7",
-        "s_dur_sel7_scrolled",
-        "s_dur_sel8"
-      ],
-      "options": [
-        "s_dur_sel9",
-        "finish"
-      ],
-      "expected": "s_dur_sel9"
-    },
-    {
-      "id": "c64-playlist_duration-s_dur_sel10",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1",
-        "s_dur_sel2",
-        "s_dur_sel3",
-        "s_dur_sel4",
-        "s_dur_sel5",
-        "s_dur_sel6",
-        "s_dur_sel7",
-        "s_dur_sel7_scrolled",
-        "s_dur_sel8",
-        "s_dur_sel9"
-      ],
-      "options": [
-        "s_dur_sel10",
-        "finish"
-      ],
-      "expected": "s_dur_sel10"
-    },
-    {
-      "id": "c65-playlist_duration-s_dur_sel11",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1",
-        "s_dur_sel2",
-        "s_dur_sel3",
-        "s_dur_sel4",
-        "s_dur_sel5",
-        "s_dur_sel6",
-        "s_dur_sel7",
-        "s_dur_sel7_scrolled",
-        "s_dur_sel8",
-        "s_dur_sel9",
-        "s_dur_sel10"
-      ],
-      "options": [
-        "s_dur_sel11",
-        "finish"
-      ],
-      "expected": "s_dur_sel11"
-    },
-    {
-      "id": "c66-playlist_duration-s_dur_sel12",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1",
-        "s_dur_sel2",
-        "s_dur_sel3",
-        "s_dur_sel4",
-        "s_dur_sel5",
-        "s_dur_sel6",
-        "s_dur_sel7",
-        "s_dur_sel7_scrolled",
-        "s_dur_sel8",
-        "s_dur_sel9",
-        "s_dur_sel10",
-        "s_dur_sel11"
-      ],
-      "options": [
-        "s_dur_sel12",
-        "finish"
-      ],
-      "expected": "s_dur_sel12"
-    },
-    {
-      "id": "c67-playlist_duration-s_dur_menu",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1",
-        "s_dur_sel2",
-        "s_dur_sel3",
-        "s_dur_sel4",
-        "s_dur_sel5",
-        "s_dur_sel6",
-        "s_dur_sel7",
-        "s_dur_sel7_scrolled",
-        "s_dur_sel8",
-        "s_dur_sel9",
-        "s_dur_sel10",
-        "s_dur_sel11",
-        "s_dur_sel12"
-      ],
-      "options": [
-        "s_dur_menu",
-        "finish"
-      ],
-      "expected": "s_dur_menu"
-    },
-    {
-      "id": "c68-playlist_duration-s_dur_pick",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1",
-        "s_dur_sel2",
-        "s_dur_sel3",
-        "s_dur_sel4",
-        "s_dur_sel5",
-        "s_dur_sel6",
-        "s_dur_sel7",
-        "s_dur_sel7_scrolled",
-        "s_dur_sel8",
-        "s_dur_sel9",
-        "s_dur_sel10",
-        "s_dur_sel11",
-        "s_dur_sel12",
-        "s_dur_menu"
-      ],
-      "options": [
-        "s_dur_pick",
-        "finish"
-      ],
-      "expected": "s_dur_pick"
-    },
-    {
-      "id": "c69-playlist_duration-s_new_name_dialog",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1",
-        "s_dur_sel2",
-        "s_dur_sel3",
-        "s_dur_sel4",
-        "s_dur_sel5",
-        "s_dur_sel6",
-        "s_dur_sel7",
-        "s_dur_sel7_scrolled",
-        "s_dur_sel8",
-        "s_dur_sel9",
-        "s_dur_sel10",
-        "s_dur_sel11",
-        "s_dur_sel12",
-        "s_dur_menu",
-        "s_dur_pick"
-      ],
-      "options": [
-        "s_new_name_dialog",
-        "finish"
-      ],
-      "expected": "s_new_name_dialog"
-    },
-    {
-      "id": "c70-playlist_duration-s_new_name_filled",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1",
-        "s_dur_sel2",
-        "s_dur_sel3",
-        "s_dur_sel4",
-        "s_dur_sel5",
-        "s_dur_sel6",
-        "s_dur_sel7",
-        "s_dur_sel7_scrolled",
-        "s_dur_sel8",
-        "s_dur_sel9",
-        "s_dur_sel10",
-        "s_dur_sel11",
-        "s_dur_sel12",
-        "s_dur_menu",
-        "s_dur_pick",
-        "s_new_name_dialog"
-      ],
-      "options": [
-        "s_new_name_filled",
-        "finish"
-      ],
-      "expected": "s_new_name_filled"
-    },
-    {
-      "id": "c71-playlist_duration-s_songs_band1",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1",
-        "s_dur_sel2",
-        "s_dur_sel3",
-        "s_dur_sel4",
-        "s_dur_sel5",
-        "s_dur_sel6",
-        "s_dur_sel7",
-        "s_dur_sel7_scrolled",
-        "s_dur_sel8",
-        "s_dur_sel9",
-        "s_dur_sel10",
-        "s_dur_sel11",
-        "s_dur_sel12",
-        "s_dur_menu",
-        "s_dur_pick",
-        "s_new_name_dialog",
-        "s_new_name_filled"
-      ],
-      "options": [
-        "s_songs_band1",
-        "s_sr1",
-        "finish"
-      ],
-      "expected": "s_songs_band1"
-    },
-    {
-      "id": "c72-playlist_duration-s_playlists_duration_done",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1",
-        "s_dur_sel2",
-        "s_dur_sel3",
-        "s_dur_sel4",
-        "s_dur_sel5",
-        "s_dur_sel6",
-        "s_dur_sel7",
-        "s_dur_sel7_scrolled",
-        "s_dur_sel8",
-        "s_dur_sel9",
-        "s_dur_sel10",
-        "s_dur_sel11",
-        "s_dur_sel12",
-        "s_dur_menu",
-        "s_dur_pick",
-        "s_new_name_dialog",
-        "s_new_name_filled",
-        "s_songs_band1"
-      ],
-      "options": [
-        "s_playlists_duration_done",
-        "s_search_idle",
-        "s_songs_top",
-        "finish"
-      ],
-      "expected": "s_playlists_duration_done"
-    },
-    {
-      "id": "c73-playlist_duration-finish",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_dur_sel1",
-        "s_dur_sel2",
-        "s_dur_sel3",
-        "s_dur_sel4",
-        "s_dur_sel5",
-        "s_dur_sel6",
-        "s_dur_sel7",
-        "s_dur_sel7_scrolled",
-        "s_dur_sel8",
-        "s_dur_sel9",
-        "s_dur_sel10",
-        "s_dur_sel11",
-        "s_dur_sel12",
-        "s_dur_menu",
-        "s_dur_pick",
-        "s_new_name_dialog",
-        "s_new_name_filled",
-        "s_songs_band1",
-        "s_playlists_duration_done"
-      ],
-      "options": [
-        "finish"
-      ],
-      "expected": "finish"
-    },
-    {
-      "id": "c74-playlist_duration-s_songs",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_playlists",
-        "s_search_result_any"
-      ],
-      "options": [
-        "s_songs",
-        "finish"
-      ],
-      "expected": "s_songs"
-    },
-    {
-      "id": "c75-playlist_duration-s_songs",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_songs_top",
-        "s_sr1"
-      ],
-      "options": [
-        "s_menu1",
-        "s_now_playing",
-        "s_playlists",
-        "s_songs",
-        "s_sr2",
-        "finish"
-      ],
-      "expected": "s_songs"
-    },
-    {
-      "id": "c76-create_playlist-s_songs",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
-      "question": "",
-      "calls": [
-        "s_playlists",
-        "s_sr1"
-      ],
-      "options": [
-        "s_menu1",
-        "s_now_playing",
-        "s_playlists",
-        "s_songs",
-        "s_sr2",
-        "finish"
-      ],
-      "expected": "s_songs"
-    },
-    {
-      "id": "c77-create_playlist_one-s_songs",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours",
-      "kind": "create_playlist_one",
-      "question": "",
-      "calls": [
-        "s_playlists",
-        "s_sr1"
-      ],
-      "options": [
-        "s_menu1",
-        "s_now_playing",
-        "s_playlists",
-        "s_songs",
-        "s_sr2",
-        "finish"
-      ],
-      "expected": "s_songs"
-    },
-    {
-      "id": "c78-add_to_queue_one-s_songs",
-      "task": "Add the following songs, in order, My Heart is Yours to my playing queue.",
-      "kind": "add_to_queue_one",
-      "question": "",
-      "calls": [
-        "s_playlists",
-        "s_sr1"
-      ],
-      "options": [
-        "s_menu1",
-        "s_now_playing",
-        "s_playlists",
-        "s_songs",
-        "s_sr2",
-        "finish"
-      ],
-      "expected": "s_songs"
-    },
-    {
-      "id": "c79-create_playlist-s_songs",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
-      "question": "",
-      "calls": [
-        "s_sr2"
-      ],
-      "options": [
-        "s_menu2",
-        "s_songs",
-        "s_sr3",
-        "finish"
-      ],
-      "expected": "s_songs"
-    },
-    {
-      "id": "c80-add_to_queue-s_songs",
-      "task": "Add the following songs, in order, My Heart is Yours, Endless Summer, Whispering Wind to my playing queue.",
-      "kind": "add_to_queue",
-      "question": "",
-      "calls": [
-        "s_sr2"
-      ],
-      "options": [
-        "s_menu2",
-        "s_songs",
-        "s_sr3",
-        "finish"
-      ],
-      "expected": "s_songs"
-    },
-    {
-      "id": "c81-create_playlist_one-s_songs",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours",
-      "kind": "create_playlist_one",
-      "question": "",
-      "calls": [
-        "s_search_result_any"
-      ],
-      "options": [
-        "s_songs",
-        "finish"
-      ],
-      "expected": "s_songs"
-    },
-    {
-      "id": "c82-unknown-ask_model",
-      "task": "Play some music on Retro Music",
-      "kind": "",
-      "question": "",
-      "calls": [
-        "s_songs_top"
-      ],
-      "options": [
-        "s_dur_sel1",
-        "s_playlists_duration_done",
-        "s_search_idle",
-        "finish"
-      ],
-      "expected": "ask_model"
-    },
-    {
-      "id": "c83-create_playlist-ask_model",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
-      "kind": "create_playlist",
-      "question": "",
-      "calls": [
-        "s_dur_sel1"
-      ],
-      "options": [
-        "s_dur_sel2",
-        "finish"
-      ],
-      "expected": "ask_model"
-    },
-    {
-      "id": "c84-add_to_queue-ask_model",
-      "task": "Add the following songs, in order, My Heart is Yours, Endless Summer, Whispering Wind to my playing queue.",
-      "kind": "add_to_queue",
-      "question": "",
-      "calls": [
-        "s_dur_sel1"
-      ],
-      "options": [
-        "s_dur_sel2",
-        "finish"
-      ],
-      "expected": "ask_model"
-    },
-    {
-      "id": "c85-playlist_duration-ask_model",
-      "task": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "kind": "playlist_duration",
-      "question": "",
-      "calls": [
-        "s_queue_done"
-      ],
-      "options": [
-        "finish"
-      ],
-      "expected": "ask_model"
+      "expected": "s9"
     }
   ]
 }

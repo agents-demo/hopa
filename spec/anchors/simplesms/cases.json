@@ -1,0 +1,613 @@
+{
+  "name": "Simple SMS Messenger - next-state cases",
+  "provenance": "Case inputs follow send_sms; cases cover empty home -> conversation -> thread -> send -> done plus an unrelated reply mission abstaining.",
+  "cases": [
+    {
+      "id": "c01-sms-start",
+      "task": "Send a text message using Simple SMS Messenger to ${number} with message: ${message}",
+      "kind": "send_sms",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c02-sms-type-number",
+      "task": "Send a text message using Simple SMS Messenger to ${number} with message: ${message}",
+      "kind": "send_sms",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c03-sms-confirm",
+      "task": "Send a text message using Simple SMS Messenger to ${number} with message: ${message}",
+      "kind": "send_sms",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c04-sms-type-message",
+      "task": "Send a text message using Simple SMS Messenger to ${number} with message: ${message}",
+      "kind": "send_sms",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c05-sms-send",
+      "task": "Send a text message using Simple SMS Messenger to ${number} with message: ${message}",
+      "kind": "send_sms",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c06-sms-done",
+      "task": "Send a text message using Simple SMS Messenger to ${number} with message: ${message}",
+      "kind": "send_sms",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c07-unrelated-abstains",
+      "task": "Reply to the most recent text message using Simple SMS Messenger with message: Hi",
+      "kind": "",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c08-reply-number-open",
+      "task": "Reply to ${number} with message: ${message} in Simple SMS Messenger",
+      "kind": "reply_number",
+      "question": "",
+      "calls": [
+        "s6"
+      ],
+      "options": [
+        "s7",
+        "finish"
+      ],
+      "expected": "s7"
+    },
+    {
+      "id": "c09-reply-recent-open",
+      "task": "Reply to the most recent text message using Simple SMS Messenger with message: ${message}",
+      "kind": "reply_most_recent",
+      "question": "",
+      "calls": [
+        "s6"
+      ],
+      "options": [
+        "s7",
+        "finish"
+      ],
+      "expected": "s7"
+    },
+    {
+      "id": "c10-reply-type",
+      "task": "Reply to the most recent text message using Simple SMS Messenger with message: ${message}",
+      "kind": "reply_most_recent",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c11-reply-send",
+      "task": "Reply to the most recent text message using Simple SMS Messenger with message: ${message}",
+      "kind": "reply_most_recent",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s4"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c12-reply-done",
+      "task": "Reply to the most recent text message using Simple SMS Messenger with message: ${message}",
+      "kind": "reply_most_recent",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s4",
+        "s5"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c13-clipboard-open-paste",
+      "task": "Send a message to ${number} with the clipboard content in Simple SMS Messenger",
+      "kind": "send_sms_clipboard",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s8",
+        "finish"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c14-clipboard-paste-popup",
+      "task": "Send a message to ${number} with the clipboard content in Simple SMS Messenger",
+      "kind": "send_sms_clipboard",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s8"
+      ],
+      "options": [
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c15-clipboard-paste-click",
+      "task": "Send a message to ${number} with the clipboard content in Simple SMS Messenger",
+      "kind": "send_sms_clipboard",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c16-clipboard-send",
+      "task": "Send a message to ${number} with the clipboard content in Simple SMS Messenger",
+      "kind": "send_sms_clipboard",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s8",
+        "s9",
+        "s10"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c17-resend-open",
+      "task": "Resend the message I just sent to ${name} in Simple SMS Messenger",
+      "kind": "resend_last",
+      "question": "",
+      "calls": [
+        "s6"
+      ],
+      "options": [
+        "s7",
+        "finish"
+      ],
+      "expected": "s7"
+    },
+    {
+      "id": "c18-resend-longpress",
+      "task": "Resend the message I just sent to ${name} in Simple SMS Messenger",
+      "kind": "resend_last",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7"
+      ],
+      "options": [
+        "s11",
+        "finish"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c19-resend-copy",
+      "task": "Resend the message I just sent to ${name} in Simple SMS Messenger",
+      "kind": "resend_last",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11"
+      ],
+      "options": [
+        "s11copy",
+        "finish"
+      ],
+      "expected": "s11copy"
+    },
+    {
+      "id": "c20-resend-close",
+      "task": "Resend the message I just sent to ${name} in Simple SMS Messenger",
+      "kind": "resend_last",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy"
+      ],
+      "options": [
+        "s7copy",
+        "finish"
+      ],
+      "expected": "s7copy"
+    },
+    {
+      "id": "c21-resend-paste-open",
+      "task": "Resend the message I just sent to ${name} in Simple SMS Messenger",
+      "kind": "resend_last",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy"
+      ],
+      "options": [
+        "s8",
+        "finish"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c22-resend-paste",
+      "task": "Resend the message I just sent to ${name} in Simple SMS Messenger",
+      "kind": "resend_last",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy",
+        "s8"
+      ],
+      "options": [
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c23-resend-send",
+      "task": "Resend the message I just sent to ${name} in Simple SMS Messenger",
+      "kind": "resend_last",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c24-resend-done",
+      "task": "Resend the message I just sent to ${name} in Simple SMS Messenger",
+      "kind": "resend_last",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy",
+        "s8",
+        "s9",
+        "s10"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c25-address-open",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6"
+      ],
+      "options": [
+        "s7",
+        "finish"
+      ],
+      "expected": "s7"
+    },
+    {
+      "id": "c26-address-longpress",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7"
+      ],
+      "options": [
+        "s11",
+        "finish"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c27-address-copy",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11"
+      ],
+      "options": [
+        "s11copy",
+        "finish"
+      ],
+      "expected": "s11copy"
+    },
+    {
+      "id": "c28-address-done",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy"
+      ],
+      "options": [
+        "s7copy",
+        "finish"
+      ],
+      "expected": "s7copy"
+    },
+    {
+      "id": "c29-address-back",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy"
+      ],
+      "options": [
+        "s6copy",
+        "finish"
+      ],
+      "expected": "s6copy"
+    },
+    {
+      "id": "c30-address-fab",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy",
+        "s6copy"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c31-address-contact",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy",
+        "s6copy",
+        "s1"
+      ],
+      "options": [
+        "s12",
+        "finish"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "c32-address-paste-open",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy",
+        "s6copy",
+        "s1",
+        "s12"
+      ],
+      "options": [
+        "s8",
+        "finish"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c33-address-paste",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy",
+        "s6copy",
+        "s1",
+        "s12",
+        "s8"
+      ],
+      "options": [
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c34-address-send",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy",
+        "s6copy",
+        "s1",
+        "s12",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c35-address-done",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy",
+        "s6copy",
+        "s1",
+        "s12",
+        "s8",
+        "s9",
+        "s10"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    }
+  ]
+}

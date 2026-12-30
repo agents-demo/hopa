@@ -1,149 +1,105 @@
 {
-  "name": "System",
+  "name": "System Settings",
   "package": "com.android.settings",
-  "home_state": "s_home",
+  "home_state": "s1",
   "home_states": [
-    "s_home",
-    "s_display",
-    "s_wifi_on",
-    "s_wifi_off",
-    "s_bluetooth_on",
-    "s_bluetooth_off",
-    "s_brightness_auto",
-    "s_brightness_manual"
+    "s1"
   ],
   "strip_app_prefix": [
     "open settings and",
-    "open settings to",
     "open the settings app and",
-    "open the settings app to",
-    "open system settings and",
-    "open system settings to",
-    "open android settings and",
-    "open android settings to",
-    "launch settings and",
-    "launch settings to",
-    "launch the settings app and",
-    "launch the settings app to",
-    "open settings",
-    "open the settings app",
-    "open system settings",
-    "open android settings"
+    "open settings to",
+    "open the settings app to"
   ],
   "strip_app_suffix": [
-    "in the settings app",
-    "on the settings app",
-    "in system settings",
-    "on system settings",
-    "in android settings",
-    "on android settings",
     "in settings",
-    "on settings"
+    "on settings",
+    "in the settings app"
   ],
   "missions": [
     {
-      "kind": "wifi_turn_off",
-      "pattern": "^(?:please\\s+)?(?:turn|switch|set)\\s+(?:the\\s+)?(?:wi-?fi|wlan)\\s+off[.!]?$",
-      "fields": {},
-      "engine_task": "turn wifi off"
-    },
-    {
-      "kind": "wifi_turn_off",
-      "pattern": "^(?:please\\s+)?(?:turn|switch|set)\\s+off\\s+(?:the\\s+)?(?:wi-?fi|wlan)[.!]?$",
-      "fields": {},
-      "engine_task": "turn wifi off"
-    },
-    {
-      "kind": "wifi_turn_on",
-      "pattern": "^(?:please\\s+)?(?:turn|switch|set)\\s+(?:the\\s+)?(?:wi-?fi|wlan)\\s+on[.!]?$",
-      "fields": {},
-      "engine_task": "turn wifi on"
-    },
-    {
-      "kind": "wifi_turn_on",
-      "pattern": "^(?:please\\s+)?(?:turn|switch|set)\\s+on\\s+(?:the\\s+)?(?:wi-?fi|wlan)[.!]?$",
-      "fields": {},
-      "engine_task": "turn wifi on"
-    },
-    {
-      "kind": "bluetooth_turn_on",
-      "pattern": "^(?:please\\s+)?(?:turn|switch|set)\\s+(?:the\\s+)?blue\\s*tooth\\s+on[.!]?$",
-      "fields": {},
-      "engine_task": "turn bluetooth on"
-    },
-    {
-      "kind": "bluetooth_turn_on",
-      "pattern": "^(?:please\\s+)?(?:turn|switch|set)\\s+on\\s+(?:the\\s+)?blue\\s*tooth[.!]?$",
-      "fields": {},
-      "engine_task": "turn bluetooth on"
-    },
-    {
-      "kind": "bluetooth_turn_off",
-      "pattern": "^(?:please\\s+)?(?:turn|switch|set)\\s+(?:the\\s+)?blue\\s*tooth\\s+off[.!]?$",
-      "fields": {},
-      "engine_task": "turn bluetooth off"
-    },
-    {
-      "kind": "bluetooth_turn_off",
-      "pattern": "^(?:please\\s+)?(?:turn|switch|set)\\s+off\\s+(?:the\\s+)?blue\\s*tooth[.!]?$",
-      "fields": {},
-      "engine_task": "turn bluetooth off"
-    },
-    {
       "kind": "brightness_max",
-      "pattern": "^(?:please\\s+)?(?:turn|set|change|make|put)\\s+(?:the\\s+)?(?:screen\\s+)?brightness(?:\\s+level)?\\s+(?:to\\s+)?(?:the\\s+)?(?:max(?:imum)?|highest|full)(?:\\s+value)?[.!]?$",
+      "pattern": "^(?:please\\s+)?turn\\s+(?:the\\s+)?brightness\\s+(?:to\\s+)?(?:the\\s+)?max(?:imum)?(?:\\s+value)?\\s*[.!]?$",
       "fields": {},
-      "engine_task": "turn brightness to max"
-    },
-    {
-      "kind": "brightness_max",
-      "pattern": "^(?:please\\s+)?(?:turn|set|change)\\s+(?:the\\s+)?(?:screen\\s+)?brightness\\s+all\\s+the\\s+way\\s+up[.!]?$",
-      "fields": {},
-      "engine_task": "turn brightness to max"
+      "engine_task": "brightness max"
     },
     {
       "kind": "brightness_min",
-      "pattern": "^(?:please\\s+)?(?:turn|set|change|make|put)\\s+(?:the\\s+)?(?:screen\\s+)?brightness(?:\\s+level)?\\s+(?:to\\s+)?(?:the\\s+)?(?:min(?:imum)?|lowest)(?:\\s+value)?[.!]?$",
+      "pattern": "^(?:please\\s+)?turn\\s+(?:the\\s+)?brightness\\s+(?:to\\s+)?(?:the\\s+)?min(?:imum)?(?:\\s+value)?\\s*[.!]?$",
       "fields": {},
-      "engine_task": "turn brightness to min"
+      "engine_task": "brightness min"
     },
     {
-      "kind": "brightness_min",
-      "pattern": "^(?:please\\s+)?(?:turn|set|change)\\s+(?:the\\s+)?(?:screen\\s+)?brightness\\s+all\\s+the\\s+way\\s+down[.!]?$",
+      "kind": "wifi_off_bt_on",
+      "pattern": "^(?:please\\s+)?turn\\s+off\\s+(?:wi-?fi|wifi),?\\s+then\\s+(?:enable|turn\\s+on)\\s+bluetooth\\s*[.!]?$",
       "fields": {},
-      "engine_task": "turn brightness to min"
+      "engine_task": "turn off wifi then enable bluetooth"
+    },
+    {
+      "kind": "open_app",
+      "pattern": "^(?:please\\s+)?open\\s+(?:the\\s+)?settings\\s+app\\.?(?:\\s+clear\\s+any\\s+pop-?ups\\s+that\\s+may\\s+appear\\s+by\\s+granting\\s+all\\s+permissions\\s+that\\s+are\\s+required\\.?)?\\s*$",
+      "fields": {},
+      "engine_task": "open app"
     }
   ],
   "mask_vars": [],
-  "kind_terminals": {
-    "wifi_turn_off": [
-      "s_wifi_off"
-    ],
-    "wifi_turn_on": [
-      "s_wifi_on"
-    ],
-    "bluetooth_turn_on": [
-      "s_bluetooth_on"
-    ],
-    "bluetooth_turn_off": [
-      "s_bluetooth_off"
-    ],
+  "task_mask": false,
+  "label_cues": {
     "brightness_max": [
-      "s_brightness_max"
+      "brightness",
+      "max"
     ],
     "brightness_min": [
-      "s_brightness_min"
+      "brightness",
+      "min"
+    ],
+    "wifi_off_bt_on": [
+      "wifi",
+      "off",
+      "bluetooth",
+      "on"
+    ],
+    "open_app": [
+      "open",
+      "app"
     ]
   },
+  "kind_terminals": {
+    "brightness_max": [
+      "s12max"
+    ],
+    "brightness_min": [
+      "s12min"
+    ],
+    "wifi_off_bt_on": [
+      "s7on"
+    ],
+    "open_app": [
+      "s1",
+      "s3on",
+      "s3off"
+    ]
+  },
+  "requires_typed": {
+    "wifi_off_bt_on": "s3off"
+  },
   "finish_states": [
-    "s_wifi_on",
-    "s_wifi_off",
-    "s_bluetooth_on",
-    "s_bluetooth_off",
-    "s_brightness_max",
-    "s_brightness_min"
+    "s3on",
+    "s3off",
+    "s7on",
+    "s7off",
+    "s12max",
+    "s12min"
   ],
-  "out_of_scope_vars": {},
+  "out_of_scope_vars": {
+    "brightness": "Opens Settings search -> Brightness level -> Display -> brightness slider and swipes the slider to the exact max/min coordinates; idempotent for Verify tasks.",
+    "wifi_off_bt_on": "Cross-setting task: turns Wi-Fi off on the Internet page, backs to Settings home, opens Connected devices -> Connection preferences -> Bluetooth, and turns Bluetooth on.",
+    "open_app": "Opens the Settings app to its home screen; no permission prompt is auto-allowed."
+  },
   "error_texts": [],
-  "evidence_prefix": "system"
+  "evidence_prefix": "settings",
+  "ui_packages": [
+    "com.google.android.settings.intelligence",
+    "com.android.systemui"
+  ]
 }

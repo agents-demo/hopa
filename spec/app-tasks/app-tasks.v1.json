@@ -509,65 +509,388 @@
       "anchor": "broccoli",
       "tasks": [
         {
-          "id": "add_recipe",
-          "description": "Add one recipe with its title, description, servings, preparation time, ingredients and directions.",
+          "id": "delete_recipe_one",
+          "description": "Delete one recipe from Broccoli by title (asks approval before DELETE).",
           "params": {
             "title": {
               "type": "text",
               "required": true,
               "description": "Recipe title.",
-              "example": "Spicy Tuna Wraps"
-            },
-            "description": {
-              "type": "text",
-              "required": true,
-              "description": "Short recipe description.",
-              "example": "A quick and easy meal, perfect for busy weekdays."
-            },
-            "servings": {
-              "type": "text",
-              "required": true,
-              "description": "Serving count as displayed.",
-              "example": "2 servings"
-            },
-            "preptime": {
-              "type": "text",
-              "required": true,
-              "description": "Preparation time as displayed.",
-              "example": "20 mins"
-            },
-            "ingredients": {
-              "type": "text",
-              "required": true,
-              "description": "Ingredients text as displayed.",
-              "example": "see directions"
-            },
-            "directions": {
-              "type": "text",
-              "required": true,
-              "description": "Directions text as displayed.",
-              "example": "Mix canned tuna with mayo and sriracha."
+              "example": "Thai Peanut Noodle Salad"
             }
           },
           "anchor": {
-            "kind": "add_recipe",
-            "mission": "Add the following recipes: title|description|servings|preparationTime|ingredients|directions {title}|{description}|{servings}|{preptime}|{ingredients}|{directions}"
+            "kind": "delete_recipe_one",
+            "mission": "Delete the following recipes from Broccoli app: {title}."
           }
         },
         {
-          "id": "delete_recipe",
-          "description": "Delete one recipe by its title (deletion asks for approval).",
+          "id": "delete_recipe_three",
+          "description": "Delete three named recipes from Broccoli (asks approval before each DELETE).",
+          "params": {
+            "e1": {
+              "type": "text",
+              "required": true,
+              "description": "First recipe title.",
+              "example": "Thai Peanut Noodle Salad"
+            },
+            "e2": {
+              "type": "text",
+              "required": true,
+              "description": "Second recipe title.",
+              "example": "Lentil Soup"
+            },
+            "e3": {
+              "type": "text",
+              "required": true,
+              "description": "Third recipe title.",
+              "example": "Greek Salad Pita Pockets"
+            }
+          },
+          "anchor": {
+            "kind": "delete_recipe_three",
+            "mission": "Delete the following recipes from Broccoli app: {e1}, {e2}, {e3}."
+          }
+        },
+        {
+          "id": "add_recipe",
+          "description": "Add one recipe in Broccoli from a text-block or CSV recipe description.",
           "params": {
             "title": {
               "type": "text",
               "required": true,
-              "description": "Exact recipe title to delete.",
-              "example": "Spicy Tuna Wraps"
+              "description": "Recipe title.",
+              "example": "Chicken Caesar Salad Wrap"
+            },
+            "description": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe description.",
+              "example": "An ideal recipe for experimenting."
+            },
+            "servings": {
+              "type": "text",
+              "required": true,
+              "description": "Servings.",
+              "example": "3-4 servings"
+            },
+            "prep": {
+              "type": "text",
+              "required": true,
+              "description": "Preparation time.",
+              "example": "2 hrs"
+            },
+            "ingredients": {
+              "type": "text",
+              "required": true,
+              "description": "Ingredients.",
+              "example": "as desired"
+            },
+            "directions": {
+              "type": "text",
+              "required": true,
+              "description": "Directions.",
+              "example": "Mix and serve."
             }
           },
           "anchor": {
-            "kind": "delete_recipe",
-            "mission": "Delete the following recipes : {title}."
+            "kind": "add_recipe",
+            "mission": "Add the following recipes into the Broccoli app: Recipe: {title} description: {description} servings: {servings} preparationTime: {prep} ingredients: {ingredients} directions: {directions}"
+          }
+        },
+        {
+          "id": "add_recipes_three",
+          "description": "Add three recipes in Broccoli from a multiline text-block or CSV recipe description.",
+          "params": {
+            "t1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 t.",
+              "example": "Thai Peanut Noodle Salad"
+            },
+            "d1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 d.",
+              "example": "A quick meal."
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 s.",
+              "example": "2 servings"
+            },
+            "p1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 p.",
+              "example": "20 mins"
+            },
+            "i1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 i.",
+              "example": "noodles"
+            },
+            "z1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 z.",
+              "example": "Toss noodles."
+            },
+            "t2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 t.",
+              "example": "Lentil Soup"
+            },
+            "d2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 d.",
+              "example": "A warm soup."
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 s.",
+              "example": "4 servings"
+            },
+            "p2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 p.",
+              "example": "45 mins"
+            },
+            "i2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 i.",
+              "example": "lentils"
+            },
+            "z2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 z.",
+              "example": "Simmer lentils."
+            },
+            "t3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 t.",
+              "example": "Greek Salad Pita Pockets"
+            },
+            "d3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 d.",
+              "example": "A fresh salad."
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 s.",
+              "example": "3 servings"
+            },
+            "p3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 p.",
+              "example": "15 mins"
+            },
+            "i3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 i.",
+              "example": "pita"
+            },
+            "z3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 z.",
+              "example": "Fill pita."
+            }
+          },
+          "anchor": {
+            "kind": "add_recipe_three",
+            "mission": "Add the following recipes into the Broccoli app:\nRecipe: {t1}\n description: {d1}\n servings: {s1}\n preparationTime: {p1}\n ingredients: {i1}\n directions: {z1}\n\nRecipe: {t2}\n description: {d2}\n servings: {s2}\n preparationTime: {p2}\n ingredients: {i2}\n directions: {z2}\n\nRecipe: {t3}\n description: {d3}\n servings: {s3}\n preparationTime: {p3}\n ingredients: {i3}\n directions: {z3}"
+          }
+        },
+        {
+          "id": "add_recipes_three_csv",
+          "description": "Add three recipes in Broccoli from a CSV recipe description.",
+          "params": {
+            "t1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 t.",
+              "example": "Thai Peanut Noodle Salad"
+            },
+            "d1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 d.",
+              "example": "A quick meal."
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 s.",
+              "example": "2 servings"
+            },
+            "p1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 p.",
+              "example": "20 mins"
+            },
+            "i1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 i.",
+              "example": "noodles"
+            },
+            "z1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 z.",
+              "example": "Toss noodles."
+            },
+            "t2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 t.",
+              "example": "Lentil Soup"
+            },
+            "d2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 d.",
+              "example": "A warm soup."
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 s.",
+              "example": "4 servings"
+            },
+            "p2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 p.",
+              "example": "45 mins"
+            },
+            "i2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 i.",
+              "example": "lentils"
+            },
+            "z2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 z.",
+              "example": "Simmer lentils."
+            },
+            "t3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 t.",
+              "example": "Greek Salad Pita Pockets"
+            },
+            "d3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 d.",
+              "example": "A fresh salad."
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 s.",
+              "example": "3 servings"
+            },
+            "p3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 p.",
+              "example": "15 mins"
+            },
+            "i3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 i.",
+              "example": "pita"
+            },
+            "z3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 z.",
+              "example": "Fill pita."
+            }
+          },
+          "anchor": {
+            "kind": "add_recipe_three",
+            "mission": "Add the following recipes into the Broccoli app:\ntitle|description|servings|preparationTime|ingredients|directions\n{t1}|{d1}|{s1}|{p1}|{i1}|{z1}\n{t2}|{d2}|{s2}|{p2}|{i2}|{z2}\n{t3}|{d3}|{s3}|{p3}|{i3}|{z3}"
+          }
+        },
+        {
+          "id": "delete_duplicates",
+          "description": "Delete all but one of each exact duplicate recipe.",
+          "params": {},
+          "anchor": {
+            "kind": "delete_duplicate_recipes",
+            "mission": "Delete all but one of any recipes in the Broccoli app that are exact duplicates, ensuring at least one instance of each unique recipe remains"
+          }
+        },
+        {
+          "id": "delete_recipes_with_constraint",
+          "description": "Delete recipes that use an ingredient in directions.",
+          "params": {
+            "ingredient": {
+              "type": "text",
+              "required": true,
+              "description": "Ingredient name.",
+              "example": "black garlic"
+            }
+          },
+          "anchor": {
+            "kind": "delete_recipes_with_constraint",
+            "mission": "Delete the recipes from Broccoli app that use {ingredient} in the directions."
+          }
+        },
+        {
+          "id": "add_recipes_from_markor",
+          "description": "Add the recipes from recipes.txt in Markor to Broccoli.",
+          "params": {},
+          "anchor": {
+            "kind": "add_recipes_from_markor",
+            "mission": "Add the recipes from recipes.txt in Markor to the Broccoli recipe app."
+          }
+        },
+        {
+          "id": "add_recipes_from_markor_prep",
+          "description": "Add the recipes from recipes.txt in Markor matching a prep time to Broccoli.",
+          "params": {
+            "prep": {
+              "type": "text",
+              "required": true,
+              "description": "Preparation time to match.",
+              "example": "20 mins"
+            }
+          },
+          "anchor": {
+            "kind": "add_recipes_from_markor_prep",
+            "mission": "Add the recipes from recipes.txt in Markor that take {prep} to prepare into the Broccoli recipe app."
+          }
+        },
+        {
+          "id": "add_recipes_from_image",
+          "description": "Add the recipes from recipes.jpg in Simple Gallery Pro to Broccoli.",
+          "params": {},
+          "anchor": {
+            "kind": "add_recipes_from_image",
+            "mission": "Add the recipes from recipes.jpg in Simple Gallery Pro to the Broccoli recipe app."
           }
         },
         {
@@ -1697,7 +2020,7 @@
         },
         {
           "id": "add_note_header",
-          "description": "Insert text at the start of an existing Markor note.",
+          "description": "Insert text at the start of an existing Markor note, followed by a blank line.",
           "params": {
             "file_name": {
               "type": "text",
@@ -1708,7 +2031,7 @@
             "header": {
               "type": "text",
               "required": true,
-              "description": "Text to insert at the start.",
+              "description": "Text to insert at the start; the blank line is added automatically.",
               "example": "James Bond"
             }
           },
@@ -1855,7 +2178,7 @@
         },
         {
           "id": "merge_notes",
-          "description": "Merge two Markor notes into a new note with a newline between their contents.",
+          "description": "Merge two Markor notes into a new note with a newline between their contents, keeping the requested note name exactly.",
           "params": {
             "file1_name": {
               "type": "text",
@@ -1872,7 +2195,7 @@
             "new_file_name": {
               "type": "text",
               "required": true,
-              "description": "New merged note file name.",
+              "description": "New merged note file name, exactly as named in the request (including or omitting its extension).",
               "example": "books_films.md"
             }
           },
@@ -2234,151 +2557,439 @@
       "anchor": "retro_music",
       "tasks": [
         {
-          "id": "create_playlist",
-          "description": "Create a playlist with three songs in order.",
+          "id": "add_to_queue_2",
+          "description": "Add 2 named songs, in order, to the Retro Music playing queue.",
           "params": {
-            "playlist_name": {
+            "s1": {
               "type": "text",
               "required": true,
-              "description": "Title of the playlist to create.",
-              "example": "Morning Vibes Playlist"
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
             },
-            "names": {
+            "s2": {
               "type": "text",
               "required": true,
-              "description": "Three comma-separated song titles, in playlist order.",
-              "example": "My Heart is Yours, Endless Summer, Whispering Wind"
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
             }
           },
           "anchor": {
-            "kind": "create_playlist",
-            "mission": "Create a playlist in Retro Music titled \"{playlist_name}\" with the following songs, in order: {names}"
+            "kind": "add_queue_2",
+            "mission": "Add the following songs, in order, {s1}, {s2} to my playing queue in Retro music."
           }
         },
         {
-          "id": "create_playlist_one",
-          "description": "Create a playlist with one song.",
+          "id": "add_to_queue_3",
+          "description": "Add 3 named songs, in order, to the Retro Music playing queue.",
           "params": {
-            "playlist_name": {
+            "s1": {
               "type": "text",
               "required": true,
-              "description": "Title of the playlist to create.",
-              "example": "Morning Vibes Playlist"
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
             },
-            "song": {
+            "s2": {
               "type": "text",
               "required": true,
-              "description": "Song title to add.",
-              "example": "My Heart is Yours"
-            }
-          },
-          "anchor": {
-            "kind": "create_playlist_one",
-            "mission": "Create a playlist in Retro Music titled \"{playlist_name}\" with the following songs, in order: {song}"
-          }
-        },
-        {
-          "id": "save_playlist",
-          "description": "Create a playlist with three songs in order (RetroSavePlaylist wording).",
-          "params": {
-            "playlist_name": {
-              "type": "text",
-              "required": true,
-              "description": "Title of the playlist to create.",
-              "example": "Morning Vibes Playlist"
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
             },
-            "names": {
+            "s3": {
               "type": "text",
               "required": true,
-              "description": "Three comma-separated song titles, in playlist order.",
-              "example": "My Heart is Yours, Endless Summer, Whispering Wind"
+              "description": "Song 3 title.",
+              "example": "Forever Young"
             }
           },
           "anchor": {
-            "kind": "create_playlist",
-            "mission": "Create a playlist titled \"{playlist_name}\" with the following songs, in order: {names}."
+            "kind": "add_queue_3",
+            "mission": "Add the following songs, in order, {s1}, {s2}, {s3} to my playing queue in Retro music."
           }
         },
         {
-          "id": "save_playlist_one",
-          "description": "Create a playlist with one song (RetroSavePlaylist wording).",
+          "id": "add_to_queue_4",
+          "description": "Add 4 named songs, in order, to the Retro Music playing queue.",
           "params": {
-            "playlist_name": {
+            "s1": {
               "type": "text",
               "required": true,
-              "description": "Title of the playlist to create.",
-              "example": "Morning Vibes Playlist"
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
             },
-            "song": {
+            "s2": {
               "type": "text",
               "required": true,
-              "description": "Song title to add.",
-              "example": "My Heart is Yours"
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "example": "Forever Young"
+            },
+            "s4": {
+              "type": "text",
+              "required": true,
+              "description": "Song 4 title.",
+              "example": "Whispers of the Past"
             }
           },
           "anchor": {
-            "kind": "create_playlist_one",
-            "mission": "Create a playlist titled \"{playlist_name}\" with the following songs, in order: {song}."
+            "kind": "add_queue_4",
+            "mission": "Add the following songs, in order, {s1}, {s2}, {s3}, {s4} to my playing queue in Retro music."
           }
         },
         {
-          "id": "playing_queue",
-          "description": "Add three songs in order to the playing queue.",
+          "id": "add_to_queue_5",
+          "description": "Add 5 named songs, in order, to the Retro Music playing queue.",
           "params": {
-            "names": {
+            "s1": {
               "type": "text",
               "required": true,
-              "description": "Three comma-separated song titles, in queue order.",
-              "example": "My Heart is Yours, Endless Summer, Whispering Wind"
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "example": "Forever Young"
+            },
+            "s4": {
+              "type": "text",
+              "required": true,
+              "description": "Song 4 title.",
+              "example": "Whispers of the Past"
+            },
+            "s5": {
+              "type": "text",
+              "required": true,
+              "description": "Song 5 title.",
+              "example": "Heartbeat Away"
             }
           },
           "anchor": {
-            "kind": "add_to_queue",
-            "mission": "Add the following songs, in order, {names} to my playing queue."
+            "kind": "add_queue_5",
+            "mission": "Add the following songs, in order, {s1}, {s2}, {s3}, {s4}, {s5} to my playing queue in Retro music."
           }
         },
         {
-          "id": "playing_queue_one",
-          "description": "Add one song to the playing queue.",
+          "id": "create_playlist_2",
+          "description": "Create a Retro Music playlist named {playlist} with 2 songs in order.",
           "params": {
-            "song": {
+            "playlist": {
               "type": "text",
               "required": true,
-              "description": "Song title to add.",
-              "example": "My Heart is Yours"
+              "description": "Playlist name.",
+              "example": "Chill Roadtrip 402"
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
             }
           },
           "anchor": {
-            "kind": "add_to_queue_one",
-            "mission": "Add the following songs, in order, {song} to my playing queue."
+            "kind": "create_playlist_2",
+            "mission": "Create a playlist in Retro Music titled \"{playlist}\" with the following songs, in order: {s1}, {s2}"
+          }
+        },
+        {
+          "id": "create_playlist_3",
+          "description": "Create a Retro Music playlist named {playlist} with 3 songs in order.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "example": "Chill Roadtrip 402"
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "example": "Forever Young"
+            }
+          },
+          "anchor": {
+            "kind": "create_playlist_3",
+            "mission": "Create a playlist in Retro Music titled \"{playlist}\" with the following songs, in order: {s1}, {s2}, {s3}"
+          }
+        },
+        {
+          "id": "create_playlist_4",
+          "description": "Create a Retro Music playlist named {playlist} with 4 songs in order.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "example": "Chill Roadtrip 402"
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "example": "Forever Young"
+            },
+            "s4": {
+              "type": "text",
+              "required": true,
+              "description": "Song 4 title.",
+              "example": "Whispers of the Past"
+            }
+          },
+          "anchor": {
+            "kind": "create_playlist_4",
+            "mission": "Create a playlist in Retro Music titled \"{playlist}\" with the following songs, in order: {s1}, {s2}, {s3}, {s4}"
+          }
+        },
+        {
+          "id": "create_playlist_5",
+          "description": "Create a Retro Music playlist named {playlist} with 5 songs in order.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "example": "Chill Roadtrip 402"
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "example": "Forever Young"
+            },
+            "s4": {
+              "type": "text",
+              "required": true,
+              "description": "Song 4 title.",
+              "example": "Whispers of the Past"
+            },
+            "s5": {
+              "type": "text",
+              "required": true,
+              "description": "Song 5 title.",
+              "example": "Heartbeat Away"
+            }
+          },
+          "anchor": {
+            "kind": "create_playlist_5",
+            "mission": "Create a playlist in Retro Music titled \"{playlist}\" with the following songs, in order: {s1}, {s2}, {s3}, {s4}, {s5}"
+          }
+        },
+        {
+          "id": "save_playlist_2",
+          "description": "Create a Retro Music playlist named {playlist} with 2 songs in order, then export it to Downloads.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "example": "Chill Roadtrip 402"
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
+            }
+          },
+          "anchor": {
+            "kind": "save_playlist_2",
+            "mission": "Create a playlist in Retro Music titled \"{playlist}\" with the following songs, in order: {s1}, {s2}. Then export the playlist to the Downloads directory on the device."
+          }
+        },
+        {
+          "id": "save_playlist_3",
+          "description": "Create a Retro Music playlist named {playlist} with 3 songs in order, then export it to Downloads.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "example": "Chill Roadtrip 402"
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "example": "Forever Young"
+            }
+          },
+          "anchor": {
+            "kind": "save_playlist_3",
+            "mission": "Create a playlist in Retro Music titled \"{playlist}\" with the following songs, in order: {s1}, {s2}, {s3}. Then export the playlist to the Downloads directory on the device."
+          }
+        },
+        {
+          "id": "save_playlist_4",
+          "description": "Create a Retro Music playlist named {playlist} with 4 songs in order, then export it to Downloads.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "example": "Chill Roadtrip 402"
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "example": "Forever Young"
+            },
+            "s4": {
+              "type": "text",
+              "required": true,
+              "description": "Song 4 title.",
+              "example": "Whispers of the Past"
+            }
+          },
+          "anchor": {
+            "kind": "save_playlist_4",
+            "mission": "Create a playlist in Retro Music titled \"{playlist}\" with the following songs, in order: {s1}, {s2}, {s3}, {s4}. Then export the playlist to the Downloads directory on the device."
+          }
+        },
+        {
+          "id": "save_playlist_5",
+          "description": "Create a Retro Music playlist named {playlist} with 5 songs in order, then export it to Downloads.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "example": "Chill Roadtrip 402"
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "example": "Forever Young"
+            },
+            "s4": {
+              "type": "text",
+              "required": true,
+              "description": "Song 4 title.",
+              "example": "Whispers of the Past"
+            },
+            "s5": {
+              "type": "text",
+              "required": true,
+              "description": "Song 5 title.",
+              "example": "Heartbeat Away"
+            }
+          },
+          "anchor": {
+            "kind": "save_playlist_5",
+            "mission": "Create a playlist in Retro Music titled \"{playlist}\" with the following songs, in order: {s1}, {s2}, {s3}, {s4}, {s5}. Then export the playlist to the Downloads directory on the device."
           }
         },
         {
           "id": "playlist_duration",
-          "description": "Create a playlist whose total duration is between the requested minute bounds (the fixed 12-song subset is 47:56, so supported bounds include it).",
+          "description": "Create a playlist with a total duration between 45 and 50 minutes using the provided songs.",
           "params": {
-            "playlist_name": {
+            "playlist": {
               "type": "text",
               "required": true,
-              "description": "Title of the playlist to create.",
-              "example": "Morning Vibes Playlist"
-            },
-            "duration_min": {
-              "type": "text",
-              "required": true,
-              "description": "Lower bound of the playlist duration in minutes (0-47 for the fixed 12-song subset).",
-              "example": "45"
-            },
-            "duration_max": {
-              "type": "text",
-              "required": true,
-              "description": "Upper bound of the playlist duration in minutes (at least 48 for the fixed 12-song subset).",
-              "example": "50"
+              "description": "Playlist title.",
+              "example": "Reggae Rhythms 51"
             }
           },
           "anchor": {
             "kind": "playlist_duration",
-            "mission": "Create a playlist in Retro Music titled \"{playlist_name}\" with a duration between {duration_min} and {duration_max} minutes using the provided songs."
+            "mission": "Create a playlist in Retro Music titled \"{playlist}\" with a duration between 45 and 50 minutes using the provided songs."
           }
         },
         {
@@ -2468,43 +3079,114 @@
       ]
     },
     {
-      "id": "system",
-      "name": "System",
+      "id": "bluetooth",
+      "name": "Bluetooth",
       "package": "com.android.settings",
-      "anchor": "system",
+      "anchor": "bluetooth",
       "tasks": [
         {
-          "id": "wifi_turn_off",
-          "description": "Turn Wi-Fi off in Android Settings.",
-          "anchor": {
-            "kind": "wifi_turn_off",
-            "mission": "Turn wifi off."
-          }
-        },
-        {
-          "id": "wifi_turn_on",
-          "description": "Turn Wi-Fi on in Android Settings.",
-          "anchor": {
-            "kind": "wifi_turn_on",
-            "mission": "Turn wifi on."
-          }
-        },
-        {
           "id": "bluetooth_turn_on",
-          "description": "Turn Bluetooth on in Android Settings.",
+          "description": "Turn Bluetooth on in Settings.",
           "anchor": {
-            "kind": "bluetooth_turn_on",
+            "kind": "bluetooth_on",
             "mission": "Turn bluetooth on."
           }
         },
         {
           "id": "bluetooth_turn_off",
-          "description": "Turn Bluetooth off in Android Settings.",
+          "description": "Turn Bluetooth off in Settings.",
           "anchor": {
-            "kind": "bluetooth_turn_off",
+            "kind": "bluetooth_off",
             "mission": "Turn bluetooth off."
           }
         },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Turn Bluetooth on"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "wifi",
+      "name": "Wi-Fi",
+      "package": "com.android.settings",
+      "anchor": "wifi",
+      "tasks": [
+        {
+          "id": "wifi_turn_on",
+          "description": "Turn Wi-Fi on in Settings.",
+          "anchor": {
+            "kind": "wifi_on",
+            "mission": "Turn wifi on."
+          }
+        },
+        {
+          "id": "wifi_turn_off",
+          "description": "Turn Wi-Fi off in Settings.",
+          "anchor": {
+            "kind": "wifi_off",
+            "mission": "Turn wifi off."
+          }
+        },
+        {
+          "id": "wifi_on_open_app",
+          "description": "Turn Wi-Fi on in Settings, then open the named app.",
+          "params": {
+            "app": {
+              "type": "enum",
+              "required": true,
+              "values": [
+                "camera",
+                "clock",
+                "contacts",
+                "settings",
+                "dialer"
+              ],
+              "description": "App to open after Wi-Fi is on.",
+              "example": "settings"
+            }
+          },
+          "anchor": {
+            "kind": "wifi_on_open_app",
+            "mission": "Turn on Wifi, then open the {app} app"
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Turn Wi-Fi on"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "system",
+      "name": "System Settings",
+      "package": "com.android.settings",
+      "anchor": "system",
+      "tasks": [
         {
           "id": "brightness_max",
           "description": "Turn screen brightness to the maximum value.",
@@ -2519,6 +3201,22 @@
           "anchor": {
             "kind": "brightness_min",
             "mission": "Turn brightness to the min value."
+          }
+        },
+        {
+          "id": "open_app",
+          "description": "Open the Settings app and clear required permission pop-ups.",
+          "anchor": {
+            "kind": "open_app",
+            "mission": "Open the settings app. Clear any pop-ups that may appear by granting all permissions that are required."
+          }
+        },
+        {
+          "id": "wifi_off_bt_on",
+          "description": "Turn off Wi-Fi and then enable Bluetooth in Settings.",
+          "anchor": {
+            "kind": "wifi_off_bt_on",
+            "mission": "Turn off WiFi, then enable bluetooth"
           }
         },
         {
@@ -2546,75 +3244,85 @@
       "anchor": "tasks",
       "tasks": [
         {
-          "id": "tasks_due_on_date",
-          "description": "Show tasks in Tasks, grouped by due date.",
+          "id": "due_on_date",
+          "description": "Answer with tasks due on a date.",
           "params": {
             "date": {
-              "type": "date",
+              "type": "text",
               "required": true,
-              "description": "Due date to show, e.g. December 30 2026.",
-              "example": "December 30 2026"
+              "description": "Date the tasks are due.",
+              "example": "October 24 2023"
             }
           },
           "anchor": {
             "kind": "tasks_due_on_date",
-            "mission": "Show tasks due to {date}"
+            "mission": "What tasks do I have due {date} in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list."
           }
         },
         {
-          "id": "high_priority_tasks",
-          "description": "Show high priority tasks in Tasks.",
-          "anchor": {
-            "kind": "high_priority_tasks",
-            "mission": "Show high priority tasks"
-          }
-        },
-        {
-          "id": "high_priority_tasks_due_on_date",
-          "description": "Show high priority tasks in Tasks by due date.",
+          "id": "incomplete_on_date",
+          "description": "Answer with incomplete tasks due by a date.",
           "params": {
             "date": {
-              "type": "date",
+              "type": "text",
               "required": true,
-              "description": "Due date to show, e.g. January 18 2027.",
-              "example": "January 18 2027"
+              "description": "Date the tasks are due.",
+              "example": "October 24 2023"
             }
           },
           "anchor": {
-            "kind": "high_priority_tasks_due_on_date",
-            "mission": "Show tasks with high priority that due to {date}"
+            "kind": "tasks_due_on_date",
+            "mission": "What incomplete tasks do I have still have to do by {date} in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list."
           }
         },
         {
-          "id": "completed_tasks_for_date",
-          "description": "Show completed tasks in Tasks.",
-          "params": {
-            "date": {
-              "type": "date",
-              "required": true,
-              "description": "Date to show completed tasks for, e.g. December 30 2026.",
-              "example": "December 30 2026"
-            }
-          },
+          "id": "high_priority",
+          "description": "Answer with the high priority task titles.",
+          "params": {},
           "anchor": {
-            "kind": "completed_tasks_for_date",
-            "mission": "Show completed tasks for {date}"
+            "kind": "tasks_high_priority",
+            "mission": "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list."
           }
         },
         {
-          "id": "incomplete_tasks_by_date",
-          "description": "Show incomplete tasks in Tasks by due date.",
+          "id": "high_priority_due_on_date",
+          "description": "Answer with high-priority task titles due on a date.",
           "params": {
             "date": {
-              "type": "date",
+              "type": "text",
               "required": true,
-              "description": "Date to show incomplete tasks by, e.g. December 30 2026.",
-              "example": "December 30 2026"
+              "description": "Due date.",
+              "example": "October 24 2023"
             }
           },
           "anchor": {
-            "kind": "incomplete_tasks_by_date",
-            "mission": "Show incomplete tasks by {date}"
+            "kind": "tasks_high_priority_due_on_date",
+            "mission": "Which tasks with high priority are due {date} in the Tasks app? Answer with the title only. If there are multiples titles, format your answer in a comma separated list."
+          }
+        },
+        {
+          "id": "due_next_week",
+          "description": "Count tasks due next week.",
+          "params": {},
+          "anchor": {
+            "kind": "tasks_due_next_week",
+            "mission": "How many tasks do I have due next week in Tasks app? Assume the week starts from Monday. Express your answer as a single integer."
+          }
+        },
+        {
+          "id": "completed_on_date",
+          "description": "Answer with tasks completed for a date.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Date the tasks were due/completed for.",
+              "example": "October 10 2023"
+            }
+          },
+          "anchor": {
+            "kind": "tasks_completed_for_date",
+            "mission": "Which tasks have I completed for {date} in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list."
           }
         },
         {
@@ -2682,6 +3390,144 @@
           "anchor": {
             "kind": "browser_url",
             "mission": "Open site {url}"
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "simplesms",
+      "name": "Simple SMS Messenger",
+      "package": "com.simplemobiletools.smsmessenger",
+      "anchor": "simplesms",
+      "tasks": [
+        {
+          "id": "send_sms",
+          "description": "Send a text message to a raw number in Simple SMS Messenger.",
+          "params": {
+            "number": {
+              "type": "text",
+              "required": true,
+              "description": "Recipient phone number.",
+              "example": "+16597910719"
+            },
+            "message": {
+              "type": "text",
+              "required": true,
+              "description": "Message body.",
+              "example": "Beauty is in the eye of the beholder."
+            }
+          },
+          "anchor": {
+            "kind": "send_sms",
+            "mission": "Send a text message using Simple SMS Messenger to {number} with message: {message}"
+          }
+        },
+        {
+          "id": "reply_number",
+          "description": "Reply to a number's SMS thread in Simple SMS Messenger (Send asks approval).",
+          "params": {
+            "number": {
+              "type": "text",
+              "required": true,
+              "description": "Recipient number.",
+              "example": "+16597910719"
+            },
+            "message": {
+              "type": "text",
+              "required": true,
+              "description": "Reply body.",
+              "example": "On my way."
+            }
+          },
+          "anchor": {
+            "kind": "reply_number",
+            "mission": "Reply to {number} with message: {message} in Simple SMS Messenger"
+          }
+        },
+        {
+          "id": "reply_most_recent",
+          "description": "Reply to the most recent SMS thread in Simple SMS Messenger (Send asks approval).",
+          "params": {
+            "message": {
+              "type": "text",
+              "required": true,
+              "description": "Reply body.",
+              "example": "Thanks!"
+            }
+          },
+          "anchor": {
+            "kind": "reply_most_recent",
+            "mission": "Reply to the most recent text message using Simple SMS Messenger with message: {message}"
+          }
+        },
+        {
+          "id": "send_sms_clipboard",
+          "description": "Send the clipboard contents as an SMS in Simple SMS Messenger (Send asks approval).",
+          "params": {
+            "number": {
+              "type": "text",
+              "required": true,
+              "description": "Recipient number.",
+              "example": "+15459061746"
+            }
+          },
+          "anchor": {
+            "kind": "send_sms_clipboard",
+            "mission": "Send a message to {number} with the clipboard content in Simple SMS Messenger"
+          }
+        },
+        {
+          "id": "resend_last",
+          "description": "Resend the last message sent to a named contact in Simple SMS Messenger (Send asks approval).",
+          "params": {
+            "name": {
+              "type": "text",
+              "required": true,
+              "description": "Contact name.",
+              "example": "Mike"
+            }
+          },
+          "anchor": {
+            "kind": "resend_last",
+            "mission": "Resend the message I just sent to {name} in Simple SMS Messenger"
+          }
+        },
+        {
+          "id": "send_received_address",
+          "description": "Forward the most recent address received from one contact to another by name in Simple SMS Messenger (Send asks approval).",
+          "params": {
+            "name1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipient contact name.",
+              "example": "Gabriel Ibrahim"
+            },
+            "name2": {
+              "type": "text",
+              "required": true,
+              "description": "Sender contact name.",
+              "example": "Oscar Mohamed"
+            }
+          },
+          "anchor": {
+            "kind": "send_received_address",
+            "mission": "Text the address of the event to {name1} that {name2} just sent me in Simple SMS Messenger"
           }
         },
         {

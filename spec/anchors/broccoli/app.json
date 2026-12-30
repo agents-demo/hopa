@@ -1,116 +1,261 @@
 {
   "name": "Broccoli",
   "package": "com.flauschcode.broccoli",
-  "home_state": "s1",
+  "home_state": "s0",
   "home_states": [
-    "s1"
+    "s0",
+    "s10",
+    "s11",
+    "s12",
+    "s4",
+    "sDupList",
+    "sDup3Start",
+    "sDup3Scan"
   ],
-  "home_via": {
-    "drawer_state": "s0",
-    "drawer_button": {
-      "by": "desc",
-      "value": "Open navigation drawer",
-      "match": "exact"
-    },
-    "home_row": {
-      "by": "text",
-      "value": "Recipes",
-      "match": "exact"
-    },
-    "back_states": [
-      "s2",
-      "s3",
-      "s4",
-      "s5",
-      "s6",
-      "s7",
-      "s8",
-      "s9",
-      "s10",
-      "s11",
-      "s12",
-      "s13",
-      "s14",
-      "s15",
-      "s16",
-      "s17",
-      "s18",
-      "s19",
-      "s20",
-      "s21"
-    ]
-  },
   "strip_app_prefix": [
-    "open broccoli and",
-    "open broccoli to",
-    "open the broccoli app and",
-    "open the broccoli app to",
-    "launch broccoli and",
-    "launch the broccoli app and"
+    "open broccoli app and",
+    "open the broccoli app and"
   ],
   "strip_app_suffix": [
-    "on broccoli",
-    "in broccoli",
-    "on the broccoli app",
-    "in the broccoli app"
+    "in broccoli app",
+    "in the broccoli app",
+    "in broccoli"
   ],
   "missions": [
     {
+      "kind": "delete_recipe_one",
+      "pattern": "^(?:please\\s+)?delete\\s+the\\s+following\\s+recipes?\\s+from\\s+broccoli\\s+app:\\s*(?P<title>[^,]+?)\\s*\\.?$",
+      "fields": {
+        "title": "text"
+      },
+      "engine_task": "delete recipe"
+    },
+    {
+      "kind": "delete_recipe_three",
+      "pattern": "^(?:please\\s+)?delete\\s+the\\s+following\\s+recipes?\\s+from\\s+broccoli\\s+app:\\s*(?P<e1>.+?),\\s*(?P<e2>.+?),\\s*(?P<e3>.+?)\\s*\\.?$",
+      "fields": {
+        "e1": "text",
+        "e2": "text",
+        "e3": "text"
+      },
+      "engine_task": "delete three recipes"
+    },
+    {
       "kind": "add_recipe",
-      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+recipes?\\s*:\\s*(?:title\\s*\\|\\s*description\\s*\\|\\s*servings\\s*\\|\\s*preparation\\s*time\\s*\\|\\s*ingredients\\s*\\|\\s*directions\\s+)?(?P<title>[^|]+?)\\s*\\|\\s*(?P<description>[^|]+?)\\s*\\|\\s*(?P<servings>[^|]+?)\\s*\\|\\s*(?P<preptime>[^|]+?)\\s*\\|\\s*(?P<ingredients>[^|]+?)\\s*\\|\\s*(?P<directions>[^|]+?)\\s*$",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+recipes\\s+into\\s+the\\s+broccoli\\s+app:\\s*recipe:\\s*(?P<title>.+?)\\s+description:\\s*(?P<description>.+?)\\s+servings:\\s*(?P<servings>.+?)\\s+preparationTime:\\s*(?P<prep>.+?)\\s+ingredients:\\s*(?P<ingredients>.+?)\\s+directions:\\s*(?P<directions>[^|]+?)\\s*$",
       "fields": {
         "title": "text",
         "description": "text",
         "servings": "text",
-        "preptime": "text",
+        "prep": "text",
         "ingredients": "text",
         "directions": "text"
       },
       "engine_task": "add recipe"
     },
     {
-      "kind": "delete_recipe",
-      "pattern": "^(?:please\\s+)?delete\\s+the\\s+following\\s+recipes?(?:\\s+from\\s+(?:the\\s+)?broccoli(?:\\s+app)?)?\\s*:\\s*(?P<title>[^,]+?)\\s*\\.?\\s*$",
+      "kind": "add_recipe",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+recipes\\s+into\\s+the\\s+broccoli\\s+app:\\s*title\\|description\\|servings\\|preparationTime\\|ingredients\\|directions\\s+(?P<title>[^|]+?)\\|(?P<description>[^|]+?)\\|(?P<servings>[^|]+?)\\|(?P<prep>[^|]+?)\\|(?P<ingredients>[^|]+?)\\|(?P<directions>[^|]+?)\\s*$",
       "fields": {
-        "title": "text"
+        "title": "text",
+        "description": "text",
+        "servings": "text",
+        "prep": "text",
+        "ingredients": "text",
+        "directions": "text"
       },
-      "engine_task": "delete recipe"
+      "engine_task": "add recipe"
+    },
+    {
+      "kind": "add_recipe_three",
+      "pattern": "^(?:please\\s+)?Add\\s+the\\s+following\\s+recipes\\s+into\\s+the\\s+Broccoli\\s+app:\\s*Recipe:\\s*(?P<t1>[^\\n]+?)\\s+description:\\s*(?P<d1>[^\\n]+?)\\s+servings:\\s*(?P<s1>[^\\n]+?)\\s+preparationTime:\\s*(?P<p1>[^\\n]+?)\\s+ingredients:\\s*(?P<i1>[^\\n]+?)\\s+directions:\\s*(?P<z1>[^\\n]+?)\\s+Recipe:\\s*(?P<t2>[^\\n]+?)\\s+description:\\s*(?P<d2>[^\\n]+?)\\s+servings:\\s*(?P<s2>[^\\n]+?)\\s+preparationTime:\\s*(?P<p2>[^\\n]+?)\\s+ingredients:\\s*(?P<i2>[^\\n]+?)\\s+directions:\\s*(?P<z2>[^\\n]+?)\\s+Recipe:\\s*(?P<t3>[^\\n]+?)\\s+description:\\s*(?P<d3>[^\\n]+?)\\s+servings:\\s*(?P<s3>[^\\n]+?)\\s+preparationTime:\\s*(?P<p3>[^\\n]+?)\\s+ingredients:\\s*(?P<i3>[^\\n]+?)\\s+directions:\\s*(?P<z3>[^\\n]+?)\\s*$",
+      "fields": {
+        "t1": "text",
+        "d1": "text",
+        "s1": "text",
+        "p1": "text",
+        "i1": "text",
+        "z1": "text",
+        "t2": "text",
+        "d2": "text",
+        "s2": "text",
+        "p2": "text",
+        "i2": "text",
+        "z2": "text",
+        "t3": "text",
+        "d3": "text",
+        "s3": "text",
+        "p3": "text",
+        "i3": "text",
+        "z3": "text"
+      },
+      "keep_lines": true,
+      "engine_task": "add three recipes"
+    },
+    {
+      "kind": "add_recipe_three",
+      "pattern": "^(?:please\\s+)?Add\\s+the\\s+following\\s+recipes\\s+into\\s+the\\s+Broccoli\\s+app:\\s*title\\|description\\|servings\\|preparationTime\\|ingredients\\|directions\\s+(?P<t1>[^|\\r\\n]+?)\\|(?P<d1>[^|\\r\\n]+?)\\|(?P<s1>[^|\\r\\n]+?)\\|(?P<p1>[^|\\r\\n]+?)\\|(?P<i1>[^|\\r\\n]+?)\\|(?P<z1>[^\\r\\n]+?)\\s+(?P<t2>[^|\\r\\n]+?)\\|(?P<d2>[^|\\r\\n]+?)\\|(?P<s2>[^|\\r\\n]+?)\\|(?P<p2>[^|\\r\\n]+?)\\|(?P<i2>[^|\\r\\n]+?)\\|(?P<z2>[^\\r\\n]+?)\\s+(?P<t3>[^|\\r\\n]+?)\\|(?P<d3>[^|\\r\\n]+?)\\|(?P<s3>[^|\\r\\n]+?)\\|(?P<p3>[^|\\r\\n]+?)\\|(?P<i3>[^|\\r\\n]+?)\\|(?P<z3>[^\\r\\n]+?)\\s*$",
+      "fields": {
+        "t1": "text",
+        "d1": "text",
+        "s1": "text",
+        "p1": "text",
+        "i1": "text",
+        "z1": "text",
+        "t2": "text",
+        "d2": "text",
+        "s2": "text",
+        "p2": "text",
+        "i2": "text",
+        "z2": "text",
+        "t3": "text",
+        "d3": "text",
+        "s3": "text",
+        "p3": "text",
+        "i3": "text",
+        "z3": "text"
+      },
+      "keep_lines": true,
+      "engine_task": "add three recipes"
+    },
+    {
+      "kind": "delete_duplicate_recipes",
+      "pattern": "^delete\\s+all\\s+but\\s+one\\s+of\\s+any\\s+recipes\\s+in\\s+the\\s+broccoli\\s+app\\s+that\\s+are\\s+exact\\s+duplicates,?\\s+ensuring\\s+at\\s+least\\s+one\\s+instance\\s+of\\s+each\\s+unique\\s+recipe\\s+remains\\.?$",
+      "fields": {},
+      "engine_task": "delete duplicate recipes"
+    },
+    {
+      "kind": "delete_recipes_with_constraint",
+      "pattern": "^delete\\s+the\\s+recipes\\s+from\\s+broccoli\\s+app\\s+that\\s+use\\s+(?P<ingredient>.+?)\\s+in\\s+the\\s+directions\\.?$",
+      "fields": {
+        "ingredient": "text"
+      },
+      "engine_task": "delete recipes using ingredient in directions"
+    },
+    {
+      "kind": "add_recipes_from_markor_prep",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+recipes\\s+from\\s+recipes\\.txt\\s+in\\s+markor\\s+that\\s+take\\s+(?P<prep>[A-Za-z0-9 ]+?)\\s+to\\s+prepare\\s+into\\s+the\\s+broccoli\\s+recipe\\s+app\\.?$",
+      "fields": {
+        "prep": "text"
+      },
+      "engine_task": "add recipes from Markor matching prep time"
+    },
+    {
+      "kind": "add_recipes_from_markor",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+recipes\\s+from\\s+recipes\\.txt\\s+in\\s+markor\\s+to\\s+the\\s+broccoli\\s+recipe\\s+app\\.?$",
+      "fields": {},
+      "defaults": {
+        "prep": "[^\\r\\n|]+"
+      },
+      "engine_task": "add recipes from Markor"
+    },
+    {
+      "kind": "add_recipes_from_image",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+recipes\\s+from\\s+recipes\\.jpg\\s+in\\s+simple\\s+gallery\\s+pro\\s+to\\s+the\\s+broccoli\\s+recipe\\s+app\\.?$",
+      "fields": {},
+      "engine_task": "add recipes from Simple Gallery image"
     }
   ],
   "mask_vars": [
-    "title",
+    "d1",
+    "d2",
+    "d3",
     "description",
-    "servings",
-    "preptime",
+    "directions",
+    "e1",
+    "e2",
+    "e3",
+    "i1",
+    "i2",
+    "i3",
+    "ingredient",
     "ingredients",
-    "directions"
+    "p1",
+    "p2",
+    "p3",
+    "prep",
+    "s1",
+    "s2",
+    "s3",
+    "servings",
+    "t1",
+    "t2",
+    "t3",
+    "title",
+    "z1",
+    "z2",
+    "z3"
   ],
   "task_mask": true,
   "label_cues": {
-    "add_recipe": [
-      "add"
+    "delete_recipe_one": [
+      "delete",
+      "recipe"
     ],
-    "delete_recipe": [
-      "delete"
-    ]
-  },
-  "kind_terminals": {
-    "add_recipe": [
-      "s16"
+    "delete_recipe_three": [
+      "delete",
+      "recipe"
     ],
-    "delete_recipe": [
-      "s19"
+    "add_recipe": [
+      "add",
+      "recipe"
+    ],
+    "add_recipe_three": [
+      "add",
+      "recipe"
+    ],
+    "delete_duplicate_recipes": [
+      "delete",
+      "duplicates",
+      "recipe"
+    ],
+    "delete_recipes_with_constraint": [
+      "delete",
+      "recipes",
+      "ingredient",
+      "directions"
+    ],
+    "add_recipes_from_markor": [
+      "add",
+      "recipes",
+      "markor",
+      "broccoli"
+    ],
+    "add_recipes_from_markor_prep": [
+      "add",
+      "recipes",
+      "markor",
+      "broccoli",
+      "prep"
+    ],
+    "add_recipes_from_image": [
+      "recipes.jpg",
+      "simple gallery",
+      "broccoli",
+      "recipes"
     ]
-  },
-  "requires_typed": {
-    "add_recipe": "s15",
-    "delete_recipe": "s18"
   },
   "finish_states": [
-    "s16",
-    "s19"
+    "sDupList"
   ],
-  "out_of_scope_vars": {},
+  "out_of_scope_vars": {
+    "delete_recipe_one": "Deletes one recipe opened from the card list; the DELETE confirmation is approval-gated.",
+    "delete_recipe_three": "Deletes three named recipe cards in order, each More options -> Delete -> DELETE confirmation approval-gated; third ends with then.",
+    "add_recipe": "Adds one recipe through the New Recipe form: fills title, description, servings, preparation time, ingredients and directions then taps SAVE (then).",
+    "add_recipe_three": "Adds three recipes from a multiline text-block or CSV goal sequentially through New Recipe forms and SAVE.",
+    "delete_duplicate_recipes": "Finds the second recipe card whose title and card description match another visible card, opens detail, deletes it and confirms with approval.",
+    "delete_recipes_with_constraint": "When the recipe list has no recipe mentioning the ingredient in its directions, finishes without changes.",
+    "add_recipes_from_markor": "Reads recipes.txt from Markor, captures all three recipes (text-block or CSV), then fills and saves all three in Broccoli.",
+    "add_recipes_from_markor_prep": "Reads recipes.txt from Markor, filters recipes whose preparationTime matches the requested time, captures the three matches (text-block or CSV), and saves them in Broccoli.",
+    "add_recipes_from_image": "Opens recipes.jpg in Simple Gallery Pro, reads OCR text into three recipe records, then fills and saves them in Broccoli."
+  },
   "error_texts": [],
-  "evidence_prefix": "broccoli"
+  "evidence_prefix": "broccoli",
+  "outcomes": {
+    "sDupList:delete_recipes_with_constraint": "No matching recipes."
+  },
+  "ui_packages": [
+    "com.simplemobiletools.gallery.pro",
+    "net.gsantner.markor"
+  ]
 }

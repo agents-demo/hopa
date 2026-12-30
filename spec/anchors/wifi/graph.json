@@ -1,0 +1,249 @@
+{
+  "meta": {
+    "app": "Wi-Fi",
+    "package": "com.android.settings",
+    "screen": "1080x2400",
+    "states": "4",
+    "transitions": "6",
+    "task": "Turn Wi-Fi on or off through Settings, or turn Wi-Fi on then open an app",
+    "note": "Split from the emulator Settings graph (1080x2400): Settings home -> Network & internet -> Internet -> Wi-Fi switch. Checked/unchecked states are terminals for on/off; the opposite state taps the switch and lands in the target terminal. wifi_on_open_app turns Wi-Fi on, then launches the named app (camera/clock/contacts/settings/dialer) and finishes.",
+    "generated_from": "live uiautomator dumps of com.android.settings",
+    "synthetic_states": []
+  },
+  "states": [
+    {
+      "id": "s1",
+      "label": "Settings home - Network & internet and Connected devices rows",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "settings_homepage_container"
+          },
+          {
+            "kind": "text",
+            "value": "Settings",
+            "id": "homepage_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "search_action_bar"
+          },
+          {
+            "kind": "text",
+            "value": "Network & internet"
+          },
+          {
+            "kind": "text",
+            "value": "Connected devices"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "settings_homepage_container",
+          "homepage_title",
+          "search_action_bar",
+          "main_content"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(Network & internet)",
+          "target": "Network & internet settings row",
+          "find": {
+            "by": "text",
+            "value": "Network & internet",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Settings launches on the home list with Network & internet and Connected devices near the top."
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "Network & internet page - Internet and Airplane mode rows",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Internet",
+            "id": "title"
+          },
+          {
+            "kind": "text",
+            "value": "Airplane mode",
+            "id": "title"
+          },
+          {
+            "kind": "has_id",
+            "value": "action_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar",
+          "main_content",
+          "title",
+          "switch_widget"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3on",
+          "op": "click",
+          "action": "ui.click(Internet)",
+          "target": "Internet row on the Network & internet page",
+          "find": {
+            "by": "text",
+            "value": "Internet",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s1",
+          "op": "press",
+          "key": "BACK",
+          "action": "ui.back(to Settings home)",
+          "target": "Back from Network & internet to Settings home",
+          "find": null
+        }
+      ],
+      "explored": [
+        "The Network page also has Calls & SMS, SIMs, Airplane mode, Hotspot, Data Saver, VPN."
+      ]
+    },
+    {
+      "id": "s3on",
+      "label": "Internet page - Wi-Fi switch ON",
+      "final": true,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "android:id/switch_widget"
+          },
+          {
+            "kind": "checked_id",
+            "value": "android:id/switch_widget"
+          },
+          {
+            "kind": "text",
+            "value": "Wi-Fi",
+            "id": "title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar",
+          "switch_widget",
+          "title",
+          "recycler_view"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3off",
+          "op": "click",
+          "action": "ui.click(the Wi-Fi switch)",
+          "target": "Wi-Fi switch (turns Wi-Fi off)",
+          "find": {
+            "by": "point",
+            "value": [
+              965,
+              889
+            ]
+          },
+          "wait_ms": 1500
+        },
+        {
+          "to": "s3on",
+          "op": "launch",
+          "action": "ui.launch(the target app after Wi-Fi is on)",
+          "target": "launch the app named in the goal",
+          "find": null,
+          "text": "${app_package}",
+          "wait_ms": 500,
+          "then": "Done: Wi-Fi is on and opened the ${app} app."
+        }
+      ],
+      "explored": [
+        "Wi-Fi is on when the Internet page switch is checked."
+      ]
+    },
+    {
+      "id": "s3off",
+      "label": "Internet page - Wi-Fi switch OFF",
+      "final": true,
+      "identify": {
+        "priority": 61,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "android:id/switch_widget"
+          },
+          {
+            "kind": "unchecked_id",
+            "value": "android:id/switch_widget"
+          },
+          {
+            "kind": "text",
+            "value": "Wi-Fi",
+            "id": "title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar",
+          "switch_widget",
+          "title",
+          "recycler_view"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3on",
+          "op": "click",
+          "action": "ui.click(the Wi-Fi switch)",
+          "target": "Wi-Fi switch (turns Wi-Fi on)",
+          "find": {
+            "by": "point",
+            "value": [
+              965,
+              889
+            ]
+          },
+          "wait_ms": 1500
+        },
+        {
+          "to": "s2",
+          "op": "press",
+          "key": "BACK",
+          "action": "ui.back(to Network & internet)",
+          "target": "Back from Internet to Network & internet after turning Wi-Fi off",
+          "find": null
+        }
+      ],
+      "explored": [
+        "Wi-Fi is off when the Internet page switch is unchecked."
+      ]
+    }
+  ]
+}

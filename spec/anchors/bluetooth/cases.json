@@ -1,0 +1,127 @@
+{
+  "name": "Bluetooth - next-state cases",
+  "provenance": "Cases cover Settings home -> Connected devices -> Connection preferences -> Bluetooth Use Bluetooth switch on/off.",
+  "cases": [
+    {
+      "id": "c01-bt-on-home",
+      "task": "Turn bluetooth on.",
+      "kind": "bluetooth_on",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s5",
+        "s6",
+        "s7on",
+        "s7off",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c02-bt-on-prefs",
+      "task": "Turn bluetooth on.",
+      "kind": "bluetooth_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s5"
+      ],
+      "options": [
+        "s6",
+        "s7on",
+        "s7off",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c03-bt-on-page",
+      "task": "Turn bluetooth on.",
+      "kind": "bluetooth_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s5",
+        "s6"
+      ],
+      "options": [
+        "s7on",
+        "s7off",
+        "finish"
+      ],
+      "expected": "s7on"
+    },
+    {
+      "id": "c04-bt-on-flip",
+      "task": "Turn bluetooth on.",
+      "kind": "bluetooth_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s5",
+        "s6",
+        "s7off"
+      ],
+      "options": [
+        "s7on",
+        "finish"
+      ],
+      "expected": "s7on"
+    },
+    {
+      "id": "c05-bt-on-done",
+      "task": "Turn bluetooth on.",
+      "kind": "bluetooth_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s5",
+        "s6",
+        "s7off",
+        "s7on"
+      ],
+      "options": [
+        "s7off",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c06-bt-off-flip",
+      "task": "Turn bluetooth off.",
+      "kind": "bluetooth_off",
+      "question": "",
+      "calls": [
+        "s1",
+        "s5",
+        "s6",
+        "s7on"
+      ],
+      "options": [
+        "s7off",
+        "finish"
+      ],
+      "expected": "s7off"
+    },
+    {
+      "id": "c07-bt-off-done",
+      "task": "Turn bluetooth off.",
+      "kind": "bluetooth_off",
+      "question": "",
+      "calls": [
+        "s1",
+        "s5",
+        "s6",
+        "s7on",
+        "s7off"
+      ],
+      "options": [
+        "s7on",
+        "finish"
+      ],
+      "expected": "finish"
+    }
+  ]
+}

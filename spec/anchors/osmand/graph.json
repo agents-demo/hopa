@@ -38,7 +38,7 @@
           },
           {
             "kind": "has_id",
-            "value": "net.osmand:id/map_hud_container"
+            "value": "net.osmand:id/map_zoom_in_button"
           },
           {
             "kind": "none_id",
@@ -172,15 +172,11 @@
           },
           {
             "kind": "has_id",
-            "value": "net.osmand:id/show_on_map_fab"
-          },
-          {
-            "kind": "has_id",
-            "value": "net.osmand:id/search_result_filter_chips"
-          },
-          {
-            "kind": "has_id",
             "value": "net.osmand:id/searchListItemLayout"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.osmand:id/title"
           },
           {
             "kind": "none_id",
@@ -275,12 +271,12 @@
           "to": "s4",
           "op": "click",
           "action": "ui.click(first search result)",
-          "target": "Top search result row (fallback when the localized title does not repeat the query text)",
+          "target": "Top search result title (fallback when the localized title does not repeat the query text)",
           "find": {
             "by": "resource-id",
-            "value": "net.osmand:id/searchListItemLayout",
+            "value": "net.osmand:id/title",
             "match": "exact",
-            "child_index": 0
+            "max_y": 600
           },
           "wait_ms": 2500
         }
@@ -303,15 +299,11 @@
           },
           {
             "kind": "has_id",
-            "value": "net.osmand:id/show_on_map_fab"
-          },
-          {
-            "kind": "has_id",
-            "value": "net.osmand:id/search_result_filter_chips"
-          },
-          {
-            "kind": "has_id",
             "value": "net.osmand:id/searchListItemLayout"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.osmand:id/title"
           },
           {
             "kind": "none_id",
@@ -486,6 +478,7 @@
             "match": "exact",
             "child_index": 1
           },
+          "then": "Done: location marker added.",
           "wait_ms": 2000
         },
         {
@@ -499,6 +492,7 @@
             "match": "exact",
             "tap": "clickable_ancestor"
           },
+          "then": "Done: location marker added.",
           "wait_ms": 2000
         }
       ],

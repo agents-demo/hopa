@@ -1,0 +1,270 @@
+{
+  "meta": {
+    "app": "Bluetooth",
+    "package": "com.android.settings",
+    "screen": "1080x2400",
+    "states": "5",
+    "transitions": "5",
+    "task": "Turn Bluetooth on or off through Settings",
+    "note": "Split from the emulator Settings graph (1080x2400): Settings home -> Connected devices -> Connection preferences -> Bluetooth -> Use Bluetooth switch. Checked/unchecked states are terminals for on/off; the opposite state taps the switch and lands in the target terminal.",
+    "generated_from": "live uiautomator dumps of com.android.settings",
+    "synthetic_states": []
+  },
+  "states": [
+    {
+      "id": "s1",
+      "label": "Settings home - Network & internet and Connected devices rows",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "settings_homepage_container"
+          },
+          {
+            "kind": "text",
+            "value": "Settings",
+            "id": "homepage_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "search_action_bar"
+          },
+          {
+            "kind": "text",
+            "value": "Network & internet"
+          },
+          {
+            "kind": "text",
+            "value": "Connected devices"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "settings_homepage_container",
+          "homepage_title",
+          "search_action_bar",
+          "main_content"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(Connected devices)",
+          "target": "Connected devices settings row",
+          "find": {
+            "by": "text",
+            "value": "Connected devices",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Settings launches on the home list with Network & internet and Connected devices near the top."
+      ]
+    },
+    {
+      "id": "s5",
+      "label": "Connected devices page - Connection preferences row",
+      "final": false,
+      "identify": {
+        "priority": 35,
+        "conditions": [
+          {
+            "kind": "desc",
+            "value": "Connected devices"
+          },
+          {
+            "kind": "text",
+            "value": "Connection preferences",
+            "id": "title"
+          },
+          {
+            "kind": "text",
+            "value": "Pair new device",
+            "id": "title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar",
+          "main_content",
+          "title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "click",
+          "action": "ui.click(Connection preferences)",
+          "target": "Connection preferences row on Connected devices",
+          "find": {
+            "by": "text",
+            "value": "Connection preferences",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Connected devices shows Pair new device, Saved devices, Connection preferences, visibility banner."
+      ]
+    },
+    {
+      "id": "s6",
+      "label": "Connection preferences page - Bluetooth and Cast rows",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Bluetooth",
+            "id": "title"
+          },
+          {
+            "kind": "text",
+            "value": "Cast",
+            "id": "title"
+          },
+          {
+            "kind": "text",
+            "value": "Nearby Share",
+            "id": "title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar",
+          "main_content",
+          "title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s7on",
+          "op": "click",
+          "action": "ui.click(Bluetooth)",
+          "target": "Bluetooth row on Connection preferences",
+          "find": {
+            "by": "text",
+            "value": "Bluetooth",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Connection preferences lists Bluetooth, Cast, Printing, Chromebook, Nearby Share, Android Auto."
+      ]
+    },
+    {
+      "id": "s7on",
+      "label": "Bluetooth page - Use Bluetooth switch ON",
+      "final": true,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "android:id/switch_widget"
+          },
+          {
+            "kind": "checked_id",
+            "value": "android:id/switch_widget"
+          },
+          {
+            "kind": "text",
+            "value": "Use Bluetooth"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar",
+          "switch_bar",
+          "switch_widget",
+          "main_content"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s7off",
+          "op": "click",
+          "action": "ui.click(the Use Bluetooth switch)",
+          "target": "Use Bluetooth switch (turns Bluetooth off)",
+          "find": {
+            "by": "point",
+            "value": [
+              912,
+              738
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Bluetooth is on when the Use Bluetooth switch is checked."
+      ]
+    },
+    {
+      "id": "s7off",
+      "label": "Bluetooth page - Use Bluetooth switch OFF",
+      "final": true,
+      "identify": {
+        "priority": 61,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "android:id/switch_widget"
+          },
+          {
+            "kind": "unchecked_id",
+            "value": "android:id/switch_widget"
+          },
+          {
+            "kind": "text",
+            "value": "Use Bluetooth"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar",
+          "switch_bar",
+          "switch_widget",
+          "main_content"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s7on",
+          "op": "click",
+          "action": "ui.click(the Use Bluetooth switch)",
+          "target": "Use Bluetooth switch (turns Bluetooth on)",
+          "find": {
+            "by": "point",
+            "value": [
+              912,
+              738
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Bluetooth is off when the Use Bluetooth switch is unchecked."
+      ]
+    }
+  ]
+}

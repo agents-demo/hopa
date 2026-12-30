@@ -1,0 +1,123 @@
+{
+  "name": "Wi-Fi - next-state cases",
+  "provenance": "Cases cover Settings home -> Network & internet -> Internet Wi-Fi switch on/off, and wifi_on_open_app launching the named app after Wi-Fi is on.",
+  "cases": [
+    {
+      "id": "c01-wifi-on-home",
+      "task": "Turn wifi on.",
+      "kind": "wifi_on",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "s3on",
+        "s3off",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c02-wifi-on-internet",
+      "task": "Turn wifi on.",
+      "kind": "wifi_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3on",
+        "s3off",
+        "s1",
+        "finish"
+      ],
+      "expected": "s3on"
+    },
+    {
+      "id": "c03-wifi-on-flip",
+      "task": "Turn wifi on.",
+      "kind": "wifi_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3off"
+      ],
+      "options": [
+        "s3on",
+        "finish"
+      ],
+      "expected": "s3on"
+    },
+    {
+      "id": "c04-wifi-on-done",
+      "task": "Turn wifi on.",
+      "kind": "wifi_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3off",
+        "s3on"
+      ],
+      "options": [
+        "s3off",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c05-wifi-off-flip",
+      "task": "Turn wifi off.",
+      "kind": "wifi_off",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3on"
+      ],
+      "options": [
+        "s3off",
+        "finish"
+      ],
+      "expected": "s3off"
+    },
+    {
+      "id": "c06-wifi-off-done",
+      "task": "Turn wifi off.",
+      "kind": "wifi_off",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3on",
+        "s3off"
+      ],
+      "options": [
+        "s3on",
+        "s2",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c07-wifi-on-open-app",
+      "task": "Turn on Wifi, then open the settings app",
+      "kind": "wifi_on_open_app",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3on"
+      ],
+      "options": [
+        "s3on",
+        "s3off",
+        "finish"
+      ],
+      "expected": "s3on"
+    }
+  ]
+}

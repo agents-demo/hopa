@@ -28,7 +28,7 @@
     },
     {
       "id": "r03-create-ext",
-      "decision": "s2_ready",
+      "decision": "s2_ready_focused",
       "intent_kind": "mission_kind",
       "intent_value": [
         "create_note",
@@ -36,7 +36,7 @@
       ],
       "progress_kind": "last_call",
       "probability": 0.95,
-      "description": "Dialog with non-matching extension -> type '.${ext}'",
+      "description": "Dialog with non-matching extension -> type '${ext}'",
       "progress_value": "s2_name_set"
     },
     {
@@ -50,6 +50,18 @@
       "probability": 0.95,
       "description": "Dialog ready -> tap OK",
       "progress_value": "s2_ready"
+    },
+    {
+      "id": "r04b-create-ok-focused",
+      "decision": "s_editor_clean",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_note"
+      ],
+      "progress_kind": "last_call",
+      "probability": 0.95,
+      "description": "Dialog ready after editing the extension field -> tap OK",
+      "progress_value": "s2_ready_focused"
     },
     {
       "id": "r05-create-type",
@@ -105,8 +117,7 @@
       "decision": "s_editor_dirty_header",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "edit_top",
-        "add_note_header"
+        "edit_top"
       ],
       "progress_kind": "last_call",
       "probability": 0.95,
@@ -114,12 +125,47 @@
       "progress_value": "s_editor_clean"
     },
     {
+      "id": "r11b-add-header-insert",
+      "decision": "s_editor_dirty_header_blank",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_note_header"
+      ],
+      "progress_kind": "last_call",
+      "probability": 0.95,
+      "description": "Clean editor -> prepend the requested header and a blank line",
+      "progress_value": "s_editor_clean"
+    },
+    {
+      "id": "r12b-add-header-save",
+      "decision": "s_editor_saved_header_blank",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_note_header"
+      ],
+      "progress_kind": "last_call",
+      "probability": 0.95,
+      "description": "Header and blank line entered -> tap Save",
+      "progress_value": "s_editor_dirty_header_blank"
+    },
+    {
+      "id": "r13b-add-header-finish",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_note_header"
+      ],
+      "progress_kind": "last_call",
+      "probability": 0.98,
+      "description": "Saved editor starts with the header and a blank line -> goal reached",
+      "progress_value": "s_editor_saved_header_blank"
+    },
+    {
       "id": "r12-header-save",
       "decision": "s_editor_saved_header",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "edit_top",
-        "add_note_header"
+        "edit_top"
       ],
       "progress_kind": "last_call",
       "probability": 0.95,
@@ -131,8 +177,7 @@
       "decision": "finish",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "edit_top",
-        "add_note_header"
+        "edit_top"
       ],
       "progress_kind": "last_call",
       "probability": 0.98,
@@ -392,28 +437,28 @@
       "progress_value": "s1"
     },
     {
-      "id": "r71-delall-more",
-      "decision": "s_selection_more",
+      "id": "r71-delall-select-next",
+      "decision": "s_selection_multi",
       "intent_kind": "mission_kind",
       "intent_value": [
         "delete_all_notes"
       ],
       "progress_kind": "last_call",
       "probability": 0.95,
-      "description": "Selection bar -> open More options",
+      "description": "One note selected -> tap another unselected File row to add it to the selection",
       "progress_value": "s_selection"
     },
     {
-      "id": "r72-delall-selectall",
-      "decision": "s_selection_all",
+      "id": "r72-delall-select-more",
+      "decision": "s_selection_multi",
       "intent_kind": "mission_kind",
       "intent_value": [
         "delete_all_notes"
       ],
       "progress_kind": "last_call",
       "probability": 0.95,
-      "description": "Selection menu -> Select all",
-      "progress_value": "s_selection_more"
+      "description": "Several notes selected with File rows remaining -> tap the next unselected row",
+      "progress_value": "s_selection_multi"
     },
     {
       "id": "r73-delall-delete",
@@ -424,20 +469,8 @@
       ],
       "progress_kind": "last_call",
       "probability": 0.95,
-      "description": "All items selected -> tap Delete",
+      "description": "Every note row is selected -> tap Delete",
       "progress_value": "s_selection_all"
-    },
-    {
-      "id": "r73b-delall-single-delete",
-      "decision": "s_delete_confirm",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "delete_all_notes"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.97,
-      "description": "Select all with a single note keeps the single-selection toolbar but history shows the menu ran -> tap Delete",
-      "progress_value": "s_selection_more"
     },
     {
       "id": "r74-delall-confirm",
@@ -560,6 +593,18 @@
       "progress_value": "s1"
     },
     {
+      "id": "r91-move-scroll",
+      "decision": "s_folder_source_absent",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_note"
+      ],
+      "progress_kind": "last_call",
+      "probability": 0.95,
+      "description": "Source folder without the target visible -> scroll the list down to find it (until the move commit is in history)",
+      "progress_value": "s_folder_source_absent"
+    },
+    {
       "id": "r91-move-select",
       "decision": "s_selection",
       "intent_kind": "mission_kind",
@@ -638,9 +683,9 @@
       "intent_value": [
         "move_note"
       ],
-      "progress_kind": "last_call",
+      "progress_kind": "history_has",
       "probability": 0.98,
-      "description": "Source folder no longer lists the moved note -> goal reached",
+      "description": "Move commit is in history and the source folder no longer lists the note -> goal reached",
       "progress_value": "s_move_done"
     },
     {
@@ -726,6 +771,18 @@
       "probability": 0.95,
       "description": "Dialog ready -> tap OK",
       "progress_value": "s2_ready"
+    },
+    {
+      "id": "ra6b-merge-ok-focused",
+      "decision": "s_editor_clean",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "last_call",
+      "probability": 0.95,
+      "description": "Dialog ready after editing the extension field -> tap OK",
+      "progress_value": "s2_ready_focused"
     },
     {
       "id": "ra7-merge-type",

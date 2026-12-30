@@ -1,1974 +1,982 @@
 {
   "name": "Retro Music - next-state rules",
-  "provenance": "Hand-written from the live Retro Music 7.0.3 state graph (code.name.monkey.retromusic, Android 12, 1080x2179). Rules key on the parsed mission kind and the current UI progress state or history marker, never on free-form prompt text or concrete playlist/song values. create_playlist covers both RetroCreatePlaylist and RetroSavePlaylist wording: search song1, overflow -> Add to playlist -> New playlist -> type name -> Create, then add song2 and song3 to the created playlist from the Add to playlist dialog, then open the created playlist detail (final); create_playlist_one does the same setup for one song and goes straight from the search result to the Playlists grid and its playlist detail (final). add_to_queue searches each song in order and uses overflow -> Add to playing queue, then opens the mini player and the Now Playing queue (final); add_to_queue_one queues the one song and opens the queue directly (final). playlist_duration takes the requested duration bounds as mission parameters (durationmin/durationmax) and supports ranges that contain the fixed 12-song library subset Bright Lights through Heartbeat Away (47:56), selected in multi-select order and turned into a new playlist from the selection overflow menu; the playlists grid tile with 12 Songs and 47:56 is the final state. Overlay states (overflow menu and dialogs) identify by their menu/dialog text plus the underlying search query or selection marker; HOPA's accessibility observation merges popup windows with the app window, and these states have higher priority than the underlying screen states. Probabilities are ILLUSTRATIVE: assigned by hand from the graph transition structure, not estimated from held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state.",
+  "provenance": "Rules for AndroidWorld RetroPlayingQueue goals: Add 2-5 named songs, in order, to the Retro Music playing queue. The graph walks home -> Songs list, scrolls each target song row into view and opens its per-row menu -> Add to playing queue; the last song uses then. Rules key on mission_kind and stage history, never on song titles. Probabilities are illustrative hand estimates. create_playlist_N adds the same Songs/menu walk, then Add to playlist dialog: New playlist on song 1, existing playlist on later songs, final tap then. save_playlist_N finishes by Playlists tab -> playlist card menu -> Save as file -> DocumentsUI SAVE then.",
   "rules": [
     {
-      "id": "r-create-s_for_you-to-songs",
-      "decision": "s_songs",
+      "id": "r00-onboarding-lets-go",
+      "decision": "s0",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist"
+        "add_queue_2",
+        "add_queue_3",
+        "add_queue_4",
+        "add_queue_5",
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5",
+        "playlist_duration"
       ],
       "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "For you tab, create-playlist mission -> tap the Songs tab",
-      "progress_value": "s_for_you"
-    },
-    {
-      "id": "r-create-s_albums-to-songs",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "Albums tab, create-playlist mission -> tap the Songs tab",
-      "progress_value": "s_albums"
-    },
-    {
-      "id": "r-create-s_artists-to-songs",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "Artists tab, create-playlist mission -> tap the Songs tab",
-      "progress_value": "s_artists"
-    },
-    {
-      "id": "r-create-s_playlists-to-songs",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "Playlists tab, create-playlist mission -> tap the Songs tab",
-      "progress_value": "s_playlists"
-    },
-    {
-      "id": "r-create-s_songs-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs, create-playlist mission -> tap the search button",
-      "progress_value": "s_songs"
-    },
-    {
-      "id": "r-create-s_songs_top-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_top, create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_top"
-    },
-    {
-      "id": "r-create-s_songs_band1-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band1, create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_band1"
-    },
-    {
-      "id": "r-create-s_songs_band2-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band2, create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_band2"
-    },
-    {
-      "id": "r-create-s_songs_band3-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band3, create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_band3"
-    },
-    {
-      "id": "r-create-s_songs_band4-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band4, create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_band4"
-    },
-    {
-      "id": "r-create-s_songs_band5-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band5, create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_band5"
-    },
-    {
-      "id": "r-create-s_songs_band6-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band6, create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_band6"
-    },
-    {
-      "id": "r-create-s_songs_band7-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band7, create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_band7"
-    },
-    {
-      "id": "r-create-s_songs_band8-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band8, create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_band8"
-    },
-    {
-      "id": "r-create-s_songs_band9-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band9, create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_band9"
-    },
-    {
-      "id": "r-create-search-type-song1",
-      "decision": "s_sr1",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
+      "progress_value": "s10",
       "probability": 0.95,
-      "description": "Empty search screen -> type song1",
-      "progress_value": "s_search_idle"
+      "description": "first-run overview -> tap Let's go only, never Grant access"
     },
     {
-      "id": "r-create-search-any-back",
-      "decision": "s_songs",
+      "id": "r01-home-songs-tab",
+      "decision": "s1",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist"
+        "add_queue_2",
+        "add_queue_3",
+        "add_queue_4",
+        "add_queue_5",
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5",
+        "playlist_duration"
       ],
       "progress_kind": "last_call",
-      "probability": 0.9,
-      "description": "Restored search result for another query -> close search to Songs",
-      "progress_value": "s_search_result_any"
+      "progress_value": "s0",
+      "probability": 0.95,
+      "description": "home For you -> tap Songs bottom tab"
     },
     {
-      "id": "r-create-sr1-open-menu",
-      "decision": "s_menu1",
+      "id": "r02-open-song1",
+      "decision": "m1",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist"
+        "add_queue_2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.93,
+      "description": "Songs list -> open row menu for song 1"
+    },
+    {
+      "id": "r02-open-song2",
+      "decision": "m2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_2"
       ],
       "progress_kind": "history_has",
-      "probability": 0.9,
-      "description": "Search result for song1 -> tap its overflow menu",
-      "progress_value": "s_search_idle"
-    },
-    {
-      "id": "r-create-sr1-stale-back",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "Restored search result for song1 at mission start -> close search to Songs",
-      "progress_value": "s_sr1"
-    },
-    {
-      "id": "r-create-menu1-add-to-playlist",
-      "decision": "s_pick1",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
+      "progress_value": "m1",
       "probability": 0.96,
-      "description": "Song1 overflow menu -> Add to playlist",
-      "progress_value": "s_menu1"
+      "description": "after song 1 menu add -> open row menu for song 2"
     },
     {
-      "id": "r-create-pick1-new-playlist",
-      "decision": "s_new_name_dialog",
+      "id": "r02-add-song1-next",
+      "decision": "s1",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist"
+        "add_queue_2"
       ],
       "progress_kind": "last_call",
+      "progress_value": "m1",
       "probability": 0.95,
-      "description": "Add to playlist dialog (song1) -> New playlist",
-      "progress_value": "s_pick1"
+      "description": "song 1 popup -> Add to playing queue and stay on Songs"
     },
     {
-      "id": "r-create-new-dialog-type-name",
-      "decision": "s_new_name_filled",
+      "id": "r02-add-song2-done",
+      "decision": "s9",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist"
+        "add_queue_2"
       ],
       "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "New playlist dialog -> type the playlist name",
-      "progress_value": "s_new_name_dialog"
-    },
-    {
-      "id": "r-create-filled-click-create",
-      "decision": "s_sr1",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "New playlist name filled -> tap Create; playlist is created with song1 and the search result returns",
-      "progress_value": "s_new_name_filled"
-    },
-    {
-      "id": "r-create-sr1-after-add-song2",
-      "decision": "s_sr2",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.95,
-      "description": "Back on the search result after creating the playlist with song1 -> type song2",
-      "progress_value": "s_pick1"
-    },
-    {
-      "id": "r-create-sr2-open-menu",
-      "decision": "s_menu2",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.9,
-      "description": "Search result for song2 -> tap its overflow menu",
-      "progress_value": "s_pick1"
-    },
-    {
-      "id": "r-create-sr2-stale-back",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "Restored search result for song2 at mission start -> close search to Songs",
-      "progress_value": "s_sr2"
-    },
-    {
-      "id": "r-create-menu2-add-to-playlist",
-      "decision": "s_pick2",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.96,
-      "description": "Song2 overflow menu -> Add to playlist",
-      "progress_value": "s_menu2"
-    },
-    {
-      "id": "r-create-pick2-choose-playlist",
-      "decision": "s_sr2",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Add to playlist dialog (song2) -> tap the created playlist",
-      "progress_value": "s_pick2"
-    },
-    {
-      "id": "r-create-sr2-after-add-song3",
-      "decision": "s_sr3",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.95,
-      "description": "Back on the search result after adding song2 -> type song3",
-      "progress_value": "s_pick2"
-    },
-    {
-      "id": "r-create-sr3-open-menu",
-      "decision": "s_menu3",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.9,
-      "description": "Search result for song3 -> tap its overflow menu",
-      "progress_value": "s_pick2"
-    },
-    {
-      "id": "r-create-sr3-stale-back",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "Restored search result for song3 at mission start -> close search to Songs",
-      "progress_value": "s_sr3"
-    },
-    {
-      "id": "r-create-menu3-add-to-playlist",
-      "decision": "s_pick3",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.96,
-      "description": "Song3 overflow menu -> Add to playlist",
-      "progress_value": "s_menu3"
-    },
-    {
-      "id": "r-create-pick3-choose-playlist",
-      "decision": "s_sr3",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Add to playlist dialog (song3) -> tap the created playlist",
-      "progress_value": "s_pick3"
-    },
-    {
-      "id": "r-create-sr3-open-playlists",
-      "decision": "s_playlists",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.95,
-      "description": "Back on the search result after adding song3 -> tap the Playlists tab",
-      "progress_value": "s_pick3"
-    },
-    {
-      "id": "r-create-playlists-open-created",
-      "decision": "s_playlist_created",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.96,
-      "description": "Playlists grid -> tap the created playlist tile (final state)",
-      "progress_value": "s_pick3"
-    },
-    {
-      "id": "r-create-done-finish",
-      "decision": "finish",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist"
-      ],
-      "progress_kind": "last_call",
+      "progress_value": "m2",
       "probability": 0.97,
-      "description": "Playlist detail shows the created playlist with all three songs -> goal reached",
-      "progress_value": "s_playlist_created"
+      "description": "song 2 popup -> Add to playing queue then finish"
     },
     {
-      "id": "r-create-one-s_for_you-to-songs",
-      "decision": "s_songs",
+      "id": "r03-open-song1",
+      "decision": "m1",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist_one"
+        "add_queue_3"
       ],
       "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "For you tab, one-song create-playlist mission -> tap the Songs tab",
-      "progress_value": "s_for_you"
+      "progress_value": "s1",
+      "probability": 0.93,
+      "description": "Songs list -> open row menu for song 1"
     },
     {
-      "id": "r-create-one-s_albums-to-songs",
-      "decision": "s_songs",
+      "id": "r03-open-song2",
+      "decision": "m2",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "Albums tab, one-song create-playlist mission -> tap the Songs tab",
-      "progress_value": "s_albums"
-    },
-    {
-      "id": "r-create-one-s_artists-to-songs",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "Artists tab, one-song create-playlist mission -> tap the Songs tab",
-      "progress_value": "s_artists"
-    },
-    {
-      "id": "r-create-one-s_playlists-to-songs",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "Playlists tab, one-song create-playlist mission -> tap the Songs tab",
-      "progress_value": "s_playlists"
-    },
-    {
-      "id": "r-create-one-s_songs-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs, one-song create-playlist mission -> tap the search button",
-      "progress_value": "s_songs"
-    },
-    {
-      "id": "r-create-one-s_songs_top-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_top, one-song create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_top"
-    },
-    {
-      "id": "r-create-one-s_songs_band1-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band1, one-song create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_band1"
-    },
-    {
-      "id": "r-create-one-s_songs_band2-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band2, one-song create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_band2"
-    },
-    {
-      "id": "r-create-one-s_songs_band3-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band3, one-song create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_band3"
-    },
-    {
-      "id": "r-create-one-s_songs_band4-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band4, one-song create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_band4"
-    },
-    {
-      "id": "r-create-one-s_songs_band5-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band5, one-song create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_band5"
-    },
-    {
-      "id": "r-create-one-s_songs_band6-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band6, one-song create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_band6"
-    },
-    {
-      "id": "r-create-one-s_songs_band7-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band7, one-song create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_band7"
-    },
-    {
-      "id": "r-create-one-s_songs_band8-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band8, one-song create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_band8"
-    },
-    {
-      "id": "r-create-one-s_songs_band9-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band9, one-song create-playlist mission -> tap the search button",
-      "progress_value": "s_songs_band9"
-    },
-    {
-      "id": "r-create-one-search-type-song1",
-      "decision": "s_sr1",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Empty search screen -> type song1",
-      "progress_value": "s_search_idle"
-    },
-    {
-      "id": "r-create-one-search-any-back",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.9,
-      "description": "Restored search result for another query -> close search to Songs",
-      "progress_value": "s_search_result_any"
-    },
-    {
-      "id": "r-create-one-sr1-open-menu",
-      "decision": "s_menu1",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
+        "add_queue_3"
       ],
       "progress_kind": "history_has",
-      "probability": 0.9,
-      "description": "Search result for song1 -> tap its overflow menu",
-      "progress_value": "s_search_idle"
-    },
-    {
-      "id": "r-create-one-sr1-stale-back",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "Restored search result for song1 at mission start -> close search to Songs",
-      "progress_value": "s_sr1"
-    },
-    {
-      "id": "r-create-one-sr1-after-create-playlists",
-      "decision": "s_playlists",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.95,
-      "description": "Back on the search result after creating the playlist with song1 -> tap the Playlists tab",
-      "progress_value": "s_pick1"
-    },
-    {
-      "id": "r-create-one-menu1-add-to-playlist",
-      "decision": "s_pick1",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
+      "progress_value": "m1",
       "probability": 0.96,
-      "description": "Song1 overflow menu -> Add to playlist",
-      "progress_value": "s_menu1"
+      "description": "after song 1 menu add -> open row menu for song 2"
     },
     {
-      "id": "r-create-one-pick1-new-playlist",
-      "decision": "s_new_name_dialog",
+      "id": "r03-open-song3",
+      "decision": "m3",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Add to playlist dialog (song1) -> New playlist",
-      "progress_value": "s_pick1"
-    },
-    {
-      "id": "r-create-one-new-dialog-type-name",
-      "decision": "s_new_name_filled",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "New playlist dialog -> type the playlist name",
-      "progress_value": "s_new_name_dialog"
-    },
-    {
-      "id": "r-create-one-filled-click-create",
-      "decision": "s_sr1",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "New playlist name filled -> tap Create; playlist is created with song1 and the search result returns",
-      "progress_value": "s_new_name_filled"
-    },
-    {
-      "id": "r-create-one-playlists-open-created",
-      "decision": "s_playlist_created_one",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
+        "add_queue_3"
       ],
       "progress_kind": "history_has",
-      "probability": 0.96,
-      "description": "Playlists grid -> tap the created one-song playlist tile (final state)",
-      "progress_value": "s_pick1"
-    },
-    {
-      "id": "r-create-one-done-finish",
-      "decision": "finish",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "create_playlist_one"
-      ],
-      "progress_kind": "last_call",
+      "progress_value": "m2",
       "probability": 0.97,
-      "description": "Playlist detail shows the created playlist with the one song -> goal reached",
-      "progress_value": "s_playlist_created_one"
+      "description": "after song 2 menu add -> open row menu for song 3"
     },
     {
-      "id": "r-queue-s_for_you-to-songs",
-      "decision": "s_songs",
+      "id": "r03-add-song1-next",
+      "decision": "s1",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_to_queue"
+        "add_queue_3"
       ],
       "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "For you tab, playing-queue mission -> tap the Songs tab",
-      "progress_value": "s_for_you"
-    },
-    {
-      "id": "r-queue-s_albums-to-songs",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "Albums tab, playing-queue mission -> tap the Songs tab",
-      "progress_value": "s_albums"
-    },
-    {
-      "id": "r-queue-s_artists-to-songs",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "Artists tab, playing-queue mission -> tap the Songs tab",
-      "progress_value": "s_artists"
-    },
-    {
-      "id": "r-queue-s_playlists-to-songs",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "Playlists tab, playing-queue mission -> tap the Songs tab",
-      "progress_value": "s_playlists"
-    },
-    {
-      "id": "r-queue-s_songs-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs, playing-queue mission -> tap the search button",
-      "progress_value": "s_songs"
-    },
-    {
-      "id": "r-queue-s_songs_top-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_top, playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_top"
-    },
-    {
-      "id": "r-queue-s_songs_band1-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band1, playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_band1"
-    },
-    {
-      "id": "r-queue-s_songs_band2-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band2, playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_band2"
-    },
-    {
-      "id": "r-queue-s_songs_band3-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band3, playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_band3"
-    },
-    {
-      "id": "r-queue-s_songs_band4-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band4, playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_band4"
-    },
-    {
-      "id": "r-queue-s_songs_band5-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band5, playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_band5"
-    },
-    {
-      "id": "r-queue-s_songs_band6-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band6, playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_band6"
-    },
-    {
-      "id": "r-queue-s_songs_band7-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band7, playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_band7"
-    },
-    {
-      "id": "r-queue-s_songs_band8-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band8, playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_band8"
-    },
-    {
-      "id": "r-queue-s_songs_band9-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band9, playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_band9"
-    },
-    {
-      "id": "r-queue-search-type-song1",
-      "decision": "s_sr1",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
+      "progress_value": "m1",
       "probability": 0.95,
-      "description": "Empty search screen -> type song1",
-      "progress_value": "s_search_idle"
+      "description": "song 1 popup -> Add to playing queue and stay on Songs"
     },
     {
-      "id": "r-queue-search-any-back",
-      "decision": "s_songs",
+      "id": "r03-add-song2-next",
+      "decision": "s1",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_to_queue"
+        "add_queue_3"
       ],
       "progress_kind": "last_call",
-      "probability": 0.9,
-      "description": "Restored search result for another query -> close search to Songs",
-      "progress_value": "s_search_result_any"
-    },
-    {
-      "id": "r-queue-sr1-open-menu",
-      "decision": "s_menu1",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.9,
-      "description": "Search result for song1 -> tap its overflow menu",
-      "progress_value": "s_search_idle"
-    },
-    {
-      "id": "r-queue-sr1-stale-back",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "Restored search result for song1 at mission start -> close search to Songs",
-      "progress_value": "s_sr1"
-    },
-    {
-      "id": "r-queue-menu1-add-queue",
-      "decision": "s_sr1",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.96,
-      "description": "Song1 overflow menu -> Add to playing queue",
-      "progress_value": "s_menu1"
-    },
-    {
-      "id": "r-queue-sr1-after-add-song2",
-      "decision": "s_sr2",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "history_has",
+      "progress_value": "m2",
       "probability": 0.95,
-      "description": "Back on the search result after queueing song1 -> type song2",
-      "progress_value": "s_menu1"
+      "description": "song 2 popup -> Add to playing queue and stay on Songs"
     },
     {
-      "id": "r-queue-sr2-open-menu",
-      "decision": "s_menu2",
+      "id": "r03-add-song3-done",
+      "decision": "s9",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.9,
-      "description": "Search result for song2 -> tap its overflow menu",
-      "progress_value": "s_menu1"
-    },
-    {
-      "id": "r-queue-sr2-stale-back",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
+        "add_queue_3"
       ],
       "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "Restored search result for song2 at mission start -> close search to Songs",
-      "progress_value": "s_sr2"
-    },
-    {
-      "id": "r-queue-menu2-add-queue",
-      "decision": "s_sr2",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.96,
-      "description": "Song2 overflow menu -> Add to playing queue",
-      "progress_value": "s_menu2"
-    },
-    {
-      "id": "r-queue-sr2-after-add-song3",
-      "decision": "s_sr3",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.95,
-      "description": "Back on the search result after queueing song2 -> type song3",
-      "progress_value": "s_menu2"
-    },
-    {
-      "id": "r-queue-sr3-open-menu",
-      "decision": "s_menu3",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.9,
-      "description": "Search result for song3 -> tap its overflow menu",
-      "progress_value": "s_menu2"
-    },
-    {
-      "id": "r-queue-sr3-stale-back",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "Restored search result for song3 at mission start -> close search to Songs",
-      "progress_value": "s_sr3"
-    },
-    {
-      "id": "r-queue-menu3-add-queue",
-      "decision": "s_sr3",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.96,
-      "description": "Song3 overflow menu -> Add to playing queue",
-      "progress_value": "s_menu3"
-    },
-    {
-      "id": "r-queue-sr3-open-player",
-      "decision": "s_now_playing",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.95,
-      "description": "Back on the search result after queueing song3 -> tap the mini player",
-      "progress_value": "s_menu3"
-    },
-    {
-      "id": "r-queue-player-open-queue",
-      "decision": "s_queue_done",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Now Playing screen -> tap the playing queue icon",
-      "progress_value": "s_now_playing"
-    },
-    {
-      "id": "r-queue-done-finish",
-      "decision": "finish",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue"
-      ],
-      "progress_kind": "last_call",
+      "progress_value": "m3",
       "probability": 0.97,
-      "description": "Now playing queue shows the three songs -> goal reached",
-      "progress_value": "s_queue_done"
+      "description": "song 3 popup -> Add to playing queue then finish"
     },
     {
-      "id": "r-queue-one-s_for_you-to-songs",
-      "decision": "s_songs",
+      "id": "r04-open-song1",
+      "decision": "m1",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_to_queue_one"
+        "add_queue_4"
       ],
       "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "For you tab, one-song playing-queue mission -> tap the Songs tab",
-      "progress_value": "s_for_you"
+      "progress_value": "s1",
+      "probability": 0.93,
+      "description": "Songs list -> open row menu for song 1"
     },
     {
-      "id": "r-queue-one-s_albums-to-songs",
-      "decision": "s_songs",
+      "id": "r04-open-song2",
+      "decision": "m2",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "Albums tab, one-song playing-queue mission -> tap the Songs tab",
-      "progress_value": "s_albums"
-    },
-    {
-      "id": "r-queue-one-s_artists-to-songs",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "Artists tab, one-song playing-queue mission -> tap the Songs tab",
-      "progress_value": "s_artists"
-    },
-    {
-      "id": "r-queue-one-s_playlists-to-songs",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "Playlists tab, one-song playing-queue mission -> tap the Songs tab",
-      "progress_value": "s_playlists"
-    },
-    {
-      "id": "r-queue-one-s_songs-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs, one-song playing-queue mission -> tap the search button",
-      "progress_value": "s_songs"
-    },
-    {
-      "id": "r-queue-one-s_songs_top-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_top, one-song playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_top"
-    },
-    {
-      "id": "r-queue-one-s_songs_band1-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band1, one-song playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_band1"
-    },
-    {
-      "id": "r-queue-one-s_songs_band2-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band2, one-song playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_band2"
-    },
-    {
-      "id": "r-queue-one-s_songs_band3-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band3, one-song playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_band3"
-    },
-    {
-      "id": "r-queue-one-s_songs_band4-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band4, one-song playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_band4"
-    },
-    {
-      "id": "r-queue-one-s_songs_band5-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band5, one-song playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_band5"
-    },
-    {
-      "id": "r-queue-one-s_songs_band6-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band6, one-song playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_band6"
-    },
-    {
-      "id": "r-queue-one-s_songs_band7-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band7, one-song playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_band7"
-    },
-    {
-      "id": "r-queue-one-s_songs_band8-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band8, one-song playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_band8"
-    },
-    {
-      "id": "r-queue-one-s_songs_band9-open-search",
-      "decision": "s_search_idle",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "s_songs_band9, one-song playing-queue mission -> tap the search button",
-      "progress_value": "s_songs_band9"
-    },
-    {
-      "id": "r-queue-one-search-type-song1",
-      "decision": "s_sr1",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Empty search screen -> type song1",
-      "progress_value": "s_search_idle"
-    },
-    {
-      "id": "r-queue-one-search-any-back",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.9,
-      "description": "Restored search result for another query -> close search to Songs",
-      "progress_value": "s_search_result_any"
-    },
-    {
-      "id": "r-queue-one-sr1-open-menu",
-      "decision": "s_menu1",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
+        "add_queue_4"
       ],
       "progress_kind": "history_has",
-      "probability": 0.9,
-      "description": "Search result for song1 -> tap its overflow menu",
-      "progress_value": "s_search_idle"
-    },
-    {
-      "id": "r-queue-one-sr1-stale-back",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "Restored search result for song1 at mission start -> close search to Songs",
-      "progress_value": "s_sr1"
-    },
-    {
-      "id": "r-queue-one-menu1-add-queue",
-      "decision": "s_sr1",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
+      "progress_value": "m1",
       "probability": 0.96,
-      "description": "Song1 overflow menu -> Add to playing queue",
-      "progress_value": "s_menu1"
+      "description": "after song 1 menu add -> open row menu for song 2"
     },
     {
-      "id": "r-queue-one-sr1-open-player",
-      "decision": "s_now_playing",
+      "id": "r04-open-song3",
+      "decision": "m3",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_to_queue_one"
+        "add_queue_4"
       ],
       "progress_kind": "history_has",
-      "probability": 0.95,
-      "description": "Back on the search result after queueing song1 -> tap the mini player",
-      "progress_value": "s_menu1"
-    },
-    {
-      "id": "r-queue-one-player-open-queue",
-      "decision": "s_queue_done_one",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Now Playing screen -> tap the playing queue button",
-      "progress_value": "s_now_playing"
-    },
-    {
-      "id": "r-queue-one-done-finish",
-      "decision": "finish",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_to_queue_one"
-      ],
-      "progress_kind": "last_call",
+      "progress_value": "m2",
       "probability": 0.97,
-      "description": "Now playing queue shows the one requested song -> goal reached",
-      "progress_value": "s_queue_done_one"
+      "description": "after song 2 menu add -> open row menu for song 3"
     },
     {
-      "id": "r-duration-s_for_you-to-songs",
-      "decision": "s_songs",
+      "id": "r04-open-song4",
+      "decision": "m4",
       "intent_kind": "mission_kind",
       "intent_value": [
+        "add_queue_4"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m3",
+      "probability": 0.98,
+      "description": "after song 3 menu add -> open row menu for song 4"
+    },
+    {
+      "id": "r04-add-song1-next",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_4"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m1",
+      "probability": 0.95,
+      "description": "song 1 popup -> Add to playing queue and stay on Songs"
+    },
+    {
+      "id": "r04-add-song2-next",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_4"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m2",
+      "probability": 0.95,
+      "description": "song 2 popup -> Add to playing queue and stay on Songs"
+    },
+    {
+      "id": "r04-add-song3-next",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_4"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m3",
+      "probability": 0.95,
+      "description": "song 3 popup -> Add to playing queue and stay on Songs"
+    },
+    {
+      "id": "r04-add-song4-done",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_4"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m4",
+      "probability": 0.97,
+      "description": "song 4 popup -> Add to playing queue then finish"
+    },
+    {
+      "id": "r05-open-song1",
+      "decision": "m1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.93,
+      "description": "Songs list -> open row menu for song 1"
+    },
+    {
+      "id": "r05-open-song2",
+      "decision": "m2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m1",
+      "probability": 0.96,
+      "description": "after song 1 menu add -> open row menu for song 2"
+    },
+    {
+      "id": "r05-open-song3",
+      "decision": "m3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m2",
+      "probability": 0.97,
+      "description": "after song 2 menu add -> open row menu for song 3"
+    },
+    {
+      "id": "r05-open-song4",
+      "decision": "m4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m3",
+      "probability": 0.98,
+      "description": "after song 3 menu add -> open row menu for song 4"
+    },
+    {
+      "id": "r05-open-song5",
+      "decision": "m5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m4",
+      "probability": 0.99,
+      "description": "after song 4 menu add -> open row menu for song 5"
+    },
+    {
+      "id": "r05-add-song1-next",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m1",
+      "probability": 0.95,
+      "description": "song 1 popup -> Add to playing queue and stay on Songs"
+    },
+    {
+      "id": "r05-add-song2-next",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m2",
+      "probability": 0.95,
+      "description": "song 2 popup -> Add to playing queue and stay on Songs"
+    },
+    {
+      "id": "r05-add-song3-next",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m3",
+      "probability": 0.95,
+      "description": "song 3 popup -> Add to playing queue and stay on Songs"
+    },
+    {
+      "id": "r05-add-song4-next",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m4",
+      "probability": 0.95,
+      "description": "song 4 popup -> Add to playing queue and stay on Songs"
+    },
+    {
+      "id": "r05-add-song5-done",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m5",
+      "probability": 0.97,
+      "description": "song 5 popup -> Add to playing queue then finish"
+    },
+    {
+      "id": "rc-dialog-new-playlist",
+      "decision": "d1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5",
         "playlist_duration"
       ],
       "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "For you tab, duration-playlist mission -> tap the Songs tab",
-      "progress_value": "s_for_you"
-    },
-    {
-      "id": "r-duration-s_albums-to-songs",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "Albums tab, duration-playlist mission -> tap the Songs tab",
-      "progress_value": "s_albums"
-    },
-    {
-      "id": "r-duration-s_artists-to-songs",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "Artists tab, duration-playlist mission -> tap the Songs tab",
-      "progress_value": "s_artists"
-    },
-    {
-      "id": "r-duration-s_playlists-to-songs",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "Playlists tab, duration-playlist mission -> tap the Songs tab",
-      "progress_value": "s_playlists"
-    },
-    {
-      "id": "r-duration-search-any-back",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
+      "progress_value": "d0",
       "probability": 0.9,
-      "description": "Restored search result for another query -> close search to Songs",
-      "progress_value": "s_search_result_any"
+      "description": "first Add to playlist dialog -> New playlist"
     },
     {
-      "id": "r-duration-s_sr1-stale-back",
-      "decision": "s_songs",
+      "id": "rc-dialog-existing-playlist",
+      "decision": "s1",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "Restored search result (s_sr1) before the duration mission -> close search to Songs",
-      "progress_value": "s_sr1"
-    },
-    {
-      "id": "r-duration-s_sr2-stale-back",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "Restored search result (s_sr2) before the duration mission -> close search to Songs",
-      "progress_value": "s_sr2"
-    },
-    {
-      "id": "r-duration-s_sr3-stale-back",
-      "decision": "s_songs",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "Restored search result (s_sr3) before the duration mission -> close search to Songs",
-      "progress_value": "s_sr3"
-    },
-    {
-      "id": "r-duration-s_songs-scroll-top",
-      "decision": "s_songs_top",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "s_songs -> swipe the Songs list down toward the top",
-      "progress_value": "s_songs"
-    },
-    {
-      "id": "r-duration-s_songs_band1-scroll-top",
-      "decision": "s_songs_top",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "s_songs_band1 -> swipe the Songs list down toward the top",
-      "progress_value": "s_songs_band1"
-    },
-    {
-      "id": "r-duration-s_songs_band2-scroll-top",
-      "decision": "s_songs_top",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "s_songs_band2 -> swipe the Songs list down toward the top",
-      "progress_value": "s_songs_band2"
-    },
-    {
-      "id": "r-duration-s_songs_band3-scroll-top",
-      "decision": "s_songs_top",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "s_songs_band3 -> swipe the Songs list down toward the top",
-      "progress_value": "s_songs_band3"
-    },
-    {
-      "id": "r-duration-s_songs_band4-scroll-top",
-      "decision": "s_songs_top",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "s_songs_band4 -> swipe the Songs list down toward the top",
-      "progress_value": "s_songs_band4"
-    },
-    {
-      "id": "r-duration-s_songs_band5-scroll-top",
-      "decision": "s_songs_top",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "s_songs_band5 -> swipe the Songs list down toward the top",
-      "progress_value": "s_songs_band5"
-    },
-    {
-      "id": "r-duration-s_songs_band6-scroll-top",
-      "decision": "s_songs_top",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "s_songs_band6 -> swipe the Songs list down toward the top",
-      "progress_value": "s_songs_band6"
-    },
-    {
-      "id": "r-duration-s_songs_band7-scroll-top",
-      "decision": "s_songs_top",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "s_songs_band7 -> swipe the Songs list down toward the top",
-      "progress_value": "s_songs_band7"
-    },
-    {
-      "id": "r-duration-s_songs_band8-scroll-top",
-      "decision": "s_songs_top",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "s_songs_band8 -> swipe the Songs list down toward the top",
-      "progress_value": "s_songs_band8"
-    },
-    {
-      "id": "r-duration-s_songs_band9-scroll-top",
-      "decision": "s_songs_top",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.8,
-      "description": "s_songs_band9 -> swipe the Songs list down toward the top",
-      "progress_value": "s_songs_band9"
-    },
-    {
-      "id": "r-duration-top-start-selection",
-      "decision": "s_dur_sel1",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.85,
-      "description": "Songs list at top -> long-press Bright Lights to start multi-select",
-      "progress_value": "s_songs_top"
-    },
-    {
-      "id": "r-duration-sel1-next",
-      "decision": "s_dur_sel2",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Multi-select 1 selected -> tap song 3",
-      "progress_value": "s_dur_sel1"
-    },
-    {
-      "id": "r-duration-sel2-next",
-      "decision": "s_dur_sel3",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Multi-select 2 selected -> tap song 4",
-      "progress_value": "s_dur_sel2"
-    },
-    {
-      "id": "r-duration-sel3-next",
-      "decision": "s_dur_sel4",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Multi-select 3 selected -> tap song 5",
-      "progress_value": "s_dur_sel3"
-    },
-    {
-      "id": "r-duration-sel4-next",
-      "decision": "s_dur_sel5",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Multi-select 4 selected -> tap song 6",
-      "progress_value": "s_dur_sel4"
-    },
-    {
-      "id": "r-duration-sel5-next",
-      "decision": "s_dur_sel6",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Multi-select 5 selected -> tap song 7",
-      "progress_value": "s_dur_sel5"
-    },
-    {
-      "id": "r-duration-sel6-next",
-      "decision": "s_dur_sel7",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Multi-select 6 selected -> tap song 8",
-      "progress_value": "s_dur_sel6"
-    },
-    {
-      "id": "r-duration-sel7-scroll",
-      "decision": "s_dur_sel7_scrolled",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Multi-select 7 selected -> swipe the list up to reveal rows 9-13",
-      "progress_value": "s_dur_sel7"
-    },
-    {
-      "id": "r-duration-sel7scrolled-next",
-      "decision": "s_dur_sel8",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Multi-select 7 selected scrolled -> tap Eternal Flame",
-      "progress_value": "s_dur_sel7_scrolled"
-    },
-    {
-      "id": "r-duration-sel8-next",
-      "decision": "s_dur_sel9",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Multi-select 8 selected -> tap the next song",
-      "progress_value": "s_dur_sel8"
-    },
-    {
-      "id": "r-duration-sel9-next",
-      "decision": "s_dur_sel10",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Multi-select 9 selected -> tap the next song",
-      "progress_value": "s_dur_sel9"
-    },
-    {
-      "id": "r-duration-sel10-next",
-      "decision": "s_dur_sel11",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Multi-select 10 selected -> tap the next song",
-      "progress_value": "s_dur_sel10"
-    },
-    {
-      "id": "r-duration-sel11-next",
-      "decision": "s_dur_sel12",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Multi-select 11 selected -> tap the next song",
-      "progress_value": "s_dur_sel11"
-    },
-    {
-      "id": "r-duration-sel12-menu",
-      "decision": "s_dur_menu",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Multi-select 12 selected -> tap More options",
-      "progress_value": "s_dur_sel12"
-    },
-    {
-      "id": "r-duration-menu-add-playlist",
-      "decision": "s_dur_pick",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Multi-select More options -> Add to playlist",
-      "progress_value": "s_dur_menu"
-    },
-    {
-      "id": "r-duration-pick-new",
-      "decision": "s_new_name_dialog",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "Add to playlist dialog -> New playlist",
-      "progress_value": "s_dur_pick"
-    },
-    {
-      "id": "r-duration-dialog-type-name",
-      "decision": "s_new_name_filled",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "New playlist dialog -> type the playlist name",
-      "progress_value": "s_new_name_dialog"
-    },
-    {
-      "id": "r-duration-filled-create",
-      "decision": "s_songs_band1",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
-      "probability": 0.95,
-      "description": "New playlist name filled -> tap Create; the 12 selected songs are added and the Songs list returns",
-      "progress_value": "s_new_name_filled"
-    },
-    {
-      "id": "r-duration-s_songs-verify-grid",
-      "decision": "s_playlists_duration_done",
-      "intent_kind": "mission_kind",
-      "intent_value": [
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5",
         "playlist_duration"
       ],
       "progress_kind": "history_has",
-      "probability": 0.95,
-      "description": "s_songs after creating the playlist -> tap the Playlists tab to show the new playlist tile (12 Songs, 47:56)",
-      "progress_value": "s_new_name_filled"
+      "progress_value": "d2",
+      "probability": 0.94,
+      "description": "after playlist created -> tap existing playlist row"
     },
     {
-      "id": "r-duration-s_songs_top-verify-grid",
-      "decision": "s_playlists_duration_done",
+      "id": "rc2-dialog-final-existing",
+      "decision": "s9",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "playlist_duration"
+        "create_playlist_2"
       ],
       "progress_kind": "history_has",
-      "probability": 0.95,
-      "description": "s_songs_top after creating the playlist -> tap the Playlists tab to show the new playlist tile (12 Songs, 47:56)",
-      "progress_value": "s_new_name_filled"
-    },
-    {
-      "id": "r-duration-s_songs_band1-verify-grid",
-      "decision": "s_playlists_duration_done",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.95,
-      "description": "s_songs_band1 after creating the playlist -> tap the Playlists tab to show the new playlist tile (12 Songs, 47:56)",
-      "progress_value": "s_new_name_filled"
-    },
-    {
-      "id": "r-duration-s_songs_band2-verify-grid",
-      "decision": "s_playlists_duration_done",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.95,
-      "description": "s_songs_band2 after creating the playlist -> tap the Playlists tab to show the new playlist tile (12 Songs, 47:56)",
-      "progress_value": "s_new_name_filled"
-    },
-    {
-      "id": "r-duration-s_songs_band3-verify-grid",
-      "decision": "s_playlists_duration_done",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.95,
-      "description": "s_songs_band3 after creating the playlist -> tap the Playlists tab to show the new playlist tile (12 Songs, 47:56)",
-      "progress_value": "s_new_name_filled"
-    },
-    {
-      "id": "r-duration-s_songs_band4-verify-grid",
-      "decision": "s_playlists_duration_done",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.95,
-      "description": "s_songs_band4 after creating the playlist -> tap the Playlists tab to show the new playlist tile (12 Songs, 47:56)",
-      "progress_value": "s_new_name_filled"
-    },
-    {
-      "id": "r-duration-s_songs_band5-verify-grid",
-      "decision": "s_playlists_duration_done",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.95,
-      "description": "s_songs_band5 after creating the playlist -> tap the Playlists tab to show the new playlist tile (12 Songs, 47:56)",
-      "progress_value": "s_new_name_filled"
-    },
-    {
-      "id": "r-duration-s_songs_band6-verify-grid",
-      "decision": "s_playlists_duration_done",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.95,
-      "description": "s_songs_band6 after creating the playlist -> tap the Playlists tab to show the new playlist tile (12 Songs, 47:56)",
-      "progress_value": "s_new_name_filled"
-    },
-    {
-      "id": "r-duration-s_songs_band7-verify-grid",
-      "decision": "s_playlists_duration_done",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.95,
-      "description": "s_songs_band7 after creating the playlist -> tap the Playlists tab to show the new playlist tile (12 Songs, 47:56)",
-      "progress_value": "s_new_name_filled"
-    },
-    {
-      "id": "r-duration-s_songs_band8-verify-grid",
-      "decision": "s_playlists_duration_done",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.95,
-      "description": "s_songs_band8 after creating the playlist -> tap the Playlists tab to show the new playlist tile (12 Songs, 47:56)",
-      "progress_value": "s_new_name_filled"
-    },
-    {
-      "id": "r-duration-s_songs_band9-verify-grid",
-      "decision": "s_playlists_duration_done",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "history_has",
-      "probability": 0.95,
-      "description": "s_songs_band9 after creating the playlist -> tap the Playlists tab to show the new playlist tile (12 Songs, 47:56)",
-      "progress_value": "s_new_name_filled"
-    },
-    {
-      "id": "r-duration-done-finish",
-      "decision": "finish",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "playlist_duration"
-      ],
-      "progress_kind": "last_call",
+      "progress_value": "c2",
       "probability": 0.97,
-      "description": "Playlists grid shows the new playlist with 12 Songs and 47:56 -> goal reached",
-      "progress_value": "s_playlists_duration_done"
+      "description": "final song 2 Add to playlist dialog -> tap existing playlist and finish"
+    },
+    {
+      "id": "rc3-dialog-final-existing",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_3"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c3",
+      "probability": 0.97,
+      "description": "final song 3 Add to playlist dialog -> tap existing playlist and finish"
+    },
+    {
+      "id": "rc4-dialog-final-existing",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_4"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c4",
+      "probability": 0.97,
+      "description": "final song 4 Add to playlist dialog -> tap existing playlist and finish"
+    },
+    {
+      "id": "rc5-dialog-final-existing",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c5",
+      "probability": 0.97,
+      "description": "final song 5 Add to playlist dialog -> tap existing playlist and finish"
+    },
+    {
+      "id": "rc-new-playlist-type-name",
+      "decision": "d2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5",
+        "playlist_duration"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "d1",
+      "probability": 0.96,
+      "description": "New playlist dialog -> type playlist name"
+    },
+    {
+      "id": "rc-new-playlist-create",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5",
+        "playlist_duration"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "d2",
+      "probability": 0.96,
+      "description": "playlist name filled -> tap Create"
+    },
+    {
+      "id": "rc2-open-song1",
+      "decision": "c1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "save_playlist_2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.93,
+      "description": "Songs list -> open row menu for song 1 (create playlist)"
+    },
+    {
+      "id": "rc2-open-song2",
+      "decision": "c2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "save_playlist_2"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c1",
+      "probability": 0.96,
+      "description": "after song 1 playlist add -> open row menu for song 2"
+    },
+    {
+      "id": "rc3-open-song1",
+      "decision": "c1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_3",
+        "save_playlist_3"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.93,
+      "description": "Songs list -> open row menu for song 1 (create playlist)"
+    },
+    {
+      "id": "rc3-open-song2",
+      "decision": "c2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_3",
+        "save_playlist_3"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c1",
+      "probability": 0.96,
+      "description": "after song 1 playlist add -> open row menu for song 2"
+    },
+    {
+      "id": "rc3-open-song3",
+      "decision": "c3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_3",
+        "save_playlist_3"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c2",
+      "probability": 0.97,
+      "description": "after song 2 playlist add -> open row menu for song 3"
+    },
+    {
+      "id": "rc4-open-song1",
+      "decision": "c1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_4",
+        "save_playlist_4"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.93,
+      "description": "Songs list -> open row menu for song 1 (create playlist)"
+    },
+    {
+      "id": "rc4-open-song2",
+      "decision": "c2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_4",
+        "save_playlist_4"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c1",
+      "probability": 0.96,
+      "description": "after song 1 playlist add -> open row menu for song 2"
+    },
+    {
+      "id": "rc4-open-song3",
+      "decision": "c3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_4",
+        "save_playlist_4"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c2",
+      "probability": 0.97,
+      "description": "after song 2 playlist add -> open row menu for song 3"
+    },
+    {
+      "id": "rc4-open-song4",
+      "decision": "c4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_4",
+        "save_playlist_4"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c3",
+      "probability": 0.98,
+      "description": "after song 3 playlist add -> open row menu for song 4"
+    },
+    {
+      "id": "rc5-open-song1",
+      "decision": "c1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_5",
+        "save_playlist_5",
+        "playlist_duration"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.93,
+      "description": "Songs list -> open row menu for song 1 (create playlist)"
+    },
+    {
+      "id": "rc5-open-song2",
+      "decision": "c2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_5",
+        "save_playlist_5",
+        "playlist_duration"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c1",
+      "probability": 0.96,
+      "description": "after song 1 playlist add -> open row menu for song 2"
+    },
+    {
+      "id": "rc5-open-song3",
+      "decision": "c3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_5",
+        "save_playlist_5",
+        "playlist_duration"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c2",
+      "probability": 0.97,
+      "description": "after song 2 playlist add -> open row menu for song 3"
+    },
+    {
+      "id": "rc5-open-song4",
+      "decision": "c4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_5",
+        "save_playlist_5",
+        "playlist_duration"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c3",
+      "probability": 0.98,
+      "description": "after song 3 playlist add -> open row menu for song 4"
+    },
+    {
+      "id": "rc5-open-song5",
+      "decision": "c5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_5",
+        "save_playlist_5",
+        "playlist_duration"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c4",
+      "probability": 0.99,
+      "description": "after song 4 playlist add -> open row menu for song 5"
+    },
+    {
+      "id": "rc-menu-add-to-playlist-1",
+      "decision": "d0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5",
+        "playlist_duration"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "c1",
+      "probability": 0.95,
+      "description": "song 1 popup -> Add to playlist dialog"
+    },
+    {
+      "id": "rc-menu-add-to-playlist-2",
+      "decision": "d0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5",
+        "playlist_duration"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "c2",
+      "probability": 0.95,
+      "description": "song 2 popup -> Add to playlist dialog"
+    },
+    {
+      "id": "rc-menu-add-to-playlist-3",
+      "decision": "d0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5",
+        "playlist_duration"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "c3",
+      "probability": 0.95,
+      "description": "song 3 popup -> Add to playlist dialog"
+    },
+    {
+      "id": "rc-menu-add-to-playlist-4",
+      "decision": "d0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5",
+        "playlist_duration"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "c4",
+      "probability": 0.95,
+      "description": "song 4 popup -> Add to playlist dialog"
+    },
+    {
+      "id": "rc-menu-add-to-playlist-5",
+      "decision": "d0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5",
+        "playlist_duration"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "c5",
+      "probability": 0.95,
+      "description": "song 5 popup -> Add to playlist dialog"
+    },
+    {
+      "id": "rs2-open-playlists-tab",
+      "decision": "e0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_playlist_2"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c2",
+      "probability": 0.995,
+      "description": "after final song added -> tap Playlists bottom tab"
+    },
+    {
+      "id": "rs3-open-playlists-tab",
+      "decision": "e0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_playlist_3"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c3",
+      "probability": 0.995,
+      "description": "after final song added -> tap Playlists bottom tab"
+    },
+    {
+      "id": "rs4-open-playlists-tab",
+      "decision": "e0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_playlist_4"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c4",
+      "probability": 0.995,
+      "description": "after final song added -> tap Playlists bottom tab"
+    },
+    {
+      "id": "rs5-open-playlists-tab",
+      "decision": "e0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_playlist_5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c5",
+      "probability": 0.995,
+      "description": "after final song added -> tap Playlists bottom tab"
+    },
+    {
+      "id": "rs-playlist-card-menu",
+      "decision": "e1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "e0",
+      "probability": 0.96,
+      "description": "Playlists tab -> tap playlist card More options"
+    },
+    {
+      "id": "rs-playlist-save-as-file",
+      "decision": "e2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "e1",
+      "probability": 0.96,
+      "description": "playlist popup -> Save as file"
+    },
+    {
+      "id": "rs-save-file-confirm",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "e2",
+      "probability": 0.97,
+      "description": "DocumentsUI save sheet -> tap SAVE then finish"
+    },
+    {
+      "id": "r-dur-open-song6",
+      "decision": "c6",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "playlist_duration"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c5",
+      "probability": 0.995,
+      "description": "Open menu for selected song 6"
+    },
+    {
+      "id": "r-dur-open-song7",
+      "decision": "c7",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "playlist_duration"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c6",
+      "probability": 0.996,
+      "description": "Open menu for selected song 7"
+    },
+    {
+      "id": "r-dur-open-song8",
+      "decision": "c8",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "playlist_duration"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c7",
+      "probability": 0.997,
+      "description": "Open menu for selected song 8"
+    },
+    {
+      "id": "r-dur-menu-6",
+      "decision": "d0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "playlist_duration"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "c6",
+      "probability": 0.97,
+      "description": "Add selected song 6 to playlist"
+    },
+    {
+      "id": "r-dur-menu-7",
+      "decision": "d0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "playlist_duration"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "c7",
+      "probability": 0.97,
+      "description": "Add selected song 7 to playlist"
+    },
+    {
+      "id": "r-dur-menu-8",
+      "decision": "d0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "playlist_duration"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "c8",
+      "probability": 0.97,
+      "description": "Add selected song 8 to playlist"
+    },
+    {
+      "id": "r-dur-final-existing",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "playlist_duration"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c8",
+      "probability": 0.99,
+      "description": "Choose the existing playlist for final song 8"
     }
   ]
 }

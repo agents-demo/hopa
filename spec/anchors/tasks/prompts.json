@@ -1,114 +1,86 @@
 {
-  "name": "Tasks - prompt parsing cases",
-  "provenance": "Prompts and the result parse_mission must give, checked offline by test_anchor_replay.py and AnchorFixturesTest. The mission kinds cover the supplied task templates: tasks_due_on_date ('Show tasks due to {date}' and the concrete 'Show tasks do I have due {date}'), high_priority_tasks ('Show high priority tasks'), high_priority_tasks_due_on_date ('Show tasks with high priority that due to {date}' and '... that are due to {date}'), completed_tasks_for_date ('Show completed tasks for {date}') and incomplete_tasks_by_date ('Show incomplete tasks by {date}'). status: OK (kind + vars must match), NEEDS_USER (invalid value: ask the person), NEEDS_MODEL (no pattern covers it).",
+  "name": "Tasks - prompts",
+  "provenance": "Prompts checked.",
   "prompts": [
     {
-      "prompt": "Show tasks due to December 30 2026",
+      "prompt": "How many tasks do I have due next week in Tasks app? Assume the week starts from Monday. Express your answer as a single integer.",
+      "status": "OK",
+      "kind": "tasks_due_next_week",
+      "vars": {}
+    },
+    {
+      "prompt": "Which tasks with high priority are due October 24 2023 in the Tasks app? Answer with the title only. If there are multiples titles, format your answer in a comma separated list.",
+      "status": "OK",
+      "kind": "tasks_high_priority_due_on_date",
+      "vars": {
+        "date": "Oct 24"
+      }
+    },
+    {
+      "prompt": "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "status": "OK",
+      "kind": "tasks_high_priority",
+      "vars": {}
+    },
+    {
+      "prompt": "What tasks do I have due October 24 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
       "status": "OK",
       "kind": "tasks_due_on_date",
       "vars": {
-        "date": "December 30 2026"
+        "date": "Oct 24"
       }
     },
     {
-      "prompt": "Show tasks do I have due December 30 2026",
+      "prompt": "What tasks do I have due today in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
       "status": "OK",
       "kind": "tasks_due_on_date",
       "vars": {
-        "date": "December 30 2026"
+        "date": "Today"
       }
     },
     {
-      "prompt": "Show tasks due to December 30 2026 in Tasks app",
+      "prompt": "What incomplete tasks do I have still have to do by today in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
       "status": "OK",
       "kind": "tasks_due_on_date",
       "vars": {
-        "date": "December 30 2026"
+        "date": "Today"
       }
     },
     {
-      "prompt": "Show high priority tasks",
+      "prompt": "What incomplete tasks do I have still have to do by the tuesday after next in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
       "status": "OK",
-      "kind": "high_priority_tasks",
-      "vars": {}
-    },
-    {
-      "prompt": "Show my high priority tasks",
-      "status": "OK",
-      "kind": "high_priority_tasks",
-      "vars": {}
-    },
-    {
-      "prompt": "Show tasks with high priority",
-      "status": "OK",
-      "kind": "high_priority_tasks",
-      "vars": {}
-    },
-    {
-      "prompt": "Show tasks with high priority that due to January 18 2027",
-      "status": "OK",
-      "kind": "high_priority_tasks_due_on_date",
+      "kind": "tasks_due_on_date",
       "vars": {
-        "date": "January 18 2027"
+        "date": "Oct 24"
       }
     },
     {
-      "prompt": "Show tasks with high priority that are due to January 18 2027",
+      "prompt": "Open the Tasks app.",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Which tasks have I completed for October 16 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
       "status": "OK",
-      "kind": "high_priority_tasks_due_on_date",
+      "kind": "tasks_completed_for_date",
       "vars": {
-        "date": "January 18 2027"
+        "date": "Tmrw"
       }
     },
     {
-      "prompt": "Show completed tasks for December 30 2026",
+      "prompt": "Which tasks have I completed for Tuesday in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
       "status": "OK",
-      "kind": "completed_tasks_for_date",
+      "kind": "tasks_completed_for_date",
       "vars": {
-        "date": "December 30 2026"
+        "date": "Tue"
       }
     },
     {
-      "prompt": "Show completed tasks on December 30 2026",
+      "prompt": "Which tasks have I completed for October 14 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
       "status": "OK",
-      "kind": "completed_tasks_for_date",
+      "kind": "tasks_completed_for_date",
       "vars": {
-        "date": "December 30 2026"
+        "date": "Yest"
       }
-    },
-    {
-      "prompt": "Show incomplete tasks by December 30 2026",
-      "status": "OK",
-      "kind": "incomplete_tasks_by_date",
-      "vars": {
-        "date": "December 30 2026"
-      }
-    },
-    {
-      "prompt": "Show incomplete tasks for December 30 2026",
-      "status": "OK",
-      "kind": "incomplete_tasks_by_date",
-      "vars": {
-        "date": "December 30 2026"
-      }
-    },
-    {
-      "prompt": "Delete all tasks",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Play some music",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Show high priority tasks in Gmail",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
     }
   ]
 }

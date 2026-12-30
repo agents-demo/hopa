@@ -1,94 +1,594 @@
 {
   "meta": {
-    "app": "System",
+    "app": "System Settings",
     "package": "com.android.settings",
-    "device": "Xiaomi M2102J20SG (device 6d982a5, Android 12 / API 31)",
-    "screen": "1080x2179",
-    "sdk": "31",
-    "app_version": "MIUI Global 13.0.3 (Android 12 Settings)",
-    "states": "13",
-    "transitions": "21",
-    "task": "Turn Wi-Fi on/off, Bluetooth on/off, or screen brightness to the max/min value through Android's internal Settings screens",
-    "note": "Captured from live uiautomator dumps of com.android.settings (Settings / MIUI Global 13.0.3) on the connected test device (1080x2179). System is not a third-party app: the anchor drives Android's own Settings package, and the JSON lives in spec/anchors/system/. The Settings home screen opens from the com.android.settings launcher intent and has Wi-Fi, Bluetooth and Display rows. The Wi-Fi and Bluetooth pages carry one CheckBox (android:id/checkbox) whose checked/unchecked state separates on and off; connector states with lower priority let the tap transition land before the live checked state resolves. Bluetooth enable takes several seconds. The Brightness level page exposes a SeekBar (com.android.settings:id/seekbar) with no numeric text; automatic brightness is turned off first, then a horizontal drag to the far right or far left sets the maximum or minimum value. Min/max manual brightness share the same landmarks (equal priority), so the tracked plan selects the terminal after the drag (same dump-identical state technique as Camera). No approval transition is needed: these are the user's requested local system settings, not outward sends or payments. Turning Wi-Fi off is what the app's network-mode switch uses to fall back to graph-only until Wi-Fi returns.",
-    "generated_from": "live uiautomator dumps of com.android.settings on 2026-12-26",
-    "templating": "No mission variables; mission kinds select the target setting and value.",
+    "screen": "1080x2400",
+    "states": "14",
+    "transitions": "17",
+    "task": "Turn wifi/bluetooth on or off through the Settings switches",
+    "note": "Full emulator Settings graph used by the System Settings anchor for brightness, opening Settings, and the cross-setting wifi_off_bt_on task. Wi-Fi-only and Bluetooth-only missions live in the separate wifi and bluetooth anchors and share the same Settings landmarks. Captured from live uiautomator dumps of com.android.settings. Wi-Fi path: home -> Network & internet -> Internet -> switch_widget. Bluetooth path: home -> Connected devices -> Connection preferences -> Bluetooth -> switch_widget. Checked/unchecked states are terminals for on/off; the opposite state taps the switch and lands in the target terminal, so Verify tasks that start already in the target state finish immediately. Brightness path: home search -> Brightness level result -> Display -> Brightness level -> SystemUI slider overlay swipe max/min with then answer. Composite wifi_off_bt_on: s3off -> Back s2 -> Back s1 (history_has s3off) -> s5 -> s6 -> s7on.",
+    "generated_from": "live uiautomator dumps of com.android.settings",
     "synthetic_states": []
   },
   "states": [
     {
-      "id": "s_home",
-      "label": "Settings home (About phone, Wi-Fi, Bluetooth, Display rows)",
+      "id": "s1",
+      "label": "Settings home - Network & internet and Connected devices rows",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "settings_homepage_container"
+          },
+          {
+            "kind": "text",
+            "value": "Settings",
+            "id": "homepage_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "search_action_bar"
+          },
+          {
+            "kind": "text",
+            "value": "Network & internet"
+          },
+          {
+            "kind": "text",
+            "value": "Connected devices"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "settings_homepage_container",
+          "homepage_title",
+          "search_action_bar",
+          "main_content"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(Network & internet)",
+          "target": "Network & internet settings row",
+          "find": {
+            "by": "text",
+            "value": "Network & internet",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(Connected devices)",
+          "target": "Connected devices settings row",
+          "find": {
+            "by": "text",
+            "value": "Connected devices",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s8",
+          "op": "click",
+          "action": "ui.click(Search settings)",
+          "target": "Search settings bar on the Settings home",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.settings:id/search_action_bar",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Settings launches on the home list with Network & internet and Connected devices near the top."
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "Network & internet page - Internet and Airplane mode rows",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Internet",
+            "id": "title"
+          },
+          {
+            "kind": "text",
+            "value": "Airplane mode",
+            "id": "title"
+          },
+          {
+            "kind": "has_id",
+            "value": "action_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar",
+          "main_content",
+          "title",
+          "switch_widget"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3on",
+          "op": "click",
+          "action": "ui.click(Internet)",
+          "target": "Internet row on the Network & internet page",
+          "find": {
+            "by": "text",
+            "value": "Internet",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s1",
+          "op": "press",
+          "key": "BACK",
+          "action": "ui.back(to Settings home)",
+          "target": "Back from Network & internet to Settings home",
+          "find": null
+        }
+      ],
+      "explored": [
+        "The Network page also has Calls & SMS, SIMs, Airplane mode, Hotspot, Data Saver, VPN."
+      ]
+    },
+    {
+      "id": "s3on",
+      "label": "Internet page - Wi-Fi switch ON",
+      "final": true,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "android:id/switch_widget"
+          },
+          {
+            "kind": "checked_id",
+            "value": "android:id/switch_widget"
+          },
+          {
+            "kind": "text",
+            "value": "Wi-Fi",
+            "id": "title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar",
+          "switch_widget",
+          "title",
+          "recycler_view"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3off",
+          "op": "click",
+          "action": "ui.click(the Wi-Fi switch)",
+          "target": "Wi-Fi switch (turns Wi-Fi off)",
+          "find": {
+            "by": "point",
+            "value": [
+              965,
+              889
+            ]
+          },
+          "wait_ms": 1500
+        }
+      ],
+      "explored": [
+        "Wi-Fi is on when the Internet page switch is checked."
+      ]
+    },
+    {
+      "id": "s3off",
+      "label": "Internet page - Wi-Fi switch OFF",
+      "final": true,
+      "identify": {
+        "priority": 61,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "android:id/switch_widget"
+          },
+          {
+            "kind": "unchecked_id",
+            "value": "android:id/switch_widget"
+          },
+          {
+            "kind": "text",
+            "value": "Wi-Fi",
+            "id": "title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar",
+          "switch_widget",
+          "title",
+          "recycler_view"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3on",
+          "op": "click",
+          "action": "ui.click(the Wi-Fi switch)",
+          "target": "Wi-Fi switch (turns Wi-Fi on)",
+          "find": {
+            "by": "point",
+            "value": [
+              965,
+              889
+            ]
+          },
+          "wait_ms": 1500
+        },
+        {
+          "to": "s2",
+          "op": "press",
+          "key": "BACK",
+          "action": "ui.back(to Network & internet)",
+          "target": "Back from Internet to Network & internet after turning Wi-Fi off",
+          "find": null
+        }
+      ],
+      "explored": [
+        "Wi-Fi is off when the Internet page switch is unchecked."
+      ]
+    },
+    {
+      "id": "s5",
+      "label": "Connected devices page - Connection preferences row",
+      "final": false,
+      "identify": {
+        "priority": 35,
+        "conditions": [
+          {
+            "kind": "desc",
+            "value": "Connected devices"
+          },
+          {
+            "kind": "text",
+            "value": "Connection preferences",
+            "id": "title"
+          },
+          {
+            "kind": "text",
+            "value": "Pair new device",
+            "id": "title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar",
+          "main_content",
+          "title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "click",
+          "action": "ui.click(Connection preferences)",
+          "target": "Connection preferences row on Connected devices",
+          "find": {
+            "by": "text",
+            "value": "Connection preferences",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Connected devices shows Pair new device, Saved devices, Connection preferences, visibility banner."
+      ]
+    },
+    {
+      "id": "s6",
+      "label": "Connection preferences page - Bluetooth and Cast rows",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Bluetooth",
+            "id": "title"
+          },
+          {
+            "kind": "text",
+            "value": "Cast",
+            "id": "title"
+          },
+          {
+            "kind": "text",
+            "value": "Nearby Share",
+            "id": "title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar",
+          "main_content",
+          "title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s7on",
+          "op": "click",
+          "action": "ui.click(Bluetooth)",
+          "target": "Bluetooth row on Connection preferences",
+          "find": {
+            "by": "text",
+            "value": "Bluetooth",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Connection preferences lists Bluetooth, Cast, Printing, Chromebook, Nearby Share, Android Auto."
+      ]
+    },
+    {
+      "id": "s7on",
+      "label": "Bluetooth page - Use Bluetooth switch ON",
+      "final": true,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "android:id/switch_widget"
+          },
+          {
+            "kind": "checked_id",
+            "value": "android:id/switch_widget"
+          },
+          {
+            "kind": "text",
+            "value": "Use Bluetooth"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar",
+          "switch_bar",
+          "switch_widget",
+          "main_content"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s7off",
+          "op": "click",
+          "action": "ui.click(the Use Bluetooth switch)",
+          "target": "Use Bluetooth switch (turns Bluetooth off)",
+          "find": {
+            "by": "point",
+            "value": [
+              912,
+              738
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Bluetooth is on when the Use Bluetooth switch is checked."
+      ]
+    },
+    {
+      "id": "s7off",
+      "label": "Bluetooth page - Use Bluetooth switch OFF",
+      "final": true,
+      "identify": {
+        "priority": 61,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "android:id/switch_widget"
+          },
+          {
+            "kind": "unchecked_id",
+            "value": "android:id/switch_widget"
+          },
+          {
+            "kind": "text",
+            "value": "Use Bluetooth"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar",
+          "switch_bar",
+          "switch_widget",
+          "main_content"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s7on",
+          "op": "click",
+          "action": "ui.click(the Use Bluetooth switch)",
+          "target": "Use Bluetooth switch (turns Bluetooth on)",
+          "find": {
+            "by": "point",
+            "value": [
+              912,
+              738
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Bluetooth is off when the Use Bluetooth switch is unchecked."
+      ]
+    },
+    {
+      "id": "s8",
+      "label": "Settings search overlay - search field focused",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "open_search_view_edit_text"
+          },
+          {
+            "kind": "focused_id",
+            "value": "open_search_view_edit_text"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "open_search_view_edit_text",
+          "open_search_view_clear_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s9",
+          "op": "set_text",
+          "action": "ui.type(brightness)",
+          "target": "the Settings search field",
+          "find": null,
+          "text": "brightness"
+        }
+      ],
+      "explored": [
+        "Tapping Search settings opens the SettingsIntelligence search overlay with the EditText focused."
+      ]
+    },
+    {
+      "id": "s9",
+      "label": "Settings search results - Brightness level row",
+      "final": false,
+      "identify": {
+        "priority": 55,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "open_search_view_edit_text"
+          },
+          {
+            "kind": "text",
+            "value": "brightness",
+            "id": "open_search_view_edit_text"
+          },
+          {
+            "kind": "text",
+            "value": "Brightness level",
+            "id": "android:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "open_search_view_edit_text",
+          "android:id/title",
+          "layout_results"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(Brightness level result)",
+          "target": "Brightness level search result",
+          "find": {
+            "by": "text",
+            "value": "Brightness level",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Search results show Brightness level; tapping opens Display."
+      ]
+    },
+    {
+      "id": "s10",
+      "label": "Display page - Brightness level row",
       "final": false,
       "identify": {
         "priority": 60,
         "conditions": [
           {
-            "kind": "text",
-            "value": "Settings",
-            "id": "com.android.settings:id/action_bar_title_expand"
+            "kind": "desc",
+            "value": "Display"
           },
           {
             "kind": "text",
-            "value": "Search settings",
-            "id": "android:id/input"
+            "value": "Brightness level",
+            "id": "android:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Dark theme",
+            "id": "android:id/title"
           },
           {
             "kind": "has_id",
-            "value": "com.android.settings:id/scroll_headers"
-          },
-          {
-            "kind": "none_id",
-            "value": "android:id/checkbox"
+            "value": "action_bar"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "com.android.settings:id/action_bar_title_expand",
-          "android:id/input",
-          "com.android.settings:id/scroll_headers",
-          "android:id/title"
+          "action_bar",
+          "recycler_view",
+          "android:id/title",
+          "android:id/summary"
         ]
       },
       "transitions": [
         {
-          "to": "s_wifi_page",
+          "to": "s11",
           "op": "click",
-          "action": "ui.click(Settings row 'Wi-Fi')",
-          "target": "the Wi-Fi settings row on the Settings home screen",
+          "action": "ui.click(Brightness level)",
+          "target": "Brightness level row on the Display page",
           "find": {
             "by": "text",
-            "value": "Wi-Fi",
-            "match": "exact",
-            "within_ids": [
-              "android:id/title"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        },
-        {
-          "to": "s_bluetooth_page",
-          "op": "click",
-          "action": "ui.click(Settings row 'Bluetooth')",
-          "target": "the Bluetooth settings row on the Settings home screen",
-          "find": {
-            "by": "text",
-            "value": "Bluetooth",
-            "match": "exact",
-            "within_ids": [
-              "android:id/title"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        },
-        {
-          "to": "s_display",
-          "op": "click",
-          "action": "ui.click(Settings row 'Display')",
-          "target": "the Display settings row on the Settings home screen",
-          "find": {
-            "by": "text",
-            "value": "Display",
+            "value": "Brightness level",
             "match": "exact",
             "within_ids": [
               "android:id/title"
@@ -98,688 +598,117 @@
         }
       ],
       "explored": [
-        "A cold launch of com.android.settings opens MainSettings with the Search settings header, then About phone, System apps updater, Security status, SIM cards & mobile networks, Wi-Fi, Bluetooth, Connection & sharing, Lock screen and Display rows.",
-        "The Wi-Fi and Bluetooth rows show their current status in text_right while the setting is on, and 'Off' while it is off."
+        "Display page shows Brightness level summary percent and opens the SystemUI brightness slider overlay."
       ]
     },
     {
-      "id": "s_display",
-      "label": "Display settings (color scheme, Brightness level row, Reading mode)",
+      "id": "s11",
+      "label": "SystemUI brightness slider overlay",
       "final": false,
       "identify": {
         "priority": 70,
         "conditions": [
           {
-            "kind": "text",
-            "value": "Display",
-            "id": "com.android.settings:id/action_bar_title_expand"
-          },
-          {
-            "kind": "text",
-            "value": "Brightness level",
-            "id": "android:id/title"
+            "kind": "has_id",
+            "value": "com.android.systemui:id/brightness_slider"
           },
           {
             "kind": "has_id",
-            "value": "com.android.settings:id/recycler_view"
+            "value": "com.android.systemui:id/slider"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "com.android.settings:id/action_bar_title_expand",
-          "android:id/title",
-          "com.android.settings:id/recycler_view",
-          "com.android.settings:id/light_mode_parent"
+          "com.android.systemui:id/brightness_slider",
+          "com.android.systemui:id/slider"
         ]
       },
       "transitions": [
         {
-          "to": "s_brightness_page",
-          "op": "click",
-          "action": "ui.click(Settings row 'Brightness level')",
-          "target": "the Brightness level row on the Display settings screen",
-          "find": {
-            "by": "text",
-            "value": "Brightness level",
-            "match": "exact",
-            "within_ids": [
-              "android:id/title"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        },
-        {
-          "to": "s_home",
-          "op": "press",
-          "action": "ui.press(BACK)",
-          "target": "Back from Display settings to the Settings home screen",
-          "key": "BACK"
-        }
-      ],
-      "explored": [
-        "The Display screen shows Light/Dark mode choices, Schedule Dark mode, Reading mode, Color scheme and the Brightness level row."
-      ]
-    },
-    {
-      "id": "s_wifi_page",
-      "label": "Wi-Fi settings page (connector; the checked state resolves to s_wifi_on/s_wifi_off)",
-      "final": false,
-      "identify": {
-        "priority": 50,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Wi-Fi",
-            "id": "com.android.settings:id/action_bar_title_expand"
-          },
-          {
-            "kind": "has_id",
-            "value": "android:id/checkbox"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.android.settings:id/action_bar_title_expand",
-          "android:id/checkbox",
-          "com.android.settings:id/recycler_view",
-          "android:id/title"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_home",
-          "op": "press",
-          "action": "ui.press(BACK)",
-          "target": "Back from Wi-Fi settings to the Settings home screen",
-          "key": "BACK"
-        }
-      ],
-      "explored": [
-        "The Wi-Fi page always carries the title Wi-Fi and one checkbox row; its checked state splits the live screen into s_wifi_on and s_wifi_off."
-      ]
-    },
-    {
-      "id": "s_wifi_on",
-      "label": "Wi-Fi settings page, Wi-Fi on (checked switch, Available networks list)",
-      "final": true,
-      "identify": {
-        "priority": 80,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Wi-Fi",
-            "id": "com.android.settings:id/action_bar_title_expand"
-          },
-          {
-            "kind": "has_id",
-            "value": "android:id/checkbox"
-          },
-          {
-            "kind": "checked_id",
-            "value": "android:id/checkbox"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.android.settings:id/action_bar_title_expand",
-          "android:id/checkbox",
-          "android:id/title",
-          "com.android.settings:id/recycler_view",
-          "com.android.settings:id/l_apinfo",
-          "com.android.settings:id/l_title",
-          "com.android.settings:id/cardview"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_wifi_off",
-          "op": "click",
-          "action": "ui.click(Wi-Fi switch row)",
-          "target": "the Wi-Fi switch row (turn Wi-Fi off)",
-          "find": {
-            "by": "resource-id",
-            "value": "android:id/checkbox",
-            "match": "exact",
-            "tap": "clickable_ancestor"
-          },
-          "wait_ms": 3000
-        },
-        {
-          "to": "s_home",
-          "op": "press",
-          "action": "ui.press(BACK)",
-          "target": "Back from Wi-Fi settings to the Settings home screen",
-          "key": "BACK"
-        }
-      ],
-      "explored": [
-        "The Wi-Fi title row has a checked CheckBox (id android:id/checkbox) in the row's widget_frame; tapping the row turns Wi-Fi off after a short settling window."
-      ]
-    },
-    {
-      "id": "s_wifi_off",
-      "label": "Wi-Fi settings page, Wi-Fi off (unchecked switch, Additional settings)",
-      "final": true,
-      "identify": {
-        "priority": 80,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Wi-Fi",
-            "id": "com.android.settings:id/action_bar_title_expand"
-          },
-          {
-            "kind": "has_id",
-            "value": "android:id/checkbox"
-          },
-          {
-            "kind": "unchecked_id",
-            "value": "android:id/checkbox"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.android.settings:id/action_bar_title_expand",
-          "android:id/checkbox",
-          "android:id/title",
-          "com.android.settings:id/recycler_view",
-          "com.android.settings:id/text_right"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_wifi_on",
-          "op": "click",
-          "action": "ui.click(Wi-Fi switch row)",
-          "target": "the Wi-Fi switch row (turn Wi-Fi on)",
-          "find": {
-            "by": "resource-id",
-            "value": "android:id/checkbox",
-            "match": "exact",
-            "tap": "clickable_ancestor"
-          },
-          "wait_ms": 4000
-        },
-        {
-          "to": "s_home",
-          "op": "press",
-          "action": "ui.press(BACK)",
-          "target": "Back from Wi-Fi settings to the Settings home screen",
-          "key": "BACK"
-        }
-      ],
-      "explored": [
-        "With Wi-Fi off the checkbox is unchecked and the available-networks list is gone; MORE SETTINGS / Additional settings remain."
-      ]
-    },
-    {
-      "id": "s_bluetooth_page",
-      "label": "Bluetooth settings page (connector; the checked state resolves to s_bluetooth_on/s_bluetooth_off)",
-      "final": false,
-      "identify": {
-        "priority": 50,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Bluetooth",
-            "id": "com.android.settings:id/action_bar_title_expand"
-          },
-          {
-            "kind": "has_id",
-            "value": "android:id/checkbox"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.android.settings:id/action_bar_title_expand",
-          "android:id/checkbox",
-          "com.android.settings:id/recycler_view",
-          "android:id/title"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_home",
-          "op": "press",
-          "action": "ui.press(BACK)",
-          "target": "Back from Bluetooth settings to the Settings home screen",
-          "key": "BACK"
-        }
-      ],
-      "explored": [
-        "The Bluetooth page always carries the title Bluetooth and one checkbox row; its checked state splits the live screen into s_bluetooth_on and s_bluetooth_off."
-      ]
-    },
-    {
-      "id": "s_bluetooth_on",
-      "label": "Bluetooth settings page, Bluetooth on (checked switch, Available devices)",
-      "final": true,
-      "identify": {
-        "priority": 80,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Bluetooth",
-            "id": "com.android.settings:id/action_bar_title_expand"
-          },
-          {
-            "kind": "has_id",
-            "value": "android:id/checkbox"
-          },
-          {
-            "kind": "checked_id",
-            "value": "android:id/checkbox"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.android.settings:id/action_bar_title_expand",
-          "android:id/checkbox",
-          "android:id/title",
-          "com.android.settings:id/recycler_view",
-          "com.android.settings:id/text_right",
-          "com.android.settings:id/refresh_anim"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_bluetooth_off",
-          "op": "click",
-          "action": "ui.click(Bluetooth switch row)",
-          "target": "the Bluetooth switch row (turn Bluetooth off)",
-          "find": {
-            "by": "resource-id",
-            "value": "android:id/checkbox",
-            "match": "exact",
-            "tap": "clickable_ancestor"
-          },
-          "wait_ms": 4000
-        },
-        {
-          "to": "s_home",
-          "op": "press",
-          "action": "ui.press(BACK)",
-          "target": "Back from Bluetooth settings to the Settings home screen",
-          "key": "BACK"
-        }
-      ],
-      "explored": [
-        "Bluetooth on shows a checked checkbox, Device name and the AVAILABLE DEVICES list; enabling takes a few seconds on MIUI."
-      ]
-    },
-    {
-      "id": "s_bluetooth_off",
-      "label": "Bluetooth settings page, Bluetooth off (unchecked switch, Additional settings)",
-      "final": true,
-      "identify": {
-        "priority": 80,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Bluetooth",
-            "id": "com.android.settings:id/action_bar_title_expand"
-          },
-          {
-            "kind": "has_id",
-            "value": "android:id/checkbox"
-          },
-          {
-            "kind": "unchecked_id",
-            "value": "android:id/checkbox"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.android.settings:id/action_bar_title_expand",
-          "android:id/checkbox",
-          "android:id/title",
-          "com.android.settings:id/recycler_view",
-          "com.android.settings:id/text_right"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_bluetooth_on",
-          "op": "click",
-          "action": "ui.click(Bluetooth switch row)",
-          "target": "the Bluetooth switch row (turn Bluetooth on)",
-          "find": {
-            "by": "resource-id",
-            "value": "android:id/checkbox",
-            "match": "exact",
-            "tap": "clickable_ancestor"
-          },
-          "wait_ms": 6000
-        },
-        {
-          "to": "s_home",
-          "op": "press",
-          "action": "ui.press(BACK)",
-          "target": "Back from Bluetooth settings to the Settings home screen",
-          "key": "BACK"
-        }
-      ],
-      "explored": [
-        "Bluetooth off shows an unchecked checkbox, Device name and ADDITIONAL SETTINGS; there is no available-devices list."
-      ]
-    },
-    {
-      "id": "s_brightness_page",
-      "label": "Brightness level page (connector; the automatic checkbox splits auto/manual)",
-      "final": false,
-      "identify": {
-        "priority": 50,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Brightness level",
-            "id": "com.android.settings:id/action_bar_title_expand"
-          },
-          {
-            "kind": "has_id",
-            "value": "com.android.settings:id/seekbar"
-          },
-          {
-            "kind": "desc",
-            "value": "Screen brightness",
-            "id": "com.android.settings:id/seekbar"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.android.settings:id/action_bar_title_expand",
-          "com.android.settings:id/seekbar",
-          "android:id/checkbox",
-          "android:id/title"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_display",
-          "op": "press",
-          "action": "ui.press(BACK)",
-          "target": "Back from Brightness level to Display settings",
-          "key": "BACK"
-        }
-      ],
-      "explored": [
-        "The Brightness level page carries the Screen brightness SeekBar (id com.android.settings:id/seekbar) and the Automatic brightness checkbox."
-      ]
-    },
-    {
-      "id": "s_brightness_auto",
-      "label": "Brightness level page, automatic brightness on (checkbox checked)",
-      "final": false,
-      "identify": {
-        "priority": 80,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Brightness level",
-            "id": "com.android.settings:id/action_bar_title_expand"
-          },
-          {
-            "kind": "has_id",
-            "value": "com.android.settings:id/seekbar"
-          },
-          {
-            "kind": "checked_id",
-            "value": "android:id/checkbox"
-          },
-          {
-            "kind": "text",
-            "value": "Automatic brightness",
-            "id": "android:id/title"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.android.settings:id/action_bar_title_expand",
-          "com.android.settings:id/seekbar",
-          "android:id/checkbox",
-          "android:id/title",
-          "android:id/summary"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_brightness_manual",
-          "op": "click",
-          "action": "ui.click(Settings row 'Automatic brightness')",
-          "target": "the Automatic brightness row (turn automatic brightness off)",
-          "find": {
-            "by": "text",
-            "value": "Automatic brightness",
-            "match": "exact",
-            "within_ids": [
-              "android:id/title"
-            ],
-            "tap": "clickable_ancestor"
-          },
-          "wait_ms": 1000
-        },
-        {
-          "to": "s_display",
-          "op": "press",
-          "action": "ui.press(BACK)",
-          "target": "Back from Brightness level to Display settings",
-          "key": "BACK"
-        }
-      ],
-      "explored": [
-        "With automatic brightness on the checkbox is checked; tapping the Automatic brightness row turns it off so the manual SeekBar value is used."
-      ]
-    },
-    {
-      "id": "s_brightness_manual",
-      "label": "Brightness level page, automatic brightness off (manual SeekBar ready)",
-      "final": false,
-      "identify": {
-        "priority": 80,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Brightness level",
-            "id": "com.android.settings:id/action_bar_title_expand"
-          },
-          {
-            "kind": "has_id",
-            "value": "com.android.settings:id/seekbar"
-          },
-          {
-            "kind": "unchecked_id",
-            "value": "android:id/checkbox"
-          },
-          {
-            "kind": "text",
-            "value": "Automatic brightness",
-            "id": "android:id/title"
-          },
-          {
-            "kind": "desc_prefix",
-            "value": "Screen brightness",
-            "id": "com.android.settings:id/seekbar"
-          },
-          {
-            "kind": "none_desc_prefix",
-            "value": "Screen brightness [max]",
-            "id": "com.android.settings:id/seekbar"
-          },
-          {
-            "kind": "none_desc_prefix",
-            "value": "Screen brightness [min]",
-            "id": "com.android.settings:id/seekbar"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.android.settings:id/action_bar_title_expand",
-          "com.android.settings:id/seekbar",
-          "android:id/checkbox",
-          "android:id/title",
-          "android:id/summary"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_brightness_max",
+          "to": "s12max",
           "op": "swipe",
-          "action": "ui.swipe(Screen brightness seekbar right)",
-          "target": "the Screen brightness SeekBar dragged to the maximum value",
-          "find": {
-            "by": "resource-id",
-            "value": "com.android.settings:id/seekbar",
-            "match": "exact"
-          },
+          "action": "ui.swipe(brightness slider to max)",
+          "target": "the brightness SeekBar dragged to the right edge (max)",
+          "find": null,
           "move": {
             "from": [
-              200,
-              610
+              60,
+              212
             ],
             "to": [
-              1060,
-              610
+              1079,
+              212
             ],
             "duration_ms": 500
           },
-          "wait_ms": 500
+          "then": "Done: brightness set to max."
         },
         {
-          "to": "s_brightness_min",
+          "to": "s12min",
           "op": "swipe",
-          "action": "ui.swipe(Screen brightness seekbar left)",
-          "target": "the Screen brightness SeekBar dragged to the minimum value",
-          "find": {
-            "by": "resource-id",
-            "value": "com.android.settings:id/seekbar",
-            "match": "exact"
-          },
+          "action": "ui.swipe(brightness slider to min)",
+          "target": "the brightness SeekBar dragged to the left edge (min)",
+          "find": null,
           "move": {
             "from": [
-              800,
-              610
+              1030,
+              212
             ],
             "to": [
-              20,
-              610
+              40,
+              212
             ],
             "duration_ms": 500
           },
-          "wait_ms": 500
-        },
-        {
-          "to": "s_display",
-          "op": "press",
-          "action": "ui.press(BACK)",
-          "target": "Back from Brightness level to Display settings",
-          "key": "BACK"
+          "then": "Done: brightness set to min."
         }
       ],
       "explored": [
-        "Automatic brightness off leaves the automatic checkbox unchecked (and adds the Sunlight mode row); the SeekBar spans the screen width and dragging to the far right sets the maximum value (4095 on this MIUI build), far left the minimum (6). The observation carries [max]/[min] on the SeekBar description when the range reaches an endpoint, so max/min are distinguishable."
+        "The slider bounds are [42,149][1038,275] on the 1080x2400 emulator; swipe 60->1079 sets 255 and 1030->40 sets 1."
       ]
     },
     {
-      "id": "s_brightness_max",
-      "label": "Brightness level page showing the maximum brightness (manual mode)",
+      "id": "s12max",
+      "label": "Brightness slider set to max",
       "final": true,
       "identify": {
-        "priority": 80,
+        "priority": 70,
         "conditions": [
           {
-            "kind": "text",
-            "value": "Brightness level",
-            "id": "com.android.settings:id/action_bar_title_expand"
-          },
-          {
             "kind": "has_id",
-            "value": "com.android.settings:id/seekbar"
-          },
-          {
-            "kind": "unchecked_id",
-            "value": "android:id/checkbox"
-          },
-          {
-            "kind": "text",
-            "value": "Automatic brightness",
-            "id": "android:id/title"
-          },
-          {
-            "kind": "desc",
-            "value": "Screen brightness [max]",
-            "id": "com.android.settings:id/seekbar"
+            "value": "com.android.systemui:id/brightness_slider"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "com.android.settings:id/action_bar_title_expand",
-          "com.android.settings:id/seekbar",
-          "android:id/checkbox",
-          "android:id/title",
-          "android:id/summary"
+          "com.android.systemui:id/brightness_slider"
         ]
       },
       "transitions": [],
-      "explored": [
-        "Terminal only when the SeekBar description carries [max]; the unchanged manual page is not accepted as max."
-      ]
+      "explored": []
     },
     {
-      "id": "s_brightness_min",
-      "label": "Brightness level page showing the minimum brightness (manual mode)",
+      "id": "s12min",
+      "label": "Brightness slider set to min",
       "final": true,
       "identify": {
-        "priority": 80,
+        "priority": 70,
         "conditions": [
           {
-            "kind": "text",
-            "value": "Brightness level",
-            "id": "com.android.settings:id/action_bar_title_expand"
-          },
-          {
             "kind": "has_id",
-            "value": "com.android.settings:id/seekbar"
-          },
-          {
-            "kind": "unchecked_id",
-            "value": "android:id/checkbox"
-          },
-          {
-            "kind": "text",
-            "value": "Automatic brightness",
-            "id": "android:id/title"
-          },
-          {
-            "kind": "desc",
-            "value": "Screen brightness [min]",
-            "id": "com.android.settings:id/seekbar"
+            "value": "com.android.systemui:id/brightness_slider"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "com.android.settings:id/action_bar_title_expand",
-          "com.android.settings:id/seekbar",
-          "android:id/checkbox",
-          "android:id/title",
-          "android:id/summary"
+          "com.android.systemui:id/brightness_slider"
         ]
       },
       "transitions": [],
-      "explored": [
-        "Terminal only when the SeekBar description carries [min]; the unchanged manual page is not accepted as min."
-      ]
+      "explored": []
     }
   ]
 }

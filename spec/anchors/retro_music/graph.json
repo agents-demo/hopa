@@ -2,1600 +2,330 @@
   "meta": {
     "app": "Retro Music",
     "package": "code.name.monkey.retromusic",
-    "device": "Xiaomi M2102J20SG (Android 12 / API 31)",
-    "screen": "1080x2179",
-    "sdk": "31",
-    "app_version": "7.0.3",
-    "states": "49",
-    "task": "Create a playlist with one or three songs in order, add one or three songs in order to the playing queue, or create a playlist whose duration between the requested minute bounds is met by the fixed 12-song library subset",
-    "note": "Captured from live uiautomator dumps and merged accessibility-window dumps of Retro Music 7.0.3 (code.name.monkey.retromusic) on the connected test device (1080x2179). The Songs list is sorted: row 0 '0405 (2).MP3', rows 1-35 the Music album songs in alphabetical order. Search is opened from the top-left button (content description 'Navigate up') and the result row exposes its title, artist and overflow menu. The overflow menu has Add to playing queue and Add to playlist. New playlist shows a dialog with actionNewPlaylist and Create. Adding a new playlist from a song's Add to playlist dialog creates it and adds that song, then returns to the search result. Multi-select long-press on the Songs list exposes a selection action bar with 'N selected', Play next, Add to playing queue and More options (Add to playlist, Share, Delete from device, Select all); selection order is preserved. In the overlay states (overflow menu, dialogs), the live accessibility tree merges the popup/dialog window with the underlying app window, so the per-song search query (searchView) remains visible; the popup/dialog states use higher priority to identify over the underlying search result. The app also keeps a hidden sliding player panel (playPauseButton/progressSlider/now_playing) and the main tab content in the same accessibility tree; the Now Playing state requires the mini player fragment to be absent (panel expanded) and uses the now_playing toolbar button, while the normal screens require that no overlay state applies. The Songs list bands at rows 0, 8, 16, 24, 32 and 35 let the duration flow scroll to the top from whatever scroll position the app restored. The now-playing queue and playlist detail screens are the final proof states. A CircularProgressIndicator in the mini player keeps uiautomator's idle-wait blocked while a current track exists; the anchor uses the accessibility tree directly and does not wait for idle.",
-    "generated_from": "live uiautomator dumps of code.name.monkey.retromusic",
-    "templating": "${playlist} is the playlist title; ${song1} is the one requested song for create_playlist_one/add_to_queue_one, or together with ${song2}, ${song3} the three songs in order for create_playlist/add_to_queue. The duration pattern captures ${durationmin} and ${durationmax} as parameterized minute bounds; the duration flow uses the fixed library subset Bright Lights, Chasing Shadows, City of Stars, Distant Memories, Dreamer's Awake, Echoes of Silence, Endless Summer, Eternal Flame, Falling Feathers, Forever Young, Golden Days, Heartbeat Away (12 songs, 47:56), so it accepts bounds where ${durationmin} <= 47 and ${durationmax} >= 48 minutes.",
+    "device": "AndroidWorld AVD (sdk_gphone64_x86_64 emulator)",
+    "screen": "1080x2400",
+    "sdk": "33/13",
+    "states": "23",
+    "transitions": "47",
+    "note": "Shaped from live uiautomator dumps of Retro Music on the AndroidWorld emulator and the AndroidWorld RetroPlayingQueue task. Songs list uses scroll-into-view selectors with row_text to pick the per-song three-dot menu; Add to playing queue appends in order and stays on the Songs list. First-run overview only presses Let's go and never grants permissions. Selectors only, no coordinates. create_playlist missions open Add to playlist from the song popup, create a New playlist on the first song, then tap the existing playlist row by name; the final existing-playlist tap uses then. save_playlist missions reuse playlist creation, then Playlists tab -> playlist card menu -> Save as file -> DocumentsUI Downloads SAVE.",
     "synthetic_states": [
-      "finish"
+      "s9"
     ]
   },
   "states": [
     {
-      "id": "s_for_you",
-      "label": "For you tab (home)",
+      "id": "s10",
+      "label": "Retro Music first-run permissions overview (Let's go only; no permission auto-grant)",
       "final": false,
       "identify": {
-        "priority": 42,
+        "priority": 90,
         "conditions": [
           {
-            "kind": "text",
-            "value": "Retro Music"
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/appNameText"
           },
           {
             "kind": "has_id",
-            "value": "action_home"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_settings"
-          },
-          {
-            "kind": "none_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "collapsingAppBarLayout"
-          },
-          {
-            "kind": "none_id",
-            "value": "playlistSearchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          },
-          {
-            "kind": "none_id",
-            "value": "clearQueue"
+            "value": "code.name.monkey.retromusic:id/finish"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "action_home",
-          "action_settings",
-          "action_song",
-          "action_playlist"
+          "code.name.monkey.retromusic:id/appNameText",
+          "code.name.monkey.retromusic:id/finish"
         ]
       },
       "transitions": [
         {
-          "to": "s_songs",
+          "to": "s0",
           "op": "click",
-          "action": "ui.click(Songs tab)",
-          "target": "Songs tab in the bottom navigation",
+          "action": "ui.click(Let's go)",
+          "target": "Let's go finish button on first-run overview (never Grant access)",
           "find": {
             "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/action_song",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_playlists",
-          "op": "click",
-          "action": "ui.click(Playlists tab)",
-          "target": "Playlists tab in the bottom navigation",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/action_playlist",
-            "match": "exact"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_albums",
-      "label": "Albums tab (home)",
-      "final": false,
-      "identify": {
-        "priority": 43,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Albums"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_album"
-          },
-          {
-            "kind": "has_id",
-            "value": "recycler_view"
-          },
-          {
-            "kind": "none_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "collapsingAppBarLayout"
-          },
-          {
-            "kind": "none_id",
-            "value": "playlistSearchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          },
-          {
-            "kind": "none_id",
-            "value": "clearQueue"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_album",
-          "recycler_view"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_songs",
-          "op": "click",
-          "action": "ui.click(Songs tab)",
-          "target": "Songs tab in the bottom navigation",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/action_song",
-            "match": "exact"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_artists",
-      "label": "Artists tab (home)",
-      "final": false,
-      "identify": {
-        "priority": 43,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Artists"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_artist"
-          },
-          {
-            "kind": "has_id",
-            "value": "recycler_view"
-          },
-          {
-            "kind": "none_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "collapsingAppBarLayout"
-          },
-          {
-            "kind": "none_id",
-            "value": "playlistSearchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          },
-          {
-            "kind": "none_id",
-            "value": "clearQueue"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_artist",
-          "recycler_view"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_songs",
-          "op": "click",
-          "action": "ui.click(Songs tab)",
-          "target": "Songs tab in the bottom navigation",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/action_song",
-            "match": "exact"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_playlists",
-      "label": "Playlists grid (home)",
-      "final": false,
-      "identify": {
-        "priority": 44,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Playlists"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_playlist"
-          },
-          {
-            "kind": "has_id",
-            "value": "recycler_view"
-          },
-          {
-            "kind": "none_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "collapsingAppBarLayout"
-          },
-          {
-            "kind": "none_id",
-            "value": "playlistSearchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          },
-          {
-            "kind": "none_id",
-            "value": "clearQueue"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_playlist",
-          "recycler_view",
-          "title",
-          "text",
-          "menu"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_songs",
-          "op": "click",
-          "action": "ui.click(Songs tab)",
-          "target": "Songs tab in the bottom navigation",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/action_song",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_playlist_created",
-          "op": "click",
-          "action": "ui.click(playlist tile '${playlist}')",
-          "target": "playlist tile titled '${playlist}' in the Playlists grid",
-          "find": {
-            "by": "text",
-            "value": "${playlist}",
-            "match": "exact",
-            "within_ids": [
-              "code.name.monkey.retromusic:id/title"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        },
-        {
-          "to": "s_playlist_created_one",
-          "op": "click",
-          "action": "ui.click(playlist tile '${playlist}')",
-          "target": "playlist tile titled '${playlist}' in the Playlists grid (one-song playlist)",
-          "find": {
-            "by": "text",
-            "value": "${playlist}",
-            "match": "exact",
-            "within_ids": [
-              "code.name.monkey.retromusic:id/title"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_songs",
-      "label": "Songs list (normal mode, any scroll position)",
-      "final": false,
-      "identify": {
-        "priority": 35,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Songs"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_song"
-          },
-          {
-            "kind": "has_id",
-            "value": "recycler_view"
-          },
-          {
-            "kind": "none_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "collapsingAppBarLayout"
-          },
-          {
-            "kind": "none_id",
-            "value": "playlistSearchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          },
-          {
-            "kind": "none_id",
-            "value": "clearQueue"
-          },
-          {
-            "kind": "none_id",
-            "value": "actionNewPlaylist"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_song",
-          "recycler_view",
-          "title",
-          "text",
-          "menu"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_search_idle",
-          "op": "click",
-          "action": "ui.click(search button)",
-          "target": "top-left search button on the Songs list (content description 'Navigate up' on this build)",
-          "find": {
-            "by": "desc",
-            "value": "Navigate up",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_songs_top",
-          "op": "swipe",
-          "action": "ui.swipe(Songs list down)",
-          "target": "Songs list: scroll up toward the first row",
-          "move": {
-            "from": [
-              540,
-              400
-            ],
-            "to": [
-              540,
-              1950
-            ],
-            "duration_ms": 400
-          }
-        },
-        {
-          "to": "s_playlists_duration_done",
-          "op": "click",
-          "action": "ui.click(Playlists tab)",
-          "target": "Playlists tab in the bottom navigation",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/action_playlist",
-            "match": "exact"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_songs_band9",
-      "label": "Songs list scrolled to a band where rows 34-35 visible (Whispering Wind, Whispers of the Past)",
-      "final": false,
-      "identify": {
-        "priority": 47,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Songs"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_song"
-          },
-          {
-            "kind": "has_id",
-            "value": "recycler_view"
-          },
-          {
-            "kind": "none_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "collapsingAppBarLayout"
-          },
-          {
-            "kind": "none_id",
-            "value": "playlistSearchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          },
-          {
-            "kind": "none_id",
-            "value": "clearQueue"
-          },
-          {
-            "kind": "none_id",
-            "value": "actionNewPlaylist"
-          },
-          {
-            "kind": "text",
-            "value": "Whispering Wind",
-            "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "text",
-            "value": "Whispers of the Past",
-            "id": "code.name.monkey.retromusic:id/title"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_song",
-          "recycler_view",
-          "title",
-          "text",
-          "menu"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_songs_top",
-          "op": "swipe",
-          "action": "ui.swipe(Songs list down)",
-          "target": "Songs list: scroll up toward the first row",
-          "move": {
-            "from": [
-              540,
-              400
-            ],
-            "to": [
-              540,
-              1950
-            ],
-            "duration_ms": 400
-          }
-        },
-        {
-          "to": "s_search_idle",
-          "op": "click",
-          "action": "ui.click(search button)",
-          "target": "top-left search button on the Songs list (content description 'Navigate up' on this build)",
-          "find": {
-            "by": "desc",
-            "value": "Navigate up",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_playlists_duration_done",
-          "op": "click",
-          "action": "ui.click(Playlists tab)",
-          "target": "Playlists tab in the bottom navigation",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/action_playlist",
-            "match": "exact"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_songs_band8",
-      "label": "Songs list scrolled to a band where rows 32-35 visible (Voices in the Hall, Whispers of the Past)",
-      "final": false,
-      "identify": {
-        "priority": 48,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Songs"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_song"
-          },
-          {
-            "kind": "has_id",
-            "value": "recycler_view"
-          },
-          {
-            "kind": "none_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "collapsingAppBarLayout"
-          },
-          {
-            "kind": "none_id",
-            "value": "playlistSearchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          },
-          {
-            "kind": "none_id",
-            "value": "clearQueue"
-          },
-          {
-            "kind": "none_id",
-            "value": "actionNewPlaylist"
-          },
-          {
-            "kind": "text",
-            "value": "Voices in the Hall",
-            "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "text",
-            "value": "Whispers of the Past",
-            "id": "code.name.monkey.retromusic:id/title"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_song",
-          "recycler_view",
-          "title",
-          "text",
-          "menu"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_songs_top",
-          "op": "swipe",
-          "action": "ui.swipe(Songs list down)",
-          "target": "Songs list: scroll up toward the first row",
-          "move": {
-            "from": [
-              540,
-              400
-            ],
-            "to": [
-              540,
-              1950
-            ],
-            "duration_ms": 400
-          }
-        },
-        {
-          "to": "s_search_idle",
-          "op": "click",
-          "action": "ui.click(search button)",
-          "target": "top-left search button on the Songs list (content description 'Navigate up' on this build)",
-          "find": {
-            "by": "desc",
-            "value": "Navigate up",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_playlists_duration_done",
-          "op": "click",
-          "action": "ui.click(Playlists tab)",
-          "target": "Playlists tab in the bottom navigation",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/action_playlist",
-            "match": "exact"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_songs_band7",
-      "label": "Songs list scrolled to a band where rows 28-32 visible (Silent Dreams, Voices in the Hall)",
-      "final": false,
-      "identify": {
-        "priority": 49,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Songs"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_song"
-          },
-          {
-            "kind": "has_id",
-            "value": "recycler_view"
-          },
-          {
-            "kind": "none_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "collapsingAppBarLayout"
-          },
-          {
-            "kind": "none_id",
-            "value": "playlistSearchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          },
-          {
-            "kind": "none_id",
-            "value": "clearQueue"
-          },
-          {
-            "kind": "none_id",
-            "value": "actionNewPlaylist"
-          },
-          {
-            "kind": "text",
-            "value": "Silent Dreams",
-            "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "text",
-            "value": "Voices in the Hall",
-            "id": "code.name.monkey.retromusic:id/title"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_song",
-          "recycler_view",
-          "title",
-          "text",
-          "menu"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_songs_top",
-          "op": "swipe",
-          "action": "ui.swipe(Songs list down)",
-          "target": "Songs list: scroll up toward the first row",
-          "move": {
-            "from": [
-              540,
-              400
-            ],
-            "to": [
-              540,
-              1950
-            ],
-            "duration_ms": 400
-          }
-        },
-        {
-          "to": "s_search_idle",
-          "op": "click",
-          "action": "ui.click(search button)",
-          "target": "top-left search button on the Songs list (content description 'Navigate up' on this build)",
-          "find": {
-            "by": "desc",
-            "value": "Navigate up",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_playlists_duration_done",
-          "op": "click",
-          "action": "ui.click(Playlists tab)",
-          "target": "Playlists tab in the bottom navigation",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/action_playlist",
-            "match": "exact"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_songs_band6",
-      "label": "Songs list scrolled to a band where rows 24-28 visible (Return to Paradise, Silent Dreams)",
-      "final": false,
-      "identify": {
-        "priority": 50,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Songs"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_song"
-          },
-          {
-            "kind": "has_id",
-            "value": "recycler_view"
-          },
-          {
-            "kind": "none_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "collapsingAppBarLayout"
-          },
-          {
-            "kind": "none_id",
-            "value": "playlistSearchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          },
-          {
-            "kind": "none_id",
-            "value": "clearQueue"
-          },
-          {
-            "kind": "none_id",
-            "value": "actionNewPlaylist"
-          },
-          {
-            "kind": "text",
-            "value": "Return to Paradise",
-            "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "text",
-            "value": "Silent Dreams",
-            "id": "code.name.monkey.retromusic:id/title"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_song",
-          "recycler_view",
-          "title",
-          "text",
-          "menu"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_songs_top",
-          "op": "swipe",
-          "action": "ui.swipe(Songs list down)",
-          "target": "Songs list: scroll up toward the first row",
-          "move": {
-            "from": [
-              540,
-              400
-            ],
-            "to": [
-              540,
-              1950
-            ],
-            "duration_ms": 400
-          }
-        },
-        {
-          "to": "s_search_idle",
-          "op": "click",
-          "action": "ui.click(search button)",
-          "target": "top-left search button on the Songs list (content description 'Navigate up' on this build)",
-          "find": {
-            "by": "desc",
-            "value": "Navigate up",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_playlists_duration_done",
-          "op": "click",
-          "action": "ui.click(Playlists tab)",
-          "target": "Playlists tab in the bottom navigation",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/action_playlist",
-            "match": "exact"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_songs_band5",
-      "label": "Songs list scrolled to a band where rows 20-24 visible (Night Drive, Return to Paradise)",
-      "final": false,
-      "identify": {
-        "priority": 51,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Songs"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_song"
-          },
-          {
-            "kind": "has_id",
-            "value": "recycler_view"
-          },
-          {
-            "kind": "none_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "collapsingAppBarLayout"
-          },
-          {
-            "kind": "none_id",
-            "value": "playlistSearchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          },
-          {
-            "kind": "none_id",
-            "value": "clearQueue"
-          },
-          {
-            "kind": "none_id",
-            "value": "actionNewPlaylist"
-          },
-          {
-            "kind": "text",
-            "value": "Night Drive",
-            "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "text",
-            "value": "Return to Paradise",
-            "id": "code.name.monkey.retromusic:id/title"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_song",
-          "recycler_view",
-          "title",
-          "text",
-          "menu"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_songs_top",
-          "op": "swipe",
-          "action": "ui.swipe(Songs list down)",
-          "target": "Songs list: scroll up toward the first row",
-          "move": {
-            "from": [
-              540,
-              400
-            ],
-            "to": [
-              540,
-              1950
-            ],
-            "duration_ms": 400
-          }
-        },
-        {
-          "to": "s_search_idle",
-          "op": "click",
-          "action": "ui.click(search button)",
-          "target": "top-left search button on the Songs list (content description 'Navigate up' on this build)",
-          "find": {
-            "by": "desc",
-            "value": "Navigate up",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_playlists_duration_done",
-          "op": "click",
-          "action": "ui.click(Playlists tab)",
-          "target": "Playlists tab in the bottom navigation",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/action_playlist",
-            "match": "exact"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_songs_band4",
-      "label": "Songs list scrolled to a band where rows 16-20 visible (Moments, Night Drive)",
-      "final": false,
-      "identify": {
-        "priority": 52,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Songs"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_song"
-          },
-          {
-            "kind": "has_id",
-            "value": "recycler_view"
-          },
-          {
-            "kind": "none_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "collapsingAppBarLayout"
-          },
-          {
-            "kind": "none_id",
-            "value": "playlistSearchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          },
-          {
-            "kind": "none_id",
-            "value": "clearQueue"
-          },
-          {
-            "kind": "none_id",
-            "value": "actionNewPlaylist"
-          },
-          {
-            "kind": "text",
-            "value": "Moments",
-            "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "text",
-            "value": "Night Drive",
-            "id": "code.name.monkey.retromusic:id/title"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_song",
-          "recycler_view",
-          "title",
-          "text",
-          "menu"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_songs_top",
-          "op": "swipe",
-          "action": "ui.swipe(Songs list down)",
-          "target": "Songs list: scroll up toward the first row",
-          "move": {
-            "from": [
-              540,
-              400
-            ],
-            "to": [
-              540,
-              1950
-            ],
-            "duration_ms": 400
-          }
-        },
-        {
-          "to": "s_search_idle",
-          "op": "click",
-          "action": "ui.click(search button)",
-          "target": "top-left search button on the Songs list (content description 'Navigate up' on this build)",
-          "find": {
-            "by": "desc",
-            "value": "Navigate up",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_playlists_duration_done",
-          "op": "click",
-          "action": "ui.click(Playlists tab)",
-          "target": "Playlists tab in the bottom navigation",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/action_playlist",
-            "match": "exact"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_songs_band3",
-      "label": "Songs list scrolled to a band where rows 12-16 visible (Golden Days, Moments)",
-      "final": false,
-      "identify": {
-        "priority": 53,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Songs"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_song"
-          },
-          {
-            "kind": "has_id",
-            "value": "recycler_view"
-          },
-          {
-            "kind": "none_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "collapsingAppBarLayout"
-          },
-          {
-            "kind": "none_id",
-            "value": "playlistSearchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          },
-          {
-            "kind": "none_id",
-            "value": "clearQueue"
-          },
-          {
-            "kind": "none_id",
-            "value": "actionNewPlaylist"
-          },
-          {
-            "kind": "text",
-            "value": "Golden Days",
-            "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "text",
-            "value": "Moments",
-            "id": "code.name.monkey.retromusic:id/title"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_song",
-          "recycler_view",
-          "title",
-          "text",
-          "menu"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_songs_top",
-          "op": "swipe",
-          "action": "ui.swipe(Songs list down)",
-          "target": "Songs list: scroll up toward the first row",
-          "move": {
-            "from": [
-              540,
-              400
-            ],
-            "to": [
-              540,
-              1950
-            ],
-            "duration_ms": 400
-          }
-        },
-        {
-          "to": "s_search_idle",
-          "op": "click",
-          "action": "ui.click(search button)",
-          "target": "top-left search button on the Songs list (content description 'Navigate up' on this build)",
-          "find": {
-            "by": "desc",
-            "value": "Navigate up",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_playlists_duration_done",
-          "op": "click",
-          "action": "ui.click(Playlists tab)",
-          "target": "Playlists tab in the bottom navigation",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/action_playlist",
-            "match": "exact"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_songs_band2",
-      "label": "Songs list scrolled to a band where rows 8-12 visible (Endless Summer, Golden Days)",
-      "final": false,
-      "identify": {
-        "priority": 54,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Songs"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_song"
-          },
-          {
-            "kind": "has_id",
-            "value": "recycler_view"
-          },
-          {
-            "kind": "none_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "collapsingAppBarLayout"
-          },
-          {
-            "kind": "none_id",
-            "value": "playlistSearchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          },
-          {
-            "kind": "none_id",
-            "value": "clearQueue"
-          },
-          {
-            "kind": "none_id",
-            "value": "actionNewPlaylist"
-          },
-          {
-            "kind": "text",
-            "value": "Endless Summer",
-            "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "text",
-            "value": "Golden Days",
-            "id": "code.name.monkey.retromusic:id/title"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_song",
-          "recycler_view",
-          "title",
-          "text",
-          "menu"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_songs_top",
-          "op": "swipe",
-          "action": "ui.swipe(Songs list down)",
-          "target": "Songs list: scroll up toward the first row",
-          "move": {
-            "from": [
-              540,
-              400
-            ],
-            "to": [
-              540,
-              1950
-            ],
-            "duration_ms": 400
-          }
-        },
-        {
-          "to": "s_search_idle",
-          "op": "click",
-          "action": "ui.click(search button)",
-          "target": "top-left search button on the Songs list (content description 'Navigate up' on this build)",
-          "find": {
-            "by": "desc",
-            "value": "Navigate up",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_playlists_duration_done",
-          "op": "click",
-          "action": "ui.click(Playlists tab)",
-          "target": "Playlists tab in the bottom navigation",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/action_playlist",
-            "match": "exact"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_songs_band1",
-      "label": "Songs list scrolled to a band where rows 4-8 visible (City of Stars, Endless Summer)",
-      "final": false,
-      "identify": {
-        "priority": 55,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Songs"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_song"
-          },
-          {
-            "kind": "has_id",
-            "value": "recycler_view"
-          },
-          {
-            "kind": "none_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "collapsingAppBarLayout"
-          },
-          {
-            "kind": "none_id",
-            "value": "playlistSearchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          },
-          {
-            "kind": "none_id",
-            "value": "clearQueue"
-          },
-          {
-            "kind": "none_id",
-            "value": "actionNewPlaylist"
-          },
-          {
-            "kind": "text",
-            "value": "City of Stars",
-            "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "text",
-            "value": "Endless Summer",
-            "id": "code.name.monkey.retromusic:id/title"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_song",
-          "recycler_view",
-          "title",
-          "text",
-          "menu"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_songs_top",
-          "op": "swipe",
-          "action": "ui.swipe(Songs list down)",
-          "target": "Songs list: scroll up toward the first row",
-          "move": {
-            "from": [
-              540,
-              400
-            ],
-            "to": [
-              540,
-              1950
-            ],
-            "duration_ms": 400
-          }
-        },
-        {
-          "to": "s_search_idle",
-          "op": "click",
-          "action": "ui.click(search button)",
-          "target": "top-left search button on the Songs list (content description 'Navigate up' on this build)",
-          "find": {
-            "by": "desc",
-            "value": "Navigate up",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_playlists_duration_done",
-          "op": "click",
-          "action": "ui.click(Playlists tab)",
-          "target": "Playlists tab in the bottom navigation",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/action_playlist",
-            "match": "exact"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_songs_top",
-      "label": "Songs list at the top (rows 0 and 4 visible: '0405 (2).MP3' and 'City of Stars')",
-      "final": false,
-      "identify": {
-        "priority": 56,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Songs"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_song"
-          },
-          {
-            "kind": "has_id",
-            "value": "recycler_view"
-          },
-          {
-            "kind": "none_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "collapsingAppBarLayout"
-          },
-          {
-            "kind": "none_id",
-            "value": "playlistSearchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          },
-          {
-            "kind": "none_id",
-            "value": "clearQueue"
-          },
-          {
-            "kind": "none_id",
-            "value": "actionNewPlaylist"
-          },
-          {
-            "kind": "text",
-            "value": "0405 (2).MP3",
-            "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "text",
-            "value": "City of Stars",
-            "id": "code.name.monkey.retromusic:id/title"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_song",
-          "recycler_view",
-          "title",
-          "text",
-          "menu"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_search_idle",
-          "op": "click",
-          "action": "ui.click(search button)",
-          "target": "top-left search button on the Songs list (content description 'Navigate up' on this build)",
-          "find": {
-            "by": "desc",
-            "value": "Navigate up",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_playlists_duration_done",
-          "op": "click",
-          "action": "ui.click(Playlists tab)",
-          "target": "Playlists tab in the bottom navigation",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/action_playlist",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_dur_sel1",
-          "op": "long_press",
-          "action": "ui.longPress(song 'Bright Lights')",
-          "target": "Bright Lights row in the Songs list (starts multi-select)",
-          "find": {
-            "by": "text",
-            "value": "Bright Lights",
-            "match": "exact",
-            "within_ids": [
-              "code.name.monkey.retromusic:id/title"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_search_idle",
-      "label": "Search screen with no results / empty query",
-      "final": false,
-      "identify": {
-        "priority": 72,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "has_id",
-            "value": "android:id/empty"
-          },
-          {
-            "kind": "text",
-            "value": "No results",
-            "id": "android:id/empty"
-          },
-          {
-            "kind": "none_id",
-            "value": "menu"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "searchView",
-          "clearText",
-          "chip_audio",
-          "recycler_view",
-          "android:id/empty"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_sr1",
-          "op": "set_text",
-          "action": "ui.type(song1)",
-          "target": "search field on the search screen",
-          "text": "${song1}",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/searchView",
+            "value": "code.name.monkey.retromusic:id/finish",
             "match": "exact"
           }
         }
       ],
       "explored": [
-        "The search screen shows 'No results' until a query is typed; the result row appears once the exact song title is entered."
+        "First-run screen lists Storage Access / Nearby devices / Ringtone permission cards; the anchor only dismisses with Let's go and never taps Grant access."
       ]
     },
     {
-      "id": "s_sr1",
-      "label": "Search result screen for '${song1}'",
+      "id": "s0",
+      "label": "Retro Music home - For you screen with Songs bottom tab",
       "final": false,
       "identify": {
-        "priority": 76,
+        "priority": 20,
         "conditions": [
           {
             "kind": "has_id",
-            "value": "title"
+            "value": "code.name.monkey.retromusic:id/navigationView"
           },
           {
             "kind": "has_id",
-            "value": "searchView"
+            "value": "code.name.monkey.retromusic:id/history"
           },
           {
             "kind": "has_id",
-            "value": "menu"
-          },
-          {
-            "kind": "none_id",
-            "value": "android:id/empty"
-          },
-          {
-            "kind": "text",
-            "value": "${song1}",
-            "id": "code.name.monkey.retromusic:id/searchView"
-          },
-          {
-            "kind": "text",
-            "value": "${song1}",
-            "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
+            "value": "code.name.monkey.retromusic:id/actionShuffle"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "searchView",
-          "clearText",
-          "chip_audio",
-          "recycler_view",
-          "title",
-          "text",
-          "menu"
+          "code.name.monkey.retromusic:id/navigationView",
+          "code.name.monkey.retromusic:id/history",
+          "code.name.monkey.retromusic:id/actionShuffle",
+          "code.name.monkey.retromusic:id/action_song"
         ]
       },
       "transitions": [
         {
-          "to": "s_menu1",
+          "to": "s1",
           "op": "click",
-          "action": "ui.click(song overflow menu)",
-          "target": "overflow menu button of the matching song row",
+          "action": "ui.click(Songs bottom tab)",
+          "target": "the Songs tab in the bottom navigation",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/action_song",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Home header has Suggestions/Recent; tapping a song row plays immediately, so the queue flow uses the Songs tab."
+      ]
+    },
+    {
+      "id": "s1",
+      "label": "Retro Music Songs list - alphabetical song rows with per-row menu",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/recycler_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/action_song"
+          },
+          {
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/menu"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/recycler_view",
+          "code.name.monkey.retromusic:id/shuffle_button",
+          "code.name.monkey.retromusic:id/action_song",
+          "code.name.monkey.retromusic:id/toolbar",
+          "code.name.monkey.retromusic:id/title",
+          "code.name.monkey.retromusic:id/menu"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "m1",
+          "op": "click",
+          "action": "ui.click(more options of song ${s1})",
+          "target": "the three-dot row menu for the song ${s1} (scroll the Songs list until visible)",
           "find": {
             "by": "resource-id",
             "value": "code.name.monkey.retromusic:id/menu",
-            "match": "exact"
+            "match": "exact",
+            "row_text": "${s1}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "max_y": 2050
           }
         },
         {
-          "to": "s_sr2",
-          "op": "set_text",
-          "action": "ui.type(song2)",
-          "target": "search field on the search screen",
-          "text": "${song2}",
+          "to": "m2",
+          "op": "click",
+          "action": "ui.click(more options of song ${s2})",
+          "target": "the three-dot row menu for the song ${s2} (scroll the Songs list until visible)",
           "find": {
             "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/searchView",
-            "match": "exact"
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s2}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "max_y": 2050
           }
         },
         {
-          "to": "s_playlists",
+          "to": "m3",
           "op": "click",
-          "action": "ui.click(Playlists tab)",
-          "target": "Playlists tab in the bottom navigation (one-song playlist)",
+          "action": "ui.click(more options of song ${s3})",
+          "target": "the three-dot row menu for the song ${s3} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s3}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "max_y": 2050
+          }
+        },
+        {
+          "to": "m4",
+          "op": "click",
+          "action": "ui.click(more options of song ${s4})",
+          "target": "the three-dot row menu for the song ${s4} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s4}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "max_y": 2050
+          }
+        },
+        {
+          "to": "m5",
+          "op": "click",
+          "action": "ui.click(more options of song ${s5})",
+          "target": "the three-dot row menu for the song ${s5} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s5}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "max_y": 2050
+          }
+        },
+        {
+          "to": "c1",
+          "op": "click",
+          "action": "ui.click(more options of song ${s1} for playlist)",
+          "target": "the three-dot row menu for the song ${s1} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s1}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "max_y": 2050
+          }
+        },
+        {
+          "to": "c2",
+          "op": "click",
+          "action": "ui.click(more options of song ${s2} for playlist)",
+          "target": "the three-dot row menu for the song ${s2} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s2}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "max_y": 2050
+          }
+        },
+        {
+          "to": "c3",
+          "op": "click",
+          "action": "ui.click(more options of song ${s3} for playlist)",
+          "target": "the three-dot row menu for the song ${s3} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s3}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "max_y": 2050
+          }
+        },
+        {
+          "to": "c4",
+          "op": "click",
+          "action": "ui.click(more options of song ${s4} for playlist)",
+          "target": "the three-dot row menu for the song ${s4} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s4}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "max_y": 2050
+          }
+        },
+        {
+          "to": "c5",
+          "op": "click",
+          "action": "ui.click(more options of song ${s5} for playlist)",
+          "target": "the three-dot row menu for the song ${s5} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s5}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "max_y": 2050
+          }
+        },
+        {
+          "to": "e0",
+          "op": "click",
+          "action": "ui.click(Playlists bottom tab after creating playlist)",
+          "target": "the Playlists tab in the bottom navigation",
           "find": {
             "by": "resource-id",
             "value": "code.name.monkey.retromusic:id/action_playlist",
@@ -1603,279 +333,269 @@
           }
         },
         {
-          "to": "s_now_playing",
+          "to": "c6",
           "op": "click",
-          "action": "ui.click(mini player)",
-          "target": "mini player bar showing the playing queue's current song (one-song queue)",
+          "action": "ui.click(more options of song ${s6} for playlist)",
+          "target": "the three-dot row menu for the song ${s6} (scroll the Songs list until visible)",
           "find": {
             "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/miniPlayerTitle",
+            "value": "code.name.monkey.retromusic:id/menu",
             "match": "exact",
+            "row_text": "${s6}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "max_y": 2050
+          }
+        },
+        {
+          "to": "c7",
+          "op": "click",
+          "action": "ui.click(more options of song ${s7} for playlist)",
+          "target": "the three-dot row menu for the song ${s7} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s7}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "max_y": 2050
+          }
+        },
+        {
+          "to": "c8",
+          "op": "click",
+          "action": "ui.click(more options of song ${s8} for playlist)",
+          "target": "the three-dot row menu for the song ${s8} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s8}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "max_y": 2050
+          }
+        }
+      ],
+      "explored": [
+        "Songs list shows 11 of 15 rows; scrolling reveals the rest. Each row menu opens the song action popup; Add to playing queue stays on Songs and shows a snackbar."
+      ],
+      "capture": {
+        "s1": {
+          "by": "resource-id",
+          "value": "playlist:1",
+          "match": "exact"
+        },
+        "s2": {
+          "by": "resource-id",
+          "value": "playlist:2",
+          "match": "exact"
+        },
+        "s3": {
+          "by": "resource-id",
+          "value": "playlist:3",
+          "match": "exact"
+        },
+        "s4": {
+          "by": "resource-id",
+          "value": "playlist:4",
+          "match": "exact"
+        },
+        "s5": {
+          "by": "resource-id",
+          "value": "playlist:5",
+          "match": "exact"
+        },
+        "s6": {
+          "by": "resource-id",
+          "value": "playlist:6",
+          "match": "exact"
+        },
+        "s7": {
+          "by": "resource-id",
+          "value": "playlist:7",
+          "match": "exact"
+        },
+        "s8": {
+          "by": "resource-id",
+          "value": "playlist:8",
+          "match": "exact"
+        }
+      }
+    },
+    {
+      "id": "m1",
+      "label": "Song actions popup after opening menu for song 1",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(Add to playing queue)",
+          "target": "Add to playing queue row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playing queue",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
             "tap": "clickable_ancestor"
           }
         },
         {
-          "to": "s_songs",
+          "to": "s9",
           "op": "click",
-          "action": "ui.click(search back button)",
-          "target": "top-left back button on the search screen (closes a restored search)",
+          "action": "ui.click(Add to playing queue, final song)",
+          "target": "Add to playing queue row in the song action popup",
           "find": {
-            "by": "desc",
-            "value": "Navigate up",
+            "by": "text",
+            "value": "Add to playing queue",
             "match": "exact",
-            "max_y": 400
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          },
+          "then": "Done: songs added to the playing queue."
+        },
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
           }
         }
+      ],
+      "explored": [
+        "Popup menu has Play next, Add to playing queue, Add to playlist and other per-song actions; only Add to playing queue is used."
       ]
     },
     {
-      "id": "s_sr2",
-      "label": "Search result screen for '${song2}'",
+      "id": "m2",
+      "label": "Song actions popup after opening menu for song 2",
       "final": false,
       "identify": {
-        "priority": 76,
+        "priority": 70,
         "conditions": [
           {
-            "kind": "has_id",
-            "value": "title"
-          },
-          {
-            "kind": "has_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "has_id",
-            "value": "menu"
-          },
-          {
-            "kind": "none_id",
-            "value": "android:id/empty"
-          },
-          {
             "kind": "text",
-            "value": "${song2}",
-            "id": "code.name.monkey.retromusic:id/searchView"
-          },
-          {
-            "kind": "text",
-            "value": "${song2}",
+            "value": "Add to playing queue",
             "id": "code.name.monkey.retromusic:id/title"
           },
           {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "searchView",
-          "clearText",
-          "chip_audio",
-          "recycler_view",
-          "title",
-          "text",
-          "menu"
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
         ]
       },
       "transitions": [
         {
-          "to": "s_menu2",
+          "to": "s1",
           "op": "click",
-          "action": "ui.click(song overflow menu)",
-          "target": "overflow menu button of the matching song row",
+          "action": "ui.click(Add to playing queue)",
+          "target": "Add to playing queue row in the song action popup",
           "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/menu",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_sr3",
-          "op": "set_text",
-          "action": "ui.type(song3)",
-          "target": "search field on the search screen",
-          "text": "${song3}",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/searchView",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_songs",
-          "op": "click",
-          "action": "ui.click(search back button)",
-          "target": "top-left back button on the search screen (closes a restored search)",
-          "find": {
-            "by": "desc",
-            "value": "Navigate up",
+            "by": "text",
+            "value": "Add to playing queue",
             "match": "exact",
-            "max_y": 400
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_sr3",
-      "label": "Search result screen for '${song3}'",
-      "final": false,
-      "identify": {
-        "priority": 76,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "title"
-          },
-          {
-            "kind": "has_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "has_id",
-            "value": "menu"
-          },
-          {
-            "kind": "none_id",
-            "value": "android:id/empty"
-          },
-          {
-            "kind": "text",
-            "value": "${song3}",
-            "id": "code.name.monkey.retromusic:id/searchView"
-          },
-          {
-            "kind": "text",
-            "value": "${song3}",
-            "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "searchView",
-          "clearText",
-          "chip_audio",
-          "recycler_view",
-          "title",
-          "text",
-          "menu"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_menu3",
-          "op": "click",
-          "action": "ui.click(song overflow menu)",
-          "target": "overflow menu button of the matching song row",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/menu",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_playlists",
-          "op": "click",
-          "action": "ui.click(Playlists tab)",
-          "target": "Playlists tab in the bottom navigation",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/action_playlist",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_now_playing",
-          "op": "click",
-          "action": "ui.click(mini player)",
-          "target": "mini player bar showing the playing queue's current song",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/miniPlayerTitle",
-            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
             "tap": "clickable_ancestor"
           }
         },
         {
-          "to": "s_songs",
+          "to": "s9",
           "op": "click",
-          "action": "ui.click(search back button)",
-          "target": "top-left back button on the search screen (closes a restored search)",
+          "action": "ui.click(Add to playing queue, final song)",
+          "target": "Add to playing queue row in the song action popup",
           "find": {
-            "by": "desc",
-            "value": "Navigate up",
+            "by": "text",
+            "value": "Add to playing queue",
             "match": "exact",
-            "max_y": 400
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_search_result_any",
-      "label": "Search result screen for another (restored) query",
-      "final": false,
-      "identify": {
-        "priority": 74,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "searchView"
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
           },
-          {
-            "kind": "has_id",
-            "value": "menu"
-          },
-          {
-            "kind": "has_id",
-            "value": "title"
-          },
-          {
-            "kind": "none_id",
-            "value": "android:id/empty"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "searchView",
-          "clearText",
-          "chip_audio",
-          "recycler_view",
-          "title",
-          "text",
-          "menu"
-        ]
-      },
-      "transitions": [
+          "then": "Done: songs added to the playing queue."
+        },
         {
-          "to": "s_songs",
+          "to": "d0",
           "op": "click",
-          "action": "ui.click(search back button)",
-          "target": "top-left back button on the search screen (closes a restored search)",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
           "find": {
-            "by": "desc",
-            "value": "Navigate up",
+            "by": "text",
+            "value": "Add to playlist",
             "match": "exact",
-            "max_y": 400
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
           }
         }
+      ],
+      "explored": [
+        "Popup menu has Play next, Add to playing queue, Add to playlist and other per-song actions; only Add to playing queue is used."
       ]
     },
     {
-      "id": "s_menu1",
-      "label": "Overflow menu for '${song1}'",
+      "id": "m3",
+      "label": "Song actions popup after opening menu for song 3",
       "final": false,
       "identify": {
-        "priority": 88,
+        "priority": 70,
         "conditions": [
           {
             "kind": "text",
@@ -1884,53 +604,75 @@
           },
           {
             "kind": "text",
-            "value": "Add to playlist",
+            "value": "Play next",
             "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "text",
-            "value": "${song1}",
-            "id": "code.name.monkey.retromusic:id/searchView"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "title",
-          "searchView"
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
         ]
       },
       "transitions": [
         {
-          "to": "s_sr1",
+          "to": "s1",
           "op": "click",
           "action": "ui.click(Add to playing queue)",
-          "target": "Add to playing queue item in the song overflow menu",
+          "target": "Add to playing queue row in the song action popup",
           "find": {
             "by": "text",
             "value": "Add to playing queue",
-            "match": "exact"
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
           }
         },
         {
-          "to": "s_pick1",
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(Add to playing queue, final song)",
+          "target": "Add to playing queue row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playing queue",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          },
+          "then": "Done: songs added to the playing queue."
+        },
+        {
+          "to": "d0",
           "op": "click",
           "action": "ui.click(Add to playlist)",
-          "target": "Add to playlist item in the song overflow menu",
+          "target": "Add to playlist row in the song action popup",
           "find": {
             "by": "text",
             "value": "Add to playlist",
-            "match": "exact"
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
           }
         }
+      ],
+      "explored": [
+        "Popup menu has Play next, Add to playing queue, Add to playlist and other per-song actions; only Add to playing queue is used."
       ]
     },
     {
-      "id": "s_menu2",
-      "label": "Overflow menu for '${song2}'",
+      "id": "m4",
+      "label": "Song actions popup after opening menu for song 4",
       "final": false,
       "identify": {
-        "priority": 88,
+        "priority": 70,
         "conditions": [
           {
             "kind": "text",
@@ -1939,53 +681,75 @@
           },
           {
             "kind": "text",
-            "value": "Add to playlist",
+            "value": "Play next",
             "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "text",
-            "value": "${song2}",
-            "id": "code.name.monkey.retromusic:id/searchView"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "title",
-          "searchView"
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
         ]
       },
       "transitions": [
         {
-          "to": "s_sr2",
+          "to": "s1",
           "op": "click",
           "action": "ui.click(Add to playing queue)",
-          "target": "Add to playing queue item in the song overflow menu",
+          "target": "Add to playing queue row in the song action popup",
           "find": {
             "by": "text",
             "value": "Add to playing queue",
-            "match": "exact"
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
           }
         },
         {
-          "to": "s_pick2",
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(Add to playing queue, final song)",
+          "target": "Add to playing queue row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playing queue",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          },
+          "then": "Done: songs added to the playing queue."
+        },
+        {
+          "to": "d0",
           "op": "click",
           "action": "ui.click(Add to playlist)",
-          "target": "Add to playlist item in the song overflow menu",
+          "target": "Add to playlist row in the song action popup",
           "find": {
             "by": "text",
             "value": "Add to playlist",
-            "match": "exact"
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
           }
         }
+      ],
+      "explored": [
+        "Popup menu has Play next, Add to playing queue, Add to playlist and other per-song actions; only Add to playing queue is used."
       ]
     },
     {
-      "id": "s_menu3",
-      "label": "Overflow menu for '${song3}'",
+      "id": "m5",
+      "label": "Song actions popup after opening menu for song 5",
       "final": false,
       "identify": {
-        "priority": 88,
+        "priority": 70,
         "conditions": [
           {
             "kind": "text",
@@ -1994,81 +758,136 @@
           },
           {
             "kind": "text",
-            "value": "Add to playlist",
+            "value": "Play next",
             "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "text",
-            "value": "${song3}",
-            "id": "code.name.monkey.retromusic:id/searchView"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "title",
-          "searchView"
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
         ]
       },
       "transitions": [
         {
-          "to": "s_sr3",
+          "to": "s1",
           "op": "click",
           "action": "ui.click(Add to playing queue)",
-          "target": "Add to playing queue item in the song overflow menu",
+          "target": "Add to playing queue row in the song action popup",
           "find": {
             "by": "text",
             "value": "Add to playing queue",
-            "match": "exact"
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
           }
         },
         {
-          "to": "s_pick3",
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(Add to playing queue, final song)",
+          "target": "Add to playing queue row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playing queue",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          },
+          "then": "Done: songs added to the playing queue."
+        },
+        {
+          "to": "d0",
           "op": "click",
           "action": "ui.click(Add to playlist)",
-          "target": "Add to playlist item in the song overflow menu",
+          "target": "Add to playlist row in the song action popup",
           "find": {
             "by": "text",
             "value": "Add to playlist",
-            "match": "exact"
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
           }
         }
+      ],
+      "explored": [
+        "Popup menu has Play next, Add to playing queue, Add to playlist and other per-song actions; only Add to playing queue is used."
       ]
     },
     {
-      "id": "s_pick1",
-      "label": "Add to playlist dialog for '${song1}'",
+      "id": "s9",
+      "label": "Songs list after the final song was added (then finishes the turn)",
       "final": false,
       "identify": {
-        "priority": 94,
+        "priority": 1,
         "conditions": [
           {
-            "kind": "text",
-            "value": "Add to playlist",
-            "id": "code.name.monkey.retromusic:id/alertTitle"
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/recycler_view"
           },
           {
-            "kind": "text",
-            "value": "New playlist",
-            "id": "android:id/text1"
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/action_song"
           },
           {
-            "kind": "text",
-            "value": "${song1}",
-            "id": "code.name.monkey.retromusic:id/searchView"
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/menu"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "alertTitle",
-          "android:id/text1",
-          "searchView"
+          "code.name.monkey.retromusic:id/recycler_view",
+          "code.name.monkey.retromusic:id/shuffle_button",
+          "code.name.monkey.retromusic:id/action_song",
+          "code.name.monkey.retromusic:id/toolbar",
+          "code.name.monkey.retromusic:id/title",
+          "code.name.monkey.retromusic:id/menu"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "Synthetic terminal target for the final menu transition with then; never observed because then ends the turn."
+      ]
+    },
+    {
+      "id": "d0",
+      "label": "Add to playlist dialog - New playlist and existing playlist rows",
+      "final": false,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playlist"
+          },
+          {
+            "kind": "text",
+            "value": "New playlist"
+          },
+          {
+            "kind": "has_id",
+            "value": "text1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/alertTitle",
+          "android:id/select_dialog_listview",
+          "android:id/text1"
         ]
       },
       "transitions": [
         {
-          "to": "s_new_name_dialog",
+          "to": "d1",
           "op": "click",
           "action": "ui.click(New playlist)",
           "target": "New playlist row in the Add to playlist dialog",
@@ -2077,213 +896,110 @@
             "value": "New playlist",
             "match": "exact",
             "within_ids": [
-              "android:id/text1"
+              "text1"
+            ],
+            "tap": "clickable_ancestor",
+            "tap_point": [
+              0.5,
+              0.5
             ]
           }
-        }
-      ]
-    },
-    {
-      "id": "s_pick2",
-      "label": "Add to playlist dialog for '${song2}' showing '{playlist}'",
-      "final": false,
-      "identify": {
-        "priority": 94,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Add to playlist",
-            "id": "code.name.monkey.retromusic:id/alertTitle"
-          },
-          {
-            "kind": "text",
-            "value": "${playlist}",
-            "id": "android:id/text1"
-          },
-          {
-            "kind": "text",
-            "value": "${song2}",
-            "id": "code.name.monkey.retromusic:id/searchView"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "alertTitle",
-          "android:id/text1",
-          "searchView"
-        ]
-      },
-      "transitions": [
+        },
         {
-          "to": "s_sr2",
+          "to": "s1",
           "op": "click",
-          "action": "ui.click(playlist '${playlist}')",
-          "target": "existing playlist row '${playlist}' in the Add to playlist dialog",
+          "action": "ui.click(existing playlist ${playlist})",
+          "target": "the existing playlist row named ${playlist} in the Add to playlist dialog",
           "find": {
             "by": "text",
             "value": "${playlist}",
             "match": "exact",
             "within_ids": [
-              "android:id/text1"
+              "text1"
+            ],
+            "tap_point": [
+              0.5,
+              0.5
             ]
           }
-        }
-      ]
-    },
-    {
-      "id": "s_pick3",
-      "label": "Add to playlist dialog for '${song3}' showing '{playlist}'",
-      "final": false,
-      "identify": {
-        "priority": 94,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Add to playlist",
-            "id": "code.name.monkey.retromusic:id/alertTitle"
-          },
-          {
-            "kind": "text",
-            "value": "${playlist}",
-            "id": "android:id/text1"
-          },
-          {
-            "kind": "text",
-            "value": "${song3}",
-            "id": "code.name.monkey.retromusic:id/searchView"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "alertTitle",
-          "android:id/text1",
-          "searchView"
-        ]
-      },
-      "transitions": [
+        },
         {
-          "to": "s_sr3",
+          "to": "s9",
           "op": "click",
-          "action": "ui.click(playlist '${playlist}')",
-          "target": "existing playlist row '${playlist}' in the Add to playlist dialog",
+          "action": "ui.click(existing playlist ${playlist}, final song)",
+          "target": "the existing playlist row named ${playlist} in the Add to playlist dialog",
           "find": {
             "by": "text",
             "value": "${playlist}",
             "match": "exact",
             "within_ids": [
-              "android:id/text1"
+              "text1"
+            ],
+            "tap_point": [
+              0.5,
+              0.5
             ]
-          }
+          },
+          "then": "Done: playlist created."
         }
+      ],
+      "explored": [
+        "Add to playlist dialog lists New playlist and existing playlists; tapping a row closes the dialog and adds the song, returning to Songs."
       ]
     },
     {
-      "id": "s_dur_pick",
-      "label": "Add to playlist dialog from the multi-selected songs",
+      "id": "d1",
+      "label": "New playlist dialog - focused list with Playlist name field and Create button",
       "final": false,
       "identify": {
-        "priority": 92,
+        "priority": 80,
         "conditions": [
-          {
-            "kind": "text",
-            "value": "Add to playlist",
-            "id": "code.name.monkey.retromusic:id/alertTitle"
-          },
-          {
-            "kind": "text",
-            "value": "New playlist",
-            "id": "android:id/text1"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "alertTitle",
-          "android:id/text1",
-          "action_mode_close_button",
-          "down"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_new_name_dialog",
-          "op": "click",
-          "action": "ui.click(New playlist)",
-          "target": "New playlist row in the Add to playlist dialog",
-          "find": {
-            "by": "text",
-            "value": "New playlist",
-            "match": "exact",
-            "within_ids": [
-              "android:id/text1"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_new_name_dialog",
-      "label": "New playlist dialog (name empty)",
-      "final": false,
-      "identify": {
-        "priority": 96,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "New playlist",
-            "id": "code.name.monkey.retromusic:id/alertTitle"
-          },
           {
             "kind": "has_id",
             "value": "actionNewPlaylist"
           },
           {
             "kind": "has_id",
-            "value": "android:id/button1"
+            "value": "button1"
           },
           {
-            "kind": "has_id",
-            "value": "android:id/button2"
+            "kind": "text",
+            "value": "New playlist"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "alertTitle",
-          "actionNewPlaylist",
-          "android:id/button1",
-          "android:id/button2"
+          "android:id/alertTitle",
+          "code.name.monkey.retromusic:id/actionNewPlaylist",
+          "android:id/button1"
         ]
       },
       "transitions": [
         {
-          "to": "s_new_name_filled",
+          "to": "d2",
           "op": "set_text",
-          "action": "ui.type(playlist name)",
-          "target": "playlist name field of the New playlist dialog",
-          "text": "${playlist}",
+          "action": "ui.type(the playlist name)",
+          "target": "the playlist name field in the New playlist dialog",
           "find": {
             "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/actionNewPlaylist",
-            "match": "exact"
-          }
+            "value": "actionNewPlaylist",
+            "match": "endswith"
+          },
+          "text": "${playlist}"
         }
+      ],
+      "explored": [
+        "New playlist dialog title plus an EditText with id actionNewPlaylist and android Create button."
       ]
     },
     {
-      "id": "s_new_name_filled",
-      "label": "New playlist dialog with the requested name typed",
+      "id": "d2",
+      "label": "New playlist dialog - playlist name filled, Create ready",
       "final": false,
       "identify": {
-        "priority": 97,
+        "priority": 85,
         "conditions": [
-          {
-            "kind": "text",
-            "value": "New playlist",
-            "id": "code.name.monkey.retromusic:id/alertTitle"
-          },
           {
             "kind": "has_id",
             "value": "actionNewPlaylist"
@@ -2295,1021 +1011,553 @@
           },
           {
             "kind": "has_id",
-            "value": "android:id/button1"
+            "value": "button1"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "alertTitle",
-          "actionNewPlaylist",
+          "code.name.monkey.retromusic:id/actionNewPlaylist",
           "android:id/button1"
         ]
       },
       "transitions": [
         {
-          "to": "s_sr1",
+          "to": "s1",
           "op": "click",
-          "action": "ui.click(Create)",
-          "target": "Create button of the New playlist dialog (returns to the search result)",
+          "action": "ui.click(Create playlist)",
+          "target": "the Create button in the New playlist dialog",
           "find": {
             "by": "resource-id",
-            "value": "android:id/button1",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_songs_band1",
-          "op": "click",
-          "action": "ui.click(Create)",
-          "target": "Create button of the New playlist dialog (returns to the Songs list)",
-          "find": {
-            "by": "resource-id",
-            "value": "android:id/button1",
-            "match": "exact"
+            "value": "button1",
+            "match": "endswith"
           }
         }
+      ],
+      "explored": [
+        "With the keyboard open the dialog shifts up; selectors stay id-based and Create adds the song and returns to Songs."
       ]
     },
     {
-      "id": "s_dur_sel1",
-      "label": "Songs multi-select with 1 songs selected",
+      "id": "c1",
+      "label": "Song actions popup for a created playlist - song 1",
       "final": false,
       "identify": {
-        "priority": 66,
+        "priority": 70,
         "conditions": [
           {
             "kind": "text",
-            "value": "1 selected",
-            "id": "code.name.monkey.retromusic:id/down"
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
           },
-          {
-            "kind": "has_id",
-            "value": "action_mode_close_button"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_mode_close_button",
-          "down",
-          "action_add_to_current_playing",
-          "title"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_dur_sel2",
-          "op": "click",
-          "action": "ui.click(song 'Chasing Shadows')",
-          "target": "Chasing Shadows row in the Songs list (adds it to the selection)",
-          "find": {
-            "by": "text",
-            "value": "Chasing Shadows",
-            "match": "exact",
-            "within_ids": [
-              "code.name.monkey.retromusic:id/title"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_dur_sel2",
-      "label": "Songs multi-select with 2 songs selected",
-      "final": false,
-      "identify": {
-        "priority": 66,
-        "conditions": [
           {
             "kind": "text",
-            "value": "2 selected",
-            "id": "code.name.monkey.retromusic:id/down"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_mode_close_button"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_mode_close_button",
-          "down",
-          "action_add_to_current_playing",
-          "title"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_dur_sel3",
-          "op": "click",
-          "action": "ui.click(song 'City of Stars')",
-          "target": "City of Stars row in the Songs list (adds it to the selection)",
-          "find": {
-            "by": "text",
-            "value": "City of Stars",
-            "match": "exact",
-            "within_ids": [
-              "code.name.monkey.retromusic:id/title"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_dur_sel3",
-      "label": "Songs multi-select with 3 songs selected",
-      "final": false,
-      "identify": {
-        "priority": 66,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "3 selected",
-            "id": "code.name.monkey.retromusic:id/down"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_mode_close_button"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_mode_close_button",
-          "down",
-          "action_add_to_current_playing",
-          "title"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_dur_sel4",
-          "op": "click",
-          "action": "ui.click(song 'Distant Memories')",
-          "target": "Distant Memories row in the Songs list (adds it to the selection)",
-          "find": {
-            "by": "text",
-            "value": "Distant Memories",
-            "match": "exact",
-            "within_ids": [
-              "code.name.monkey.retromusic:id/title"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_dur_sel4",
-      "label": "Songs multi-select with 4 songs selected",
-      "final": false,
-      "identify": {
-        "priority": 66,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "4 selected",
-            "id": "code.name.monkey.retromusic:id/down"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_mode_close_button"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_mode_close_button",
-          "down",
-          "action_add_to_current_playing",
-          "title"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_dur_sel5",
-          "op": "click",
-          "action": "ui.click(song 'Dreamer's Awake')",
-          "target": "Dreamer's Awake row in the Songs list (adds it to the selection)",
-          "find": {
-            "by": "text",
-            "value": "Dreamer's Awake",
-            "match": "exact",
-            "within_ids": [
-              "code.name.monkey.retromusic:id/title"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_dur_sel5",
-      "label": "Songs multi-select with 5 songs selected",
-      "final": false,
-      "identify": {
-        "priority": 66,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "5 selected",
-            "id": "code.name.monkey.retromusic:id/down"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_mode_close_button"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_mode_close_button",
-          "down",
-          "action_add_to_current_playing",
-          "title"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_dur_sel6",
-          "op": "click",
-          "action": "ui.click(song 'Echoes of Silence')",
-          "target": "Echoes of Silence row in the Songs list (adds it to the selection)",
-          "find": {
-            "by": "text",
-            "value": "Echoes of Silence",
-            "match": "exact",
-            "within_ids": [
-              "code.name.monkey.retromusic:id/title"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_dur_sel6",
-      "label": "Songs multi-select with 6 songs selected",
-      "final": false,
-      "identify": {
-        "priority": 66,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "6 selected",
-            "id": "code.name.monkey.retromusic:id/down"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_mode_close_button"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_mode_close_button",
-          "down",
-          "action_add_to_current_playing",
-          "title"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_dur_sel7",
-          "op": "click",
-          "action": "ui.click(song 'Endless Summer')",
-          "target": "Endless Summer row in the Songs list (adds it to the selection)",
-          "find": {
-            "by": "text",
-            "value": "Endless Summer",
-            "match": "exact",
-            "within_ids": [
-              "code.name.monkey.retromusic:id/title"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_dur_sel7",
-      "label": "Songs multi-select with 7 songs selected (before scrolling)",
-      "final": false,
-      "identify": {
-        "priority": 66,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "7 selected",
-            "id": "code.name.monkey.retromusic:id/down"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_mode_close_button"
-          },
-          {
-            "kind": "none_text",
-            "value": "Heartbeat Away",
+            "value": "Play next",
             "id": "code.name.monkey.retromusic:id/title"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "action_mode_close_button",
-          "down",
-          "action_add_to_current_playing",
-          "title"
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
         ]
       },
       "transitions": [
         {
-          "to": "s_dur_sel7_scrolled",
-          "op": "swipe",
-          "action": "ui.swipe(Songs list up)",
-          "target": "Songs list: scroll down to reveal Eternal Flame through Heartbeat Away while keeping the 7 selections",
-          "move": {
-            "from": [
-              540,
-              1600
-            ],
-            "to": [
-              540,
-              600
-            ],
-            "duration_ms": 400
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_dur_sel7_scrolled",
-      "label": "Songs multi-select with 7 songs selected after scrolling to rows 9-13",
-      "final": false,
-      "identify": {
-        "priority": 67,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "7 selected",
-            "id": "code.name.monkey.retromusic:id/down"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_mode_close_button"
-          },
-          {
-            "kind": "text",
-            "value": "Heartbeat Away",
-            "id": "code.name.monkey.retromusic:id/title"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_mode_close_button",
-          "down",
-          "action_add_to_current_playing",
-          "title"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_dur_sel8",
-          "op": "click",
-          "action": "ui.click(song 'Eternal Flame')",
-          "target": "Eternal Flame row in the Songs list (adds it to the selection)",
-          "find": {
-            "by": "text",
-            "value": "Eternal Flame",
-            "match": "exact",
-            "within_ids": [
-              "code.name.monkey.retromusic:id/title"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_dur_sel8",
-      "label": "Songs multi-select with 8 songs selected (scrolled)",
-      "final": false,
-      "identify": {
-        "priority": 66,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "8 selected",
-            "id": "code.name.monkey.retromusic:id/down"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_mode_close_button"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_mode_close_button",
-          "down",
-          "action_add_to_current_playing",
-          "title"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_dur_sel9",
-          "op": "click",
-          "action": "ui.click(song 'Falling Feathers')",
-          "target": "Falling Feathers row in the Songs list (adds it to the selection)",
-          "find": {
-            "by": "text",
-            "value": "Falling Feathers",
-            "match": "exact",
-            "within_ids": [
-              "code.name.monkey.retromusic:id/title"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_dur_sel9",
-      "label": "Songs multi-select with 9 songs selected (scrolled)",
-      "final": false,
-      "identify": {
-        "priority": 66,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "9 selected",
-            "id": "code.name.monkey.retromusic:id/down"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_mode_close_button"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_mode_close_button",
-          "down",
-          "action_add_to_current_playing",
-          "title"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_dur_sel10",
-          "op": "click",
-          "action": "ui.click(song 'Forever Young')",
-          "target": "Forever Young row in the Songs list (adds it to the selection)",
-          "find": {
-            "by": "text",
-            "value": "Forever Young",
-            "match": "exact",
-            "within_ids": [
-              "code.name.monkey.retromusic:id/title"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_dur_sel10",
-      "label": "Songs multi-select with 10 songs selected (scrolled)",
-      "final": false,
-      "identify": {
-        "priority": 66,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "10 selected",
-            "id": "code.name.monkey.retromusic:id/down"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_mode_close_button"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_mode_close_button",
-          "down",
-          "action_add_to_current_playing",
-          "title"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_dur_sel11",
-          "op": "click",
-          "action": "ui.click(song 'Golden Days')",
-          "target": "Golden Days row in the Songs list (adds it to the selection)",
-          "find": {
-            "by": "text",
-            "value": "Golden Days",
-            "match": "exact",
-            "within_ids": [
-              "code.name.monkey.retromusic:id/title"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_dur_sel11",
-      "label": "Songs multi-select with 11 songs selected (scrolled)",
-      "final": false,
-      "identify": {
-        "priority": 66,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "11 selected",
-            "id": "code.name.monkey.retromusic:id/down"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_mode_close_button"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_mode_close_button",
-          "down",
-          "action_add_to_current_playing",
-          "title"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_dur_sel12",
-          "op": "click",
-          "action": "ui.click(song 'Heartbeat Away')",
-          "target": "Heartbeat Away row in the Songs list (adds it to the selection)",
-          "find": {
-            "by": "text",
-            "value": "Heartbeat Away",
-            "match": "exact",
-            "within_ids": [
-              "code.name.monkey.retromusic:id/title"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_dur_sel12",
-      "label": "Songs multi-select with 12 songs selected (scrolled)",
-      "final": false,
-      "identify": {
-        "priority": 66,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "12 selected",
-            "id": "code.name.monkey.retromusic:id/down"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_mode_close_button"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "action_mode_close_button",
-          "down",
-          "action_add_to_current_playing",
-          "title"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_dur_menu",
-          "op": "click",
-          "action": "ui.click(selection More options)",
-          "target": "More options button in the multi-select action bar",
-          "find": {
-            "by": "desc",
-            "value": "More options",
-            "match": "exact",
-            "min_y": 100,
-            "max_y": 400
-          }
-        }
-      ]
-    },
-    {
-      "id": "s_dur_menu",
-      "label": "Multi-select More options menu",
-      "final": false,
-      "identify": {
-        "priority": 88,
-        "conditions": [
-          {
-            "kind": "text",
-            "value": "Add to playlist",
-            "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "text",
-            "value": "Select all",
-            "id": "code.name.monkey.retromusic:id/title"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "title",
-          "down",
-          "action_mode_close_button"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s_dur_pick",
+          "to": "d0",
           "op": "click",
           "action": "ui.click(Add to playlist)",
-          "target": "Add to playlist item in the multi-select overflow menu",
+          "target": "Add to playlist row in the song action popup",
           "find": {
             "by": "text",
             "value": "Add to playlist",
-            "match": "exact"
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
           }
         }
+      ],
+      "explored": [
+        "Create-playlist menu popup only offers the Add to playlist transition in this graph."
       ]
     },
     {
-      "id": "s_now_playing",
-      "label": "Now Playing screen (sliding player panel expanded) with the queue toolbar button",
+      "id": "c2",
+      "label": "Song actions popup for a created playlist - song 2",
       "final": false,
       "identify": {
-        "priority": 86,
+        "priority": 70,
         "conditions": [
           {
-            "kind": "has_id",
-            "value": "playPauseButton"
+            "kind": "text",
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
           },
           {
-            "kind": "has_id",
-            "value": "now_playing"
-          },
-          {
-            "kind": "has_id",
-            "value": "progressSlider"
-          },
-          {
-            "kind": "has_id",
-            "value": "songCurrentProgress"
-          },
-          {
-            "kind": "none_id",
-            "value": "miniPlayerFragment"
-          },
-          {
-            "kind": "none_id",
-            "value": "miniPlayerTitle"
-          },
-          {
-            "kind": "none_id",
-            "value": "clearQueue"
-          },
-          {
-            "kind": "none_id",
-            "value": "collapsingAppBarLayout"
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "playPauseButton",
-          "now_playing",
-          "progressSlider",
-          "songCurrentProgress",
-          "repeatButton"
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
         ]
       },
       "transitions": [
         {
-          "to": "s_queue_done",
+          "to": "d0",
           "op": "click",
-          "action": "ui.click(playing queue button)",
-          "target": "Now playing queue button in the Now Playing toolbar",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
           "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/now_playing",
-            "match": "exact"
-          }
-        },
-        {
-          "to": "s_queue_done_one",
-          "op": "click",
-          "action": "ui.click(playing queue button)",
-          "target": "Now playing queue button in the Now Playing toolbar (one-song queue)",
-          "find": {
-            "by": "resource-id",
-            "value": "code.name.monkey.retromusic:id/now_playing",
-            "match": "exact"
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
           }
         }
+      ],
+      "explored": [
+        "Create-playlist menu popup only offers the Add to playlist transition in this graph."
       ]
     },
     {
-      "id": "s_queue_done",
-      "label": "Now playing queue with the three requested songs",
-      "final": true,
+      "id": "c3",
+      "label": "Song actions popup for a created playlist - song 3",
+      "final": false,
       "identify": {
-        "priority": 96,
+        "priority": 70,
         "conditions": [
           {
             "kind": "text",
-            "value": "Now playing queue"
-          },
-          {
-            "kind": "has_id",
-            "value": "clearQueue"
-          },
-          {
-            "kind": "has_id",
-            "value": "recyclerView"
-          },
-          {
-            "kind": "text",
-            "value": "${song1}",
+            "value": "Add to playing queue",
             "id": "code.name.monkey.retromusic:id/title"
           },
           {
             "kind": "text",
-            "value": "${song2}",
-            "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "text",
-            "value": "${song3}",
+            "value": "Play next",
             "id": "code.name.monkey.retromusic:id/title"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "clearQueue",
-          "recyclerView",
-          "toolbar",
-          "title",
-          "text"
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
         ]
       },
-      "transitions": [],
+      "transitions": [
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
       "explored": [
-        "The playing queue lists My Heart is Yours, Endless Summer, Whispering Wind in that order."
+        "Create-playlist menu popup only offers the Add to playlist transition in this graph."
       ]
     },
     {
-      "id": "s_queue_done_one",
-      "label": "Now playing queue with the one requested song",
-      "final": true,
+      "id": "c4",
+      "label": "Song actions popup for a created playlist - song 4",
+      "final": false,
       "identify": {
-        "priority": 95,
+        "priority": 70,
         "conditions": [
           {
             "kind": "text",
-            "value": "Now playing queue"
-          },
-          {
-            "kind": "has_id",
-            "value": "clearQueue"
-          },
-          {
-            "kind": "has_id",
-            "value": "recyclerView"
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
           },
           {
             "kind": "text",
-            "value": "${song1}",
+            "value": "Play next",
             "id": "code.name.monkey.retromusic:id/title"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "clearQueue",
-          "recyclerView",
-          "toolbar",
-          "title",
-          "text"
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
         ]
       },
-      "transitions": [],
+      "transitions": [
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
       "explored": [
-        "The playing queue lists the one requested song."
+        "Create-playlist menu popup only offers the Add to playlist transition in this graph."
       ]
     },
     {
-      "id": "s_playlist_created",
-      "label": "Playlist detail for '${playlist}' with the three requested songs",
-      "final": true,
+      "id": "c5",
+      "label": "Song actions popup for a created playlist - song 5",
+      "final": false,
       "identify": {
-        "priority": 96,
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Create-playlist menu popup only offers the Add to playlist transition in this graph."
+      ]
+    },
+    {
+      "id": "e0",
+      "label": "Playlists tab - created playlist card with More options menu",
+      "final": false,
+      "identify": {
+        "priority": 60,
         "conditions": [
           {
             "kind": "has_id",
-            "value": "collapsingAppBarLayout"
+            "value": "code.name.monkey.retromusic:id/action_playlist"
           },
           {
             "kind": "has_id",
-            "value": "playlistSearchView"
-          },
-          {
-            "kind": "has_id",
-            "value": "play_button"
-          },
-          {
-            "kind": "none_id",
-            "value": "searchView"
+            "value": "code.name.monkey.retromusic:id/recycler_view"
           },
           {
             "kind": "text",
             "value": "${playlist}",
             "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "text_contains",
-            "value": "3 Songs",
-            "id": "code.name.monkey.retromusic:id/subtitle"
-          },
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/action_playlist",
+          "code.name.monkey.retromusic:id/recycler_view",
+          "code.name.monkey.retromusic:id/title",
+          "code.name.monkey.retromusic:id/menu"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "e1",
+          "op": "click",
+          "action": "ui.click(More options of playlist ${playlist})",
+          "target": "the playlist card menu button for ${playlist}",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${playlist}",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Playlists tab shows the created playlist card; its per-card menu has Play, Rename, Delete, Save as file."
+      ]
+    },
+    {
+      "id": "e1",
+      "label": "Playlist actions popup - Save as file row",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
           {
             "kind": "text",
-            "value": "${song1}",
+            "value": "Save as file",
             "id": "code.name.monkey.retromusic:id/title"
           },
           {
             "kind": "text",
-            "value": "${song2}",
+            "value": "Rename",
             "id": "code.name.monkey.retromusic:id/title"
           },
           {
             "kind": "text",
-            "value": "${song3}",
+            "value": "Play",
             "id": "code.name.monkey.retromusic:id/title"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "collapsingAppBarLayout",
-          "playlistSearchView",
-          "title",
-          "subtitle",
-          "play_button",
-          "title",
-          "text",
-          "menu"
+          "code.name.monkey.retromusic:id/title"
         ]
       },
-      "transitions": [],
+      "transitions": [
+        {
+          "to": "e2",
+          "op": "click",
+          "action": "ui.click(Save as file)",
+          "target": "Save as file row in the playlist actions popup",
+          "find": {
+            "by": "text",
+            "value": "Save as file",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
       "explored": [
-        "Playlist detail shows the header title, '3 Songs' subtitle and the three song rows in order."
+        "Playlist card menu lists Save as file; tapping it opens DocumentsUI in Downloads with the playlist filename prefilled."
       ]
     },
     {
-      "id": "s_playlist_created_one",
-      "label": "Playlist detail for '${playlist}' with the one requested song",
-      "final": true,
+      "id": "e2",
+      "label": "DocumentsUI save sheet - Downloads directory with playlist filename and SAVE",
+      "final": false,
       "identify": {
-        "priority": 96,
+        "priority": 90,
         "conditions": [
           {
             "kind": "has_id",
-            "value": "collapsingAppBarLayout"
-          },
-          {
-            "kind": "has_id",
-            "value": "playlistSearchView"
-          },
-          {
-            "kind": "has_id",
-            "value": "play_button"
-          },
-          {
-            "kind": "none_id",
-            "value": "searchView"
+            "value": "container_save"
           },
           {
             "kind": "text",
             "value": "${playlist}",
-            "id": "code.name.monkey.retromusic:id/title"
-          },
-          {
-            "kind": "text_contains",
-            "value": "1 Song",
-            "id": "code.name.monkey.retromusic:id/subtitle"
+            "id": "android:id/title"
           },
           {
             "kind": "text",
-            "value": "${song1}",
-            "id": "code.name.monkey.retromusic:id/title"
+            "value": "SAVE",
+            "id": "android:id/button1"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "collapsingAppBarLayout",
-          "playlistSearchView",
-          "title",
-          "subtitle",
-          "play_button",
-          "title",
-          "text",
-          "menu"
+          "container_save",
+          "code.name.monkey.retromusic:id/title",
+          "android:id/button1"
         ]
       },
-      "transitions": [],
+      "transitions": [
+        {
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(SAVE playlist file)",
+          "target": "SAVE button of the DocumentsUI save sheet",
+          "find": {
+            "by": "resource-id",
+            "value": "button1",
+            "match": "endswith",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          },
+          "then": "Done: playlist exported to Downloads."
+        }
+      ],
       "explored": [
-        "Playlist detail shows the header title, '1 Song' subtitle and the one song row."
+        "DocumentsUI opens at Downloads; the filename field is prefilled with the playlist name and SAVE writes <playlist>.m3u there."
       ]
     },
     {
-      "id": "s_playlists_duration_done",
-      "label": "Playlists grid with '${playlist}' showing 12 Songs and 47:56",
-      "final": true,
+      "id": "c6",
+      "label": "Song actions popup for a created playlist - song 6",
+      "final": false,
       "identify": {
-        "priority": 96,
+        "priority": 70,
         "conditions": [
           {
             "kind": "text",
-            "value": "Playlists"
-          },
-          {
-            "kind": "has_id",
-            "value": "action_playlist"
-          },
-          {
-            "kind": "has_id",
-            "value": "recycler_view"
-          },
-          {
-            "kind": "none_id",
-            "value": "searchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "collapsingAppBarLayout"
-          },
-          {
-            "kind": "none_id",
-            "value": "playlistSearchView"
-          },
-          {
-            "kind": "none_id",
-            "value": "action_mode_close_button"
-          },
-          {
-            "kind": "none_id",
-            "value": "clearQueue"
-          },
-          {
-            "kind": "text",
-            "value": "${playlist}",
+            "value": "Add to playing queue",
             "id": "code.name.monkey.retromusic:id/title"
           },
           {
-            "kind": "text_contains",
-            "value": "12 Songs",
-            "id": "code.name.monkey.retromusic:id/text"
-          },
-          {
-            "kind": "text_contains",
-            "value": "47:56",
-            "id": "code.name.monkey.retromusic:id/text"
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
           }
         ]
       },
       "signature": {
         "resource_ids": [
-          "action_playlist",
-          "recycler_view",
-          "title",
-          "text",
-          "menu"
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
         ]
       },
-      "transitions": [],
+      "transitions": [
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
       "explored": [
-        "The Playlists grid tile shows Morning Vibes Playlist with 12 Songs and 47:56, inside a requested duration range that contains 47:56."
+        "Create-playlist menu popup only offers the Add to playlist transition in this graph."
+      ]
+    },
+    {
+      "id": "c7",
+      "label": "Song actions popup for a created playlist - song 7",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Create-playlist menu popup only offers the Add to playlist transition in this graph."
+      ]
+    },
+    {
+      "id": "c8",
+      "label": "Song actions popup for a created playlist - song 8",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Create-playlist menu popup only offers the Add to playlist transition in this graph."
       ]
     }
   ]

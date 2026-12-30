@@ -65,6 +65,30 @@
     },
     {
       "kind": "add_marker",
+      "pattern": "^(?:please\\s+)?add\\s+(?:a\\s+)?(?:(?:location|map)\\s+)?marker\\s+(?:for|at)\\s*(?P<location>(?P<keyword>balzers|bendern|malbun|nendeln|oberplanken|planken|rotenboden|ruggell|schaan|schaanwald|schönberg|triesen),\\s*liechtenstein)(?:\\s+in\\s+(?:the\\s+)?osmand(?:\\s+maps\\s+app)?)?\\s*[.!]?\\s*$",
+      "fields": {
+        "location": "text"
+      },
+      "choices": {
+        "location": {
+          "balzers, liechtenstein": "47.0688832, 9.5061564",
+          "bendern, liechtenstein": "47.2122151, 9.5062101",
+          "malbun, liechtenstein": "47.1026191, 9.6083057",
+          "nendeln, liechtenstein": "47.1973857, 9.5430636",
+          "oberplanken, liechtenstein": "47.1784977, 9.5450163",
+          "planken, liechtenstein": "47.1858882, 9.5452201",
+          "rotenboden, liechtenstein": "47.1275785, 9.5387131",
+          "ruggell, liechtenstein": "47.23976, 9.5262837",
+          "schaan, liechtenstein": "47.1663432, 9.5103085",
+          "schaanwald, liechtenstein": "47.2165476, 9.5699984",
+          "schönberg, liechtenstein": "47.1303814, 9.5930117",
+          "triesen, liechtenstein": "47.106997, 9.5274854"
+        }
+      },
+      "engine_task": "add marker"
+    },
+    {
+      "kind": "add_marker",
       "pattern": "^(?:please\\s+)?add\\s+(?:a\\s+)?(?:(?:location|map)\\s+)?marker\\s+(?:for|at)\\s*(?P<location>(?:(?P<house>\\d+)[^A-Za-z\\n]*)?[^A-Za-z\\n]*(?P<keyword>[A-Za-z][A-Za-z'-]*)(?:[^\\n]*?(?P<number>\\d+))?[^\\n]*?)\\s*[.!]?\\s*$",
       "fields": {
         "location": "text"

@@ -1,179 +1,278 @@
 {
   "name": "Retro Music",
   "package": "code.name.monkey.retromusic",
-  "home_state": "s_songs",
+  "ui_packages": [
+    "com.android.documentsui",
+    "com.google.android.documentsui"
+  ],
+  "home_state": "s0",
   "home_states": [
-    "s_songs",
-    "s_songs_top",
-    "s_songs_band1",
-    "s_songs_band2",
-    "s_songs_band3",
-    "s_songs_band4",
-    "s_songs_band5",
-    "s_songs_band6",
-    "s_songs_band7",
-    "s_songs_band8",
-    "s_songs_band9",
-    "s_albums",
-    "s_artists",
-    "s_playlists",
-    "s_for_you"
+    "s0",
+    "s10"
   ],
   "strip_app_prefix": [
     "open retro music and",
-    "open retro music to",
-    "open the retro music app and",
-    "open the retro music app to",
-    "launch retro music and",
-    "launch retro music to",
-    "launch the retro music app and",
-    "launch the retro music app to",
-    "open retro music",
-    "open the retro music app",
-    "launch retro music",
-    "launch the retro music app"
+    "open retro music app and",
+    "open retro music and"
   ],
-  "strip_app_suffix": [
-    "in the retro music app",
-    "on the retro music app",
-    "in retro music",
-    "on retro music",
-    "in the retro music"
-  ],
+  "strip_app_suffix": [],
   "missions": [
     {
-      "kind": "create_playlist",
-      "pattern": "^(?:please\\s+)?create\\s+(?:a\\s+)?playlist\\s+(?:(?:in|on)\\s+(?:the\\s+)?retro\\s*music(?:\\s+app)?\\s+)?titled\\s+\\\"(?P<playlist>[^\\\"]+)\\\"\\s+with\\s+the\\s+following\\s+songs,?\\s+in\\s+order\\s*:\\s*(?P<song1>[^,]+?)\\s*,\\s*(?P<song2>[^,]+?)\\s*,\\s*(?P<song3>[^,]+?)\\s*\\.?\\s*$",
+      "kind": "add_queue_2",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+songs,?\\s+in\\s+order,?\\s+(?P<s1>[^,]+?),\\s*(?P<s2>[^,]+?)\\s+to\\s+my\\s+playing\\s+queue\\s+in\\s+retro\\s+music\\.?$",
+      "fields": {
+        "s1": "text",
+        "s2": "text"
+      },
+      "engine_task": "add 2 songs to playing queue"
+    },
+    {
+      "kind": "add_queue_3",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+songs,?\\s+in\\s+order,?\\s+(?P<s1>[^,]+?),\\s*(?P<s2>[^,]+?),\\s*(?P<s3>[^,]+?)\\s+to\\s+my\\s+playing\\s+queue\\s+in\\s+retro\\s+music\\.?$",
+      "fields": {
+        "s1": "text",
+        "s2": "text",
+        "s3": "text"
+      },
+      "engine_task": "add 3 songs to playing queue"
+    },
+    {
+      "kind": "add_queue_4",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+songs,?\\s+in\\s+order,?\\s+(?P<s1>[^,]+?),\\s*(?P<s2>[^,]+?),\\s*(?P<s3>[^,]+?),\\s*(?P<s4>[^,]+?)\\s+to\\s+my\\s+playing\\s+queue\\s+in\\s+retro\\s+music\\.?$",
+      "fields": {
+        "s1": "text",
+        "s2": "text",
+        "s3": "text",
+        "s4": "text"
+      },
+      "engine_task": "add 4 songs to playing queue"
+    },
+    {
+      "kind": "add_queue_5",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+songs,?\\s+in\\s+order,?\\s+(?P<s1>[^,]+?),\\s*(?P<s2>[^,]+?),\\s*(?P<s3>[^,]+?),\\s*(?P<s4>[^,]+?),\\s*(?P<s5>[^,]+?)\\s+to\\s+my\\s+playing\\s+queue\\s+in\\s+retro\\s+music\\.?$",
+      "fields": {
+        "s1": "text",
+        "s2": "text",
+        "s3": "text",
+        "s4": "text",
+        "s5": "text"
+      },
+      "engine_task": "add 5 songs to playing queue"
+    },
+    {
+      "kind": "create_playlist_2",
+      "pattern": "^(?!.*[Tt]hen\\s+[Ee]xport)(?:please\\s+)?create\\s+a\\s+playlist\\s+in\\s+retro\\s+music\\s+titled\\s+\"(?P<playlist>[^\"]{1,60})\"\\s+with\\s+the\\s+following\\s+songs,?\\s+in\\s+order:\\s*(?P<s1>[^,]+?),\\s*(?P<s2>[^,]+?)\\s*$",
       "fields": {
         "playlist": "text",
-        "song1": "text",
-        "song2": "text",
-        "song3": "text"
+        "s1": "text",
+        "s2": "text"
       },
-      "engine_task": "create playlist"
+      "engine_task": "create playlist with 2 songs"
     },
     {
-      "kind": "create_playlist",
-      "pattern": "^(?:please\\s+)?create\\s+(?:a\\s+)?playlist\\s+(?:(?:in|on)\\s+(?:the\\s+)?retro\\s*music(?:\\s+app)?\\s+)?titled\\s+(?P<playlist>.+?)\\s+with\\s+the\\s+following\\s+songs,?\\s+in\\s+order\\s*:\\s*(?P<song1>[^,]+?)\\s*,\\s*(?P<song2>[^,]+?)\\s*,\\s*(?P<song3>[^,]+?)\\s*\\.?\\s*$",
+      "kind": "create_playlist_3",
+      "pattern": "^(?!.*[Tt]hen\\s+[Ee]xport)(?:please\\s+)?create\\s+a\\s+playlist\\s+in\\s+retro\\s+music\\s+titled\\s+\"(?P<playlist>[^\"]{1,60})\"\\s+with\\s+the\\s+following\\s+songs,?\\s+in\\s+order:\\s*(?P<s1>[^,]+?),\\s*(?P<s2>[^,]+?),\\s*(?P<s3>[^,]+?)\\s*$",
       "fields": {
         "playlist": "text",
-        "song1": "text",
-        "song2": "text",
-        "song3": "text"
+        "s1": "text",
+        "s2": "text",
+        "s3": "text"
       },
-      "engine_task": "create playlist"
+      "engine_task": "create playlist with 3 songs"
     },
     {
-      "kind": "create_playlist_one",
-      "pattern": "^(?:please\\s+)?create\\s+(?:a\\s+)?playlist\\s+(?:(?:in|on)\\s+(?:the\\s+)?retro\\s*music(?:\\s+app)?\\s+)?titled\\s+\\\"(?P<playlist>[^\\\"]+)\\\"\\s+with\\s+the\\s+following\\s+songs?,?\\s+in\\s+order\\s*:\\s*(?P<song1>[^,]+?)\\s*\\.?\\s*$",
+      "kind": "create_playlist_4",
+      "pattern": "^(?!.*[Tt]hen\\s+[Ee]xport)(?:please\\s+)?create\\s+a\\s+playlist\\s+in\\s+retro\\s+music\\s+titled\\s+\"(?P<playlist>[^\"]{1,60})\"\\s+with\\s+the\\s+following\\s+songs,?\\s+in\\s+order:\\s*(?P<s1>[^,]+?),\\s*(?P<s2>[^,]+?),\\s*(?P<s3>[^,]+?),\\s*(?P<s4>[^,]+?)\\s*$",
       "fields": {
         "playlist": "text",
-        "song1": "text"
+        "s1": "text",
+        "s2": "text",
+        "s3": "text",
+        "s4": "text"
       },
-      "engine_task": "create playlist one song"
+      "engine_task": "create playlist with 4 songs"
     },
     {
-      "kind": "create_playlist_one",
-      "pattern": "^(?:please\\s+)?create\\s+(?:a\\s+)?playlist\\s+(?:(?:in|on)\\s+(?:the\\s+)?retro\\s*music(?:\\s+app)?\\s+)?titled\\s+(?P<playlist>.+?)\\s+with\\s+the\\s+following\\s+songs?,?\\s+in\\s+order\\s*:\\s*(?P<song1>[^,]+?)\\s*\\.?\\s*$",
+      "kind": "create_playlist_5",
+      "pattern": "^(?!.*[Tt]hen\\s+[Ee]xport)(?:please\\s+)?create\\s+a\\s+playlist\\s+in\\s+retro\\s+music\\s+titled\\s+\"(?P<playlist>[^\"]{1,60})\"\\s+with\\s+the\\s+following\\s+songs,?\\s+in\\s+order:\\s*(?P<s1>[^,]+?),\\s*(?P<s2>[^,]+?),\\s*(?P<s3>[^,]+?),\\s*(?P<s4>[^,]+?),\\s*(?P<s5>[^,]+?)\\s*$",
       "fields": {
         "playlist": "text",
-        "song1": "text"
+        "s1": "text",
+        "s2": "text",
+        "s3": "text",
+        "s4": "text",
+        "s5": "text"
       },
-      "engine_task": "create playlist one song"
+      "engine_task": "create playlist with 5 songs"
     },
     {
-      "kind": "add_to_queue",
-      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+songs?,?\\s+in\\s+order,?\\s+(?P<song1>[^,]+?)\\s*,\\s*(?P<song2>[^,]+?)\\s*,\\s*(?P<song3>[^,]+?)\\s+to\\s+(?:my|the)\\s+(?:current\\s+)?playing\\s+queue\\s*\\.?\\s*$",
+      "kind": "save_playlist_2",
+      "pattern": "(?i)^(?:please\\s+)?create\\s+a\\s+playlist\\s+in\\s+retro\\s+music\\s+titled\\s+\"(?P<playlist>[^\"]{1,60})\"\\s+with\\s+the\\s+following\\s+songs,?\\s+in\\s+order:\\s*(?P<s1>[^,]+?),\\s*(?P<s2>[^,]+?)\\s*\\.\\s+then\\s+export\\s+the\\s+playlist\\s+to\\s+the\\s+downloads\\s+directory\\s+on\\s+the\\s+device\\.?$",
       "fields": {
-        "song1": "text",
-        "song2": "text",
-        "song3": "text"
+        "playlist": "text",
+        "s1": "text",
+        "s2": "text"
       },
-      "engine_task": "add to playing queue"
+      "engine_task": "create and export playlist with 2 songs"
     },
     {
-      "kind": "add_to_queue_one",
-      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+songs?,?\\s+in\\s+order,?\\s+(?P<song1>[^,]+?)\\s+to\\s+(?:my|the)\\s+(?:current\\s+)?playing\\s+queue\\s*\\.?\\s*$",
+      "kind": "save_playlist_3",
+      "pattern": "(?i)^(?:please\\s+)?create\\s+a\\s+playlist\\s+in\\s+retro\\s+music\\s+titled\\s+\"(?P<playlist>[^\"]{1,60})\"\\s+with\\s+the\\s+following\\s+songs,?\\s+in\\s+order:\\s*(?P<s1>[^,]+?),\\s*(?P<s2>[^,]+?),\\s*(?P<s3>[^,]+?)\\s*\\.\\s+then\\s+export\\s+the\\s+playlist\\s+to\\s+the\\s+downloads\\s+directory\\s+on\\s+the\\s+device\\.?$",
       "fields": {
-        "song1": "text"
+        "playlist": "text",
+        "s1": "text",
+        "s2": "text",
+        "s3": "text"
       },
-      "engine_task": "add to playing queue one song"
+      "engine_task": "create and export playlist with 3 songs"
+    },
+    {
+      "kind": "save_playlist_4",
+      "pattern": "(?i)^(?:please\\s+)?create\\s+a\\s+playlist\\s+in\\s+retro\\s+music\\s+titled\\s+\"(?P<playlist>[^\"]{1,60})\"\\s+with\\s+the\\s+following\\s+songs,?\\s+in\\s+order:\\s*(?P<s1>[^,]+?),\\s*(?P<s2>[^,]+?),\\s*(?P<s3>[^,]+?),\\s*(?P<s4>[^,]+?)\\s*\\.\\s+then\\s+export\\s+the\\s+playlist\\s+to\\s+the\\s+downloads\\s+directory\\s+on\\s+the\\s+device\\.?$",
+      "fields": {
+        "playlist": "text",
+        "s1": "text",
+        "s2": "text",
+        "s3": "text",
+        "s4": "text"
+      },
+      "engine_task": "create and export playlist with 4 songs"
+    },
+    {
+      "kind": "save_playlist_5",
+      "pattern": "(?i)^(?:please\\s+)?create\\s+a\\s+playlist\\s+in\\s+retro\\s+music\\s+titled\\s+\"(?P<playlist>[^\"]{1,60})\"\\s+with\\s+the\\s+following\\s+songs,?\\s+in\\s+order:\\s*(?P<s1>[^,]+?),\\s*(?P<s2>[^,]+?),\\s*(?P<s3>[^,]+?),\\s*(?P<s4>[^,]+?),\\s*(?P<s5>[^,]+?)\\s*\\.\\s+then\\s+export\\s+the\\s+playlist\\s+to\\s+the\\s+downloads\\s+directory\\s+on\\s+the\\s+device\\.?$",
+      "fields": {
+        "playlist": "text",
+        "s1": "text",
+        "s2": "text",
+        "s3": "text",
+        "s4": "text",
+        "s5": "text"
+      },
+      "engine_task": "create and export playlist with 5 songs"
     },
     {
       "kind": "playlist_duration",
-      "pattern": "^(?:please\\s+)?create\\s+(?:a\\s+)?playlist\\s+(?:(?:in|on)\\s+(?:the\\s+)?retro\\s*music(?:\\s+app)?\\s+)?titled\\s+\\\"(?P<playlist>[^\\\"]+)\\\"\\s+with\\s+a\\s+(?:total\\s+)?duration\\s+between\\s+(?P<durationmin>(?:0|[1-9]|[1-3][0-9]|4[0-7]))\\s+and\\s+(?P<durationmax>(?:4[8-9]|[5-9][0-9]|[1-9][0-9]{2,3}))\\s+minutes?\\s+(?:using\\s+the\\s+provided\\s+songs)?\\s*\\.?\\s*$",
+      "pattern": "^(?:please\\s+)?create\\s+a\\s+playlist\\s+in\\s+retro\\s+music\\s+titled\\s+\"(?P<playlist>[^\"]{1,60})\"\\s+with\\s+a\\s+duration\\s+between\\s+45\\s+and\\s+50\\s+minutes\\s+using\\s+the\\s+provided\\s+songs\\.?$",
       "fields": {
-        "playlist": "text",
-        "durationmin": "text",
-        "durationmax": "text"
+        "playlist": "text"
       },
-      "engine_task": "create playlist by duration"
-    },
-    {
-      "kind": "playlist_duration",
-      "pattern": "^(?:please\\s+)?create\\s+(?:a\\s+)?playlist\\s+(?:(?:in|on)\\s+(?:the\\s+)?retro\\s*music(?:\\s+app)?\\s+)?titled\\s+(?P<playlist>.+?)\\s+with\\s+a\\s+(?:total\\s+)?duration\\s+between\\s+(?P<durationmin>(?:0|[1-9]|[1-3][0-9]|4[0-7]))\\s+and\\s+(?P<durationmax>(?:4[8-9]|[5-9][0-9]|[1-9][0-9]{2,3}))\\s+minutes?\\s+(?:using\\s+the\\s+provided\\s+songs)?\\s*\\.?\\s*$",
-      "fields": {
-        "playlist": "text",
-        "durationmin": "text",
-        "durationmax": "text"
-      },
-      "engine_task": "create playlist by duration"
+      "engine_task": "create an 8-song playlist totalling 45-50 minutes"
     }
   ],
   "mask_vars": [
+    "s1",
+    "s2",
+    "s3",
+    "s4",
+    "s5",
     "playlist",
-    "song1",
-    "song2",
-    "song3",
-    "durationmin",
-    "durationmax"
+    "s6",
+    "s7",
+    "s8"
   ],
+  "task_mask": true,
   "label_cues": {
-    "create_playlist": [
-      "create",
-      "playlist"
-    ],
-    "create_playlist_one": [
-      "create",
-      "playlist"
-    ],
-    "add_to_queue": [
+    "add_queue_2": [
       "add",
-      "queue"
+      "song",
+      "queue",
+      "retro music"
     ],
-    "add_to_queue_one": [
+    "add_queue_3": [
       "add",
-      "queue"
+      "song",
+      "queue",
+      "retro music"
+    ],
+    "add_queue_4": [
+      "add",
+      "song",
+      "queue",
+      "retro music"
+    ],
+    "add_queue_5": [
+      "add",
+      "song",
+      "queue",
+      "retro music"
+    ],
+    "create_playlist_2": [
+      "create",
+      "playlist",
+      "songs",
+      "retro music"
+    ],
+    "create_playlist_3": [
+      "create",
+      "playlist",
+      "songs",
+      "retro music"
+    ],
+    "create_playlist_4": [
+      "create",
+      "playlist",
+      "songs",
+      "retro music"
+    ],
+    "create_playlist_5": [
+      "create",
+      "playlist",
+      "songs",
+      "retro music"
+    ],
+    "save_playlist_2": [
+      "create",
+      "playlist",
+      "export",
+      "downloads",
+      "retro music"
+    ],
+    "save_playlist_3": [
+      "create",
+      "playlist",
+      "export",
+      "downloads",
+      "retro music"
+    ],
+    "save_playlist_4": [
+      "create",
+      "playlist",
+      "export",
+      "downloads",
+      "retro music"
+    ],
+    "save_playlist_5": [
+      "create",
+      "playlist",
+      "export",
+      "downloads",
+      "retro music"
     ],
     "playlist_duration": [
-      "duration"
+      "playlist",
+      "retro music",
+      "duration",
+      "45",
+      "50"
     ]
   },
-  "kind_terminals": {
-    "create_playlist": [
-      "s_playlist_created"
-    ],
-    "create_playlist_one": [
-      "s_playlist_created_one"
-    ],
-    "add_to_queue": [
-      "s_queue_done"
-    ],
-    "add_to_queue_one": [
-      "s_queue_done_one"
-    ],
-    "playlist_duration": [
-      "s_playlists_duration_done"
-    ]
+  "finish_states": [],
+  "out_of_scope_vars": {
+    "add_queue_2": "Adds 2 explicitly named songs, in order, to the Retro Music playing queue; only 2-5 song goals are covered.",
+    "add_queue_3": "Adds 3 explicitly named songs, in order, to the Retro Music playing queue; only 2-5 song goals are covered.",
+    "add_queue_4": "Adds 4 explicitly named songs, in order, to the Retro Music playing queue; only 2-5 song goals are covered.",
+    "add_queue_5": "Adds 5 explicitly named songs, in order, to the Retro Music playing queue; only 2-5 song goals are covered.",
+    "create_playlist_2": "Creates a named Retro Music playlist and adds 2 explicit songs in order; only 2-5 song goals are covered.",
+    "create_playlist_3": "Creates a named Retro Music playlist and adds 3 explicit songs in order; only 2-5 song goals are covered.",
+    "create_playlist_4": "Creates a named Retro Music playlist and adds 4 explicit songs in order; only 2-5 song goals are covered.",
+    "create_playlist_5": "Creates a named Retro Music playlist and adds 5 explicit songs in order; only 2-5 song goals are covered.",
+    "save_playlist_2": "Creates a named Retro Music playlist with 2 songs and exports the .m3u to Downloads; only 2-5 song goals are covered.",
+    "save_playlist_3": "Creates a named Retro Music playlist with 3 songs and exports the .m3u to Downloads; only 2-5 song goals are covered.",
+    "save_playlist_4": "Creates a named Retro Music playlist with 4 songs and exports the .m3u to Downloads; only 2-5 song goals are covered.",
+    "save_playlist_5": "Creates a named Retro Music playlist with 5 songs and exports the .m3u to Downloads; only 2-5 song goals are covered.",
+    "playlist_duration": "Reads the on-device media durations, selects an 8-song subset totalling 45-50 minutes, and creates the named playlist in Retro Music with those songs."
   },
-  "finish_states": [
-    "s_playlist_created",
-    "s_playlist_created_one",
-    "s_queue_done",
-    "s_queue_done_one",
-    "s_playlists_duration_done"
-  ],
-  "out_of_scope_vars": {},
   "error_texts": [],
   "evidence_prefix": "retro"
 }

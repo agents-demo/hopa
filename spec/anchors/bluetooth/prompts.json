@@ -1,0 +1,38 @@
+{
+  "name": "Bluetooth - prompt parsing cases",
+  "provenance": "Prompts checked by AnchorFixturesTest; Bluetooth on/off shapes are supported here, Wi-Fi lives in its own anchor.",
+  "prompts": [
+    {
+      "prompt": "Turn bluetooth on.",
+      "status": "OK",
+      "kind": "bluetooth_on",
+      "vars": {}
+    },
+    {
+      "prompt": "Turn Bluetooth on.",
+      "status": "OK",
+      "kind": "bluetooth_on",
+      "vars": {}
+    },
+    {
+      "prompt": "Turn bluetooth off.",
+      "status": "OK",
+      "kind": "bluetooth_off",
+      "vars": {}
+    },
+    {
+      "prompt": "Turn off Bluetooth.",
+      "status": "OK",
+      "kind": "bluetooth_off",
+      "vars": {}
+    },
+    {
+      "prompt": "Turn wifi on.",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Turn airplane mode on.",
+      "status": "NEEDS_MODEL"
+    }
+  ]
+}

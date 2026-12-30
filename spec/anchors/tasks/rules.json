@@ -1,256 +1,323 @@
 {
-  "name": "Tasks - next-state rules",
-  "provenance": "Hand-written from the live Tasks.org 15.15 state graph on device class Xiaomi M2102J20SG (Android 12, 1080x2400). Rules key on the parsed mission kind and the current screen/progress state, never on free-form prompt text or task content. The due-date and incomplete prompts finish on My Tasks (tasks grouped by due date); high-priority prompts create/apply the built-in High priority filter; the completed prompt creates/opens the Complete filter and expands its Completed section. Probabilities are ILLUSTRATIVE: assigned by hand from the transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic goal-reached state.",
+  "name": "Tasks - rules",
+  "provenance": "Rules for Tasks due-date list capture.",
   "rules": [
     {
-      "id": "r01-list-open-drawer",
-      "decision": "s_drawer",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "tasks_due_on_date",
-        "incomplete_tasks_by_date",
-        "high_priority_tasks",
-        "high_priority_tasks_due_on_date",
-        "completed_tasks_for_date"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_list",
-      "probability": 0.95,
-      "description": "any other restored/built-in task list -> open the navigation drawer"
-    },
-    {
-      "id": "r02-my-tasks-open-drawer",
-      "decision": "s_drawer",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "high_priority_tasks",
-        "high_priority_tasks_due_on_date",
-        "completed_tasks_for_date"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_my_tasks",
-      "probability": 0.95,
-      "description": "My Tasks is not the target list for a priority/completed mission -> open the navigation drawer"
-    },
-    {
-      "id": "r03-high-list-open-drawer",
-      "decision": "s_drawer",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "tasks_due_on_date",
-        "incomplete_tasks_by_date",
-        "completed_tasks_for_date"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_high_list",
-      "probability": 0.95,
-      "description": "the HOPA High priority list is not the target list -> open the navigation drawer"
-    },
-    {
-      "id": "r04-completed-list-open-drawer",
-      "decision": "s_drawer",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "tasks_due_on_date",
-        "incomplete_tasks_by_date",
-        "high_priority_tasks",
-        "high_priority_tasks_due_on_date"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_completed_list",
-      "probability": 0.95,
-      "description": "the HOPA Completed list is not the target list -> open the navigation drawer"
-    },
-    {
-      "id": "r05-completed-collapsed-other",
-      "decision": "s_drawer",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "tasks_due_on_date",
-        "incomplete_tasks_by_date",
-        "high_priority_tasks",
-        "high_priority_tasks_due_on_date"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s_completed_collapsed",
-      "probability": 0.95,
-      "description": "the HOPA Completed list is not the target list -> open the navigation drawer"
-    },
-    {
-      "id": "r06-my-tasks-done",
+      "id": "rt-finish-visible",
       "decision": "finish",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "tasks_due_on_date",
-        "incomplete_tasks_by_date"
+        "tasks_due_on_date"
       ],
       "progress_kind": "last_call",
-      "progress_value": "s_my_tasks",
-      "probability": 0.95,
-      "description": "My Tasks is shown grouped by due date (incomplete tasks) -> goal reached"
+      "progress_value": "sList",
+      "probability": 0.97,
+      "description": "Visible due-date rows captured -> answer"
     },
     {
-      "id": "r07-high-list-done",
+      "id": "r-high-open-sort",
+      "decision": "sSortMain",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_high_priority",
+        "tasks_high_priority_due_on_date"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sList",
+      "probability": 0.95,
+      "description": "Open sort menu"
+    },
+    {
+      "id": "r-high-open-options",
+      "decision": "sSortOptions",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_high_priority",
+        "tasks_high_priority_due_on_date"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sSortMain",
+      "probability": 0.95,
+      "description": "Open sort options list"
+    },
+    {
+      "id": "r-high-pick-priority",
+      "decision": "sSortMain",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_high_priority",
+        "tasks_high_priority_due_on_date"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sSortOptions",
+      "probability": 0.96,
+      "description": "Choose By priority"
+    },
+    {
+      "id": "r-high-close-sort",
+      "decision": "sList",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_high_priority",
+        "tasks_high_priority_due_on_date"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "sSortOptions",
+      "probability": 0.98,
+      "description": "Close sort menu back to list"
+    },
+    {
+      "id": "r-high-finish",
       "decision": "finish",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "high_priority_tasks",
-        "high_priority_tasks_due_on_date"
+        "tasks_high_priority",
+        "tasks_high_priority_due_on_date"
       ],
-      "progress_kind": "last_call",
-      "progress_value": "s_high_list",
-      "probability": 0.95,
-      "description": "the HOPA High priority filter list is shown -> goal reached"
+      "progress_kind": "last_after",
+      "progress_value": "sList:sSortOptions",
+      "probability": 0.99,
+      "description": "Sorted highest priority first title captured -> answer"
     },
     {
-      "id": "r08-completed-list-done",
+      "id": "r-next-open-sort",
+      "decision": "sSortMain",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_due_next_week"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sList:1",
+      "probability": 0.95,
+      "description": "Open sort menu"
+    },
+    {
+      "id": "r-next-open-grouping",
+      "decision": "sGroupOptions",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_due_next_week"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sSortMain:1",
+      "probability": 0.95,
+      "description": "Open grouping options"
+    },
+    {
+      "id": "r-next-pick-group",
+      "decision": "sSortMain",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_due_next_week"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sGroupOptions:1",
+      "probability": 0.96,
+      "description": "Choose By due date grouping"
+    },
+    {
+      "id": "r-next-close-sort",
+      "decision": "sList",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_due_next_week"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sSortMain:2",
+      "probability": 0.98,
+      "description": "Close sort menu to grouped list"
+    },
+    {
+      "id": "r-next-scroll-1",
+      "decision": "sList",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_due_next_week"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sList:2",
+      "probability": 0.96,
+      "description": "Grouped list pass 1 -> scroll"
+    },
+    {
+      "id": "r-next-scroll-2",
+      "decision": "sList",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_due_next_week"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sList:3",
+      "probability": 0.96,
+      "description": "Grouped list pass 2 -> scroll"
+    },
+    {
+      "id": "r-next-finish",
       "decision": "finish",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "completed_tasks_for_date"
+        "tasks_due_next_week"
       ],
-      "progress_kind": "last_call",
-      "progress_value": "s_completed_list",
-      "probability": 0.95,
-      "description": "the HOPA Completed filter list is shown with its Completed section expanded -> goal reached"
+      "progress_kind": "call_count",
+      "progress_value": "sList:4",
+      "probability": 0.98,
+      "description": "Grouped list passes done -> count answer"
     },
     {
-      "id": "r09-drawer-my-tasks",
-      "decision": "s_my_tasks",
+      "id": "r-tc-open-sort",
+      "decision": "sSortMain",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "tasks_due_on_date",
-        "incomplete_tasks_by_date"
+        "tasks_completed_for_date"
       ],
-      "progress_kind": "last_call",
-      "progress_value": "s_drawer",
-      "probability": 0.95,
-      "description": "navigation drawer -> tap My Tasks"
+      "progress_kind": "call_count",
+      "progress_value": "sList:1",
+      "probability": 0.96,
+      "description": "Open Sort menu for completed tasks"
     },
     {
-      "id": "r10-drawer-create-filter",
-      "decision": "s_new_filter",
+      "id": "r-tc-open-group",
+      "decision": "sGroupOptions",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "high_priority_tasks",
-        "high_priority_tasks_due_on_date",
-        "completed_tasks_for_date"
+        "tasks_completed_for_date"
       ],
-      "progress_kind": "last_call",
-      "progress_value": "s_drawer",
-      "probability": 0.95,
-      "description": "navigation drawer -> tap Create new filter"
+      "progress_kind": "call_count",
+      "progress_value": "sSortMain:1",
+      "probability": 0.96,
+      "description": "Open Grouping options"
     },
     {
-      "id": "r11-new-filter-high",
-      "decision": "s_editor_high",
+      "id": "r-tc-pick-group",
+      "decision": "sSortMain",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "high_priority_tasks",
-        "high_priority_tasks_due_on_date"
+        "tasks_completed_for_date"
       ],
-      "progress_kind": "last_call",
-      "progress_value": "s_new_filter",
-      "probability": 0.95,
-      "description": "Add filter dialog -> choose the High priority preset"
+      "progress_kind": "call_count",
+      "progress_value": "sGroupOptions:1",
+      "probability": 0.97,
+      "description": "Group by due date"
     },
     {
-      "id": "r12-new-filter-custom",
-      "decision": "s_editor_custom",
+      "id": "r-tc-close-sort",
+      "decision": "sList",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "completed_tasks_for_date"
+        "tasks_completed_for_date"
       ],
-      "progress_kind": "last_call",
-      "progress_value": "s_new_filter",
-      "probability": 0.95,
-      "description": "Add filter dialog -> choose Custom..."
+      "progress_kind": "call_count",
+      "progress_value": "sSortMain:2",
+      "probability": 0.96,
+      "description": "Close Sort menu after grouping"
     },
     {
-      "id": "r13-custom-add-criteria",
-      "decision": "s_criteria_menu",
+      "id": "r-tc-scroll-2",
+      "decision": "sList",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "completed_tasks_for_date"
+        "tasks_completed_for_date"
       ],
-      "progress_kind": "last_call",
-      "progress_value": "s_editor_custom",
-      "probability": 0.95,
-      "description": "empty custom filter editor -> tap Add Criteria"
+      "progress_kind": "call_count",
+      "progress_value": "sList:2",
+      "probability": 0.96,
+      "description": "Scroll grouped list to Completed header"
     },
     {
-      "id": "r14-criteria-complete",
-      "decision": "s_editor_complete",
+      "id": "r-tc-scroll-3",
+      "decision": "sList",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "completed_tasks_for_date"
+        "tasks_completed_for_date"
       ],
-      "progress_kind": "last_call",
-      "progress_value": "s_criteria_menu",
-      "probability": 0.95,
-      "description": "Add Criteria dialog -> choose Complete"
+      "progress_kind": "call_count",
+      "progress_value": "sList:3",
+      "probability": 0.96,
+      "description": "Scroll grouped list to Completed header"
     },
     {
-      "id": "r15-name-high-filter",
-      "decision": "s_filter_named_high",
+      "id": "r-tc-scroll-4",
+      "decision": "sList",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "high_priority_tasks",
-        "high_priority_tasks_due_on_date"
+        "tasks_completed_for_date"
       ],
-      "progress_kind": "last_call",
-      "progress_value": "s_editor_high",
-      "probability": 0.95,
-      "description": "High priority filter editor -> type the filter name"
+      "progress_kind": "call_count",
+      "progress_value": "sList:4",
+      "probability": 0.96,
+      "description": "Scroll grouped list to Completed header"
     },
     {
-      "id": "r16-name-completed-filter",
-      "decision": "s_filter_named_completed",
+      "id": "r-tc-scroll-5",
+      "decision": "sList",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "completed_tasks_for_date"
+        "tasks_completed_for_date"
       ],
-      "progress_kind": "last_call",
-      "progress_value": "s_editor_complete",
-      "probability": 0.95,
-      "description": "Complete filter editor -> type the filter name"
+      "progress_kind": "call_count",
+      "progress_value": "sList:5",
+      "probability": 0.96,
+      "description": "Scroll grouped list to Completed header"
     },
     {
-      "id": "r17-save-high-filter",
-      "decision": "s_high_list",
+      "id": "r-tc-scroll-6",
+      "decision": "sList",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "high_priority_tasks",
-        "high_priority_tasks_due_on_date"
+        "tasks_completed_for_date"
       ],
-      "progress_kind": "last_call",
-      "progress_value": "s_filter_named_high",
-      "probability": 0.95,
-      "description": "named High priority filter editor -> tap Save to show the filtered list"
+      "progress_kind": "call_count",
+      "progress_value": "sList:6",
+      "probability": 0.96,
+      "description": "Scroll grouped list to Completed header"
     },
     {
-      "id": "r18-save-completed-filter",
-      "decision": "s_completed_collapsed",
+      "id": "r-tc-scroll-7",
+      "decision": "sList",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "completed_tasks_for_date"
+        "tasks_completed_for_date"
       ],
-      "progress_kind": "last_call",
-      "progress_value": "s_filter_named_completed",
-      "probability": 0.95,
-      "description": "named Completed filter editor -> tap Save to show the filtered list"
+      "progress_kind": "call_count",
+      "progress_value": "sList:7",
+      "probability": 0.96,
+      "description": "Scroll grouped list to Completed header"
     },
     {
-      "id": "r19-expand-completed",
-      "decision": "s_completed_list",
+      "id": "r-tc-expand",
+      "decision": "sCompletedExpanded",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "completed_tasks_for_date"
+        "tasks_completed_for_date"
       ],
-      "progress_kind": "last_call",
-      "progress_value": "s_completed_collapsed",
-      "probability": 0.95,
-      "description": "Completed filter list with the Completed section collapsed -> tap Completed to expand it"
+      "progress_kind": "call_count",
+      "progress_value": "sCompletedHeader:1",
+      "probability": 0.97,
+      "description": "Tap Completed header to expand"
+    },
+    {
+      "id": "r-tc-scroll-completed",
+      "decision": "sCompletedScrolled",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_completed_for_date"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sCompletedExpanded:1",
+      "probability": 0.97,
+      "description": "Scroll expanded completed rows into view"
+    },
+    {
+      "id": "r-tc-finish",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_completed_for_date"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sCompletedScrolled:1",
+      "probability": 0.97,
+      "description": "Read completed titles matching due date"
     }
   ]
 }

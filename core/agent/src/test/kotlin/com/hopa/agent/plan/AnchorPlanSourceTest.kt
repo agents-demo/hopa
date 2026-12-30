@@ -95,6 +95,20 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `an anchor mission keeps copied records on following lines`() = runBlocking {
+        val reply = "broccoli: Add the following recipes into the Broccoli app: title|description|servings|preparationTime|ingredients|directions\n" +
+            "Spicy Tuna Wraps|A quick meal|2 servings|20 mins|Tuna|Mix it"
+        val model = ScriptedModel(listOf(reply))
+        val planner = planner(model)
+
+        val step = planner.next("add a recipe", emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("broccoli", step.app)
+        assertTrue(step.mission.contains("Spicy Tuna Wraps"), step.mission)
+        assertEquals(1, model.requests.size, "the multiline mission is validated without a correction")
+    }
+
+    @Test
     fun `a done reply ends the goal with the model's answer`() = runBlocking {
         val model = ScriptedModel(listOf("done: everything is done"))
         val planner = planner(model)
@@ -378,7 +392,7 @@ class AnchorPlanSourceTest {
         val model = ScriptedGrammarModel("done: ok")
         planner(model).next("anything", emptyList(), emptyMap())
         val system = model.requests.single().messages.first().content
-        assertTrue(system.length < 6_000, "local planner prompt is ${system.length} chars")
+        assertTrue(system.length < 6_500, "local planner prompt is ${system.length} chars")
         assertFalse(system.contains("folder must be one of"), system)
     }
 

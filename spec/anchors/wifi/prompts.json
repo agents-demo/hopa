@@ -1,0 +1,56 @@
+{
+  "name": "Wi-Fi - prompt parsing cases",
+  "provenance": "Prompts checked by AnchorFixturesTest; Wi-Fi on/off and Wi-Fi-then-open-app shapes are supported here, Bluetooth lives in its own anchor.",
+  "prompts": [
+    {
+      "prompt": "Turn wifi on.",
+      "status": "OK",
+      "kind": "wifi_on",
+      "vars": {}
+    },
+    {
+      "prompt": "Turn Wi-Fi on.",
+      "status": "OK",
+      "kind": "wifi_on",
+      "vars": {}
+    },
+    {
+      "prompt": "Turn wifi off.",
+      "status": "OK",
+      "kind": "wifi_off",
+      "vars": {}
+    },
+    {
+      "prompt": "Turn off WiFi.",
+      "status": "OK",
+      "kind": "wifi_off",
+      "vars": {}
+    },
+    {
+      "prompt": "Turn on Wifi, then open the settings app",
+      "status": "OK",
+      "kind": "wifi_on_open_app",
+      "vars": {
+        "app": "settings",
+        "app_package": "com.android.settings"
+      }
+    },
+    {
+      "prompt": "Turn wifi on, then open the camera app.",
+      "status": "OK",
+      "kind": "wifi_on_open_app",
+      "vars": {
+        "app": "camera",
+        "app_package": "com.android.camera2"
+      }
+    },
+    {
+      "prompt": "Turn bluetooth on.",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Turn airplane mode on.",
+      "status": "NEEDS_MODEL"
+    }
+  ]
+}

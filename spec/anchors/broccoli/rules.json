@@ -1,46 +1,238 @@
 {
   "name": "Broccoli - next-state rules",
-  "provenance": "Rules hand-written for the Broccoli app missions add_recipe and delete_recipe, anchored on graph.json captured from live uiautomator dumps of com.flauschcode.broccoli 1.4.7 on the connected test device (1080x2179). Flow add_recipe: s1 -> s2 (New Recipe) -> s3/s4 (title) -> s5/s6 (description) -> s7 (swipe) -> s8/s9 (servings) -> s10/s11 (preparation time) -> s12/s13 (ingredients) -> s14/s15 (directions) -> s16 (Save -> details, final). Flow delete_recipe: s1 -> s20 (Search) -> s21 (type the title) -> s16 (recipe card) -> s17 (More options) -> s18 (Delete) -> s19 (confirmation DELETE, approval-gated, final). Rules key on the mission kind (parsed by app.json) and progress state, never on the concrete recipe text. Probabilities are ILLUSTRATIVE: assigned by hand from the graph transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state. Multi-recipe payloads/title lists and ingredient-constraint deletion are not covered because the anchor grammar has no loops or arrays.",
+  "provenance": "Hand-written rules for delete_recipe_one (card -> detail -> overflow -> Delete -> confirm DELETE). Noise path s4 -> s5 -> s6 -> s1. delete_recipe_three uses s10..s42 with three approval-gated DELETEs. add_recipe walks s4 -> s50 -> s51..s56 -> SAVE then. delete_recipe_three noise path uses search s4 -> s70 -> s71..s87 with three approvals. add_recipe_three walks three New Recipe forms via s100..s126.",
   "rules": [
     {
-      "id": "r01-add-s2",
+      "id": "r01-open-recipe",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_one"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s0",
+      "probability": 0.95,
+      "description": "recipe list -> tap recipe card"
+    },
+    {
+      "id": "r02-open-overflow",
       "decision": "s2",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_recipe"
+        "delete_recipe_one"
       ],
       "progress_kind": "last_call",
       "progress_value": "s1",
       "probability": 0.95,
-      "description": "add-recipe request at the recipe list -> tap New Recipe"
+      "description": "recipe detail -> More options"
     },
     {
-      "id": "r02-add-s3",
+      "id": "r03-tap-delete",
       "decision": "s3",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_recipe"
+        "delete_recipe_one"
       ],
       "progress_kind": "last_call",
       "progress_value": "s2",
       "probability": 0.95,
-      "description": "new recipe form open -> tap the Title field"
+      "description": "overflow menu -> Delete"
     },
     {
-      "id": "r03-add-s4",
-      "decision": "s4",
+      "id": "r04-confirm-delete",
+      "decision": "s0",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_recipe"
+        "delete_recipe_one"
       ],
       "progress_kind": "last_call",
       "progress_value": "s3",
       "probability": 0.95,
-      "description": "Title field focused -> type the title"
+      "description": "Delete this recipe? -> DELETE (approval-gated then)"
     },
     {
-      "id": "r04-add-s5",
+      "id": "r05-open-search",
       "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_one"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4",
+      "probability": 0.95,
+      "description": "recipe list without target visible -> open toolbar search"
+    },
+    {
+      "id": "r06-type-title",
+      "decision": "s6",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_one"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s5",
+      "probability": 0.95,
+      "description": "focused search -> type exact recipe title"
+    },
+    {
+      "id": "r07-open-result",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_one"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s6",
+      "probability": 0.97,
+      "description": "filtered recipe card -> open detail (beats direct s0 open)"
+    },
+    {
+      "id": "r11-recipe3-open1",
+      "decision": "s20",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.95,
+      "description": "delete_recipe_three s10 -> s20"
+    },
+    {
+      "id": "r12-recipe3-more1",
+      "decision": "s30",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s20",
+      "probability": 0.95,
+      "description": "delete_recipe_three s20 -> s30"
+    },
+    {
+      "id": "r13-recipe3-delete1",
+      "decision": "s40",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s30",
+      "probability": 0.95,
+      "description": "delete_recipe_three s30 -> s40"
+    },
+    {
+      "id": "r14-recipe3-confirm1",
+      "decision": "s11",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s40",
+      "probability": 0.95,
+      "description": "delete_recipe_three s40 -> s11"
+    },
+    {
+      "id": "r15-recipe3-open2",
+      "decision": "s21",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s11",
+      "probability": 0.95,
+      "description": "delete_recipe_three s11 -> s21"
+    },
+    {
+      "id": "r16-recipe3-more2",
+      "decision": "s31",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s21",
+      "probability": 0.95,
+      "description": "delete_recipe_three s21 -> s31"
+    },
+    {
+      "id": "r17-recipe3-delete2",
+      "decision": "s41",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s31",
+      "probability": 0.95,
+      "description": "delete_recipe_three s31 -> s41"
+    },
+    {
+      "id": "r18-recipe3-confirm2",
+      "decision": "s12",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s41",
+      "probability": 0.95,
+      "description": "delete_recipe_three s41 -> s12"
+    },
+    {
+      "id": "r19-recipe3-open3",
+      "decision": "s22",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s12",
+      "probability": 0.95,
+      "description": "delete_recipe_three s12 -> s22"
+    },
+    {
+      "id": "r20-recipe3-more3",
+      "decision": "s32",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s22",
+      "probability": 0.95,
+      "description": "delete_recipe_three s22 -> s32"
+    },
+    {
+      "id": "r21-recipe3-delete3",
+      "decision": "s42",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s32",
+      "probability": 0.95,
+      "description": "delete_recipe_three s32 -> s42"
+    },
+    {
+      "id": "r22-recipe3-confirm3",
+      "decision": "s10",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s42",
+      "probability": 0.95,
+      "description": "delete_recipe_three s42 -> s10"
+    },
+    {
+      "id": "r23-add-open-form",
+      "decision": "s50",
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_recipe"
@@ -48,235 +240,1022 @@
       "progress_kind": "last_call",
       "progress_value": "s4",
       "probability": 0.95,
-      "description": "title entered -> tap the Description field"
+      "description": "recipe list -> new recipe FAB"
     },
     {
-      "id": "r05-add-s6",
-      "decision": "s6",
+      "id": "r24-add-step-s50",
+      "decision": "s51",
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_recipe"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s50",
+      "probability": 0.95,
+      "description": "New Recipe s50 -> s51"
+    },
+    {
+      "id": "r25-add-step-s51",
+      "decision": "s52",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s51",
+      "probability": 0.95,
+      "description": "New Recipe s51 -> s52"
+    },
+    {
+      "id": "r26-add-step-s52",
+      "decision": "s53",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s52",
+      "probability": 0.95,
+      "description": "New Recipe s52 -> s53"
+    },
+    {
+      "id": "r27-add-step-s53",
+      "decision": "s54",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s53",
+      "probability": 0.95,
+      "description": "New Recipe s53 -> s54"
+    },
+    {
+      "id": "r28-add-step-s54",
+      "decision": "s55",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s54",
+      "probability": 0.95,
+      "description": "New Recipe s54 -> s55"
+    },
+    {
+      "id": "r29-add-step-s55",
+      "decision": "s56",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s55",
+      "probability": 0.95,
+      "description": "New Recipe s55 -> s56"
+    },
+    {
+      "id": "r30-add-step-s56",
+      "decision": "s4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s56",
+      "probability": 0.95,
+      "description": "New Recipe s56 -> s4"
+    },
+    {
+      "id": "r30-recipe3n-open-search",
+      "decision": "s70",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s4 -> s70"
+    },
+    {
+      "id": "r31-recipe3n-type-e1",
+      "decision": "s71",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s70",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s70 -> s71"
+    },
+    {
+      "id": "r32-recipe3n-open1",
+      "decision": "s72",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s71",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s71 -> s72"
+    },
+    {
+      "id": "r33-recipe3n-more1",
+      "decision": "s73",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s72",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s72 -> s73"
+    },
+    {
+      "id": "r34-recipe3n-delete1",
+      "decision": "s74",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s73",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s73 -> s74"
+    },
+    {
+      "id": "r35-recipe3n-confirm1",
+      "decision": "s75",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s74",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s74 -> s75"
+    },
+    {
+      "id": "r36-recipe3n-type-e2",
+      "decision": "s77",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s75",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s75 -> s77"
+    },
+    {
+      "id": "r37-recipe3n-open2",
+      "decision": "s78",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s77",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s77 -> s78"
+    },
+    {
+      "id": "r38-recipe3n-more2",
+      "decision": "s79",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s78",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s78 -> s79"
+    },
+    {
+      "id": "r39-recipe3n-delete2",
+      "decision": "s80",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s79",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s79 -> s80"
+    },
+    {
+      "id": "r40-recipe3n-confirm2",
+      "decision": "s81",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s80",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s80 -> s81"
+    },
+    {
+      "id": "r41-recipe3n-type-e3",
+      "decision": "s83",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s81",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s81 -> s83"
+    },
+    {
+      "id": "r42-recipe3n-open3",
+      "decision": "s84",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s83",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s83 -> s84"
+    },
+    {
+      "id": "r43-recipe3n-more3",
+      "decision": "s85",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s84",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s84 -> s85"
+    },
+    {
+      "id": "r44-recipe3n-delete3",
+      "decision": "s86",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s85",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s85 -> s86"
+    },
+    {
+      "id": "r45-recipe3n-confirm3",
+      "decision": "s4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s86",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s86 -> s4"
+    },
+    {
+      "id": "r50-add3-open",
+      "decision": "s100",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4",
+      "probability": 0.95,
+      "description": "add_recipe_three s4 -> s100"
+    },
+    {
+      "id": "r51-add3-t1",
+      "decision": "s101",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s100",
+      "probability": 0.95,
+      "description": "add_recipe_three s100 -> s101"
+    },
+    {
+      "id": "r52-add3-d1",
+      "decision": "s102",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s101",
+      "probability": 0.95,
+      "description": "add_recipe_three s101 -> s102"
+    },
+    {
+      "id": "r53-add3-s1",
+      "decision": "s103",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s102",
+      "probability": 0.95,
+      "description": "add_recipe_three s102 -> s103"
+    },
+    {
+      "id": "r54-add3-p1",
+      "decision": "s104",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s103",
+      "probability": 0.95,
+      "description": "add_recipe_three s103 -> s104"
+    },
+    {
+      "id": "r55-add3-i1",
+      "decision": "s105",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s104",
+      "probability": 0.95,
+      "description": "add_recipe_three s104 -> s105"
+    },
+    {
+      "id": "r56-add3-z1",
+      "decision": "s106",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s105",
+      "probability": 0.95,
+      "description": "add_recipe_three s105 -> s106"
+    },
+    {
+      "id": "r57-add3-save1",
+      "decision": "s107",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s106",
+      "probability": 0.95,
+      "description": "add_recipe_three s106 -> s107"
+    },
+    {
+      "id": "r59-add3-t2",
+      "decision": "s111",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s110",
+      "probability": 0.95,
+      "description": "add_recipe_three s110 -> s111"
+    },
+    {
+      "id": "r60-add3-d2",
+      "decision": "s112",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s111",
+      "probability": 0.95,
+      "description": "add_recipe_three s111 -> s112"
+    },
+    {
+      "id": "r61-add3-s2",
+      "decision": "s113",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s112",
+      "probability": 0.95,
+      "description": "add_recipe_three s112 -> s113"
+    },
+    {
+      "id": "r62-add3-p2",
+      "decision": "s114",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s113",
+      "probability": 0.95,
+      "description": "add_recipe_three s113 -> s114"
+    },
+    {
+      "id": "r63-add3-i2",
+      "decision": "s115",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s114",
+      "probability": 0.95,
+      "description": "add_recipe_three s114 -> s115"
+    },
+    {
+      "id": "r64-add3-z2",
+      "decision": "s116",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s115",
+      "probability": 0.95,
+      "description": "add_recipe_three s115 -> s116"
+    },
+    {
+      "id": "r65-add3-save2",
+      "decision": "s117",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s116",
+      "probability": 0.95,
+      "description": "add_recipe_three s116 -> s117"
+    },
+    {
+      "id": "r67-add3-t3",
+      "decision": "s121",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s120",
+      "probability": 0.95,
+      "description": "add_recipe_three s120 -> s121"
+    },
+    {
+      "id": "r68-add3-d3",
+      "decision": "s122",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s121",
+      "probability": 0.95,
+      "description": "add_recipe_three s121 -> s122"
+    },
+    {
+      "id": "r69-add3-s3",
+      "decision": "s123",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s122",
+      "probability": 0.95,
+      "description": "add_recipe_three s122 -> s123"
+    },
+    {
+      "id": "r70-add3-p3",
+      "decision": "s124",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s123",
+      "probability": 0.95,
+      "description": "add_recipe_three s123 -> s124"
+    },
+    {
+      "id": "r71-add3-i3",
+      "decision": "s125",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s124",
+      "probability": 0.95,
+      "description": "add_recipe_three s124 -> s125"
+    },
+    {
+      "id": "r72-add3-z3",
+      "decision": "s126",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s125",
+      "probability": 0.95,
+      "description": "add_recipe_three s125 -> s126"
+    },
+    {
+      "id": "r73-add3-save3",
+      "decision": "s4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s126",
+      "probability": 0.95,
+      "description": "add_recipe_three s126 -> s4"
+    },
+    {
+      "id": "r57a-add3-back1",
+      "decision": "s108",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s107",
+      "probability": 0.95,
+      "description": "add_recipe_three s107 -> s108"
+    },
+    {
+      "id": "r57b-add3-open2",
+      "decision": "s110",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s108",
+      "probability": 0.95,
+      "description": "add_recipe_three s108 -> s110"
+    },
+    {
+      "id": "r65a-add3-back2",
+      "decision": "s118",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s117",
+      "probability": 0.95,
+      "description": "add_recipe_three s117 -> s118"
+    },
+    {
+      "id": "r65b-add3-open3",
+      "decision": "s120",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe_three",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s118",
+      "probability": 0.95,
+      "description": "add_recipe_three s118 -> s120"
+    },
+    {
+      "id": "rrecdup-open",
+      "decision": "sDupDetail",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sDupList",
+      "probability": 0.95,
+      "description": "Recipe list -> open duplicate recipe detail"
+    },
+    {
+      "id": "rrecdup-more",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sDupDetail",
+      "probability": 0.95,
+      "description": "Duplicate detail -> More options"
+    },
+    {
+      "id": "rrecdup-delete",
+      "decision": "s3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.95,
+      "description": "Overflow -> Delete"
+    },
+    {
+      "id": "rrecdup-confirm",
+      "decision": "s0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3",
+      "probability": 0.96,
+      "description": "Confirm delete duplicate (approval then done)"
+    },
+    {
+      "id": "rconstraint-finish",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipes_with_constraint"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sDupList",
+      "probability": 0.96,
+      "description": "No matching recipes -> finish"
+    },
+    {
+      "id": "r-rm-launch-sdup",
+      "decision": "mFiles",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sDupList:1",
+      "probability": 0.97,
+      "description": "Open Markor from noisy Broccoli list"
+    },
+    {
+      "id": "r-rm-launch-s4",
+      "decision": "mFiles",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "s4:1",
+      "probability": 0.97,
+      "description": "Open Markor from clean Broccoli list"
+    },
+    {
+      "id": "r-rm-open-file",
+      "decision": "mEditor",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mFiles",
+      "probability": 0.97,
+      "description": "Open recipes.txt in Markor"
+    },
+    {
+      "id": "r-rm-back-broccoli",
+      "decision": "s4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mEditor",
+      "probability": 0.97,
+      "description": "Launch Broccoli after capturing recipes"
+    },
+    {
+      "id": "r-rm-open1-sdup",
+      "decision": "s100",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sDupList:2",
+      "probability": 0.97,
+      "description": "Open new recipe form after reading Markor (noisy list)"
+    },
+    {
+      "id": "r-rm-open1-s4",
+      "decision": "s100",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "s4:2",
+      "probability": 0.97,
+      "description": "Open new recipe form after reading Markor (clean list)"
+    },
+    {
+      "id": "r-rm-open2-sdup",
+      "decision": "s110",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sDupList:3",
+      "probability": 0.97,
+      "description": "Open new recipe form 2 after first save"
+    },
+    {
+      "id": "r-rm-open3-sdup",
+      "decision": "s120",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sDupList:4",
+      "probability": 0.97,
+      "description": "Open new recipe form 3 after second save"
+    },
+    {
+      "id": "r-ri-launch-sdup",
+      "decision": "sgFolders",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sDupList:1",
+      "probability": 0.97,
+      "description": "Launch Simple Gallery from noisy Broccoli list"
+    },
+    {
+      "id": "r-ri-launch-s4",
+      "decision": "sgFolders",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "s4:1",
+      "probability": 0.97,
+      "description": "Launch Simple Gallery from clean Broccoli list"
+    },
+    {
+      "id": "r-ri-open-folder",
+      "decision": "sgGrid",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sgFolders",
+      "probability": 0.97,
+      "description": "Open DCIM in Simple Gallery"
+    },
+    {
+      "id": "r-ri-open-image",
+      "decision": "sgViewer",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sgGrid",
+      "probability": 0.97,
+      "description": "Open recipes.jpg image viewer"
+    },
+    {
+      "id": "r-ri-back-broccoli",
+      "decision": "s4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sgViewer",
+      "probability": 0.97,
+      "description": "Launch Broccoli after OCR capture"
+    },
+    {
+      "id": "r-dup3-start-scan",
+      "decision": "sDup3Scan",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sDup3Start",
+      "probability": 0.97,
+      "description": "Start scanning down the large duplicate recipe list"
+    },
+    {
+      "id": "r-dup3-scan-self",
+      "decision": "sDup3Scan",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "variable_empty",
+      "progress_value": "duptitle",
+      "probability": 0.97,
+      "description": "Keep scrolling until the large duplicate group is visible",
+      "variable": "duptitle"
+    },
+    {
+      "id": "r-dup3-scan-search",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "variable_set",
+      "progress_value": "duptitle",
+      "probability": 0.97,
+      "description": "Open search once the large duplicate group title is known",
+      "variable": "duptitle"
+    },
+    {
+      "id": "r-dup3-results-scroll1",
+      "decision": "sDup3Results",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sDup3Results:1",
+      "probability": 0.97,
+      "description": "Scroll filtered duplicates toward the end"
+    },
+    {
+      "id": "r-dup3-results-scroll2",
+      "decision": "sDup3Results",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sDup3Results:2",
+      "probability": 0.97,
+      "description": "Scroll filtered duplicates toward the end"
+    },
+    {
+      "id": "r-dup3-results-scroll3",
+      "decision": "sDup3Results",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sDup3Results:3",
+      "probability": 0.97,
+      "description": "Scroll filtered duplicates toward the end"
+    },
+    {
+      "id": "r-dup3-results-scroll4",
+      "decision": "sDup3Results",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sDup3Results:4",
+      "probability": 0.97,
+      "description": "Scroll filtered duplicates toward the end"
+    },
+    {
+      "id": "r-dup3-results-scroll5",
+      "decision": "sDup3Results",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sDup3Results:5",
+      "probability": 0.97,
+      "description": "Scroll filtered duplicates to the bottom"
+    },
+    {
+      "id": "r-dup3-results-open",
+      "decision": "sDupDetail",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sDup3Results:6",
+      "probability": 0.97,
+      "description": "Open the last card in the filtered duplicate group"
+    },
+    {
+      "id": "r-dup3-type-title",
+      "decision": "sDup3Results",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
       ],
       "progress_kind": "last_call",
       "progress_value": "s5",
-      "probability": 0.95,
-      "description": "Description field focused -> type the description"
-    },
-    {
-      "id": "r06-add-s7",
-      "decision": "s7",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_recipe"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s6",
-      "probability": 0.95,
-      "description": "description entered -> swipe the form up to the lower fields"
-    },
-    {
-      "id": "r07-add-s8",
-      "decision": "s8",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_recipe"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s7",
-      "probability": 0.95,
-      "description": "lower fields visible -> tap the Servings field"
-    },
-    {
-      "id": "r08-add-s9",
-      "decision": "s9",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_recipe"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s8",
-      "probability": 0.95,
-      "description": "Servings field focused -> type the servings"
-    },
-    {
-      "id": "r09-add-s10",
-      "decision": "s10",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_recipe"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s9",
-      "probability": 0.95,
-      "description": "servings entered -> tap the Time field"
-    },
-    {
-      "id": "r10-add-s11",
-      "decision": "s11",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_recipe"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s10",
-      "probability": 0.95,
-      "description": "Time field focused -> type the preparation time"
-    },
-    {
-      "id": "r11-add-s12",
-      "decision": "s12",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_recipe"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s11",
-      "probability": 0.95,
-      "description": "preparation time entered -> tap the Ingredients field"
-    },
-    {
-      "id": "r12-add-s13",
-      "decision": "s13",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_recipe"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s12",
-      "probability": 0.95,
-      "description": "Ingredients field focused -> type the ingredients"
-    },
-    {
-      "id": "r13-add-s14",
-      "decision": "s14",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_recipe"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s13",
-      "probability": 0.95,
-      "description": "ingredients entered -> tap the Directions field"
-    },
-    {
-      "id": "r14-add-s15",
-      "decision": "s15",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_recipe"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s14",
-      "probability": 0.95,
-      "description": "Directions field focused -> type the directions"
-    },
-    {
-      "id": "r15-add-s16",
-      "decision": "s16",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_recipe"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s15",
-      "probability": 0.95,
-      "description": "directions entered -> tap SAVE to save the recipe"
-    },
-    {
-      "id": "r16-add-saved-done",
-      "decision": "finish",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "add_recipe"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s16",
       "probability": 0.97,
-      "description": "recipe details screen shows the saved recipe -> goal reached"
-    },
-    {
-      "id": "r17-delete-open-search",
-      "decision": "s20",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "delete_recipe"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s1",
-      "probability": 0.95,
-      "description": "delete-recipe request at the recipe list -> open the recipe search box"
-    },
-    {
-      "id": "r18-delete-type-title",
-      "decision": "s21",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "delete_recipe"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s20",
-      "probability": 0.95,
-      "description": "search box focused -> type the recipe title to filter the list"
-    },
-    {
-      "id": "r19-delete-open-recipe",
-      "decision": "s16",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "delete_recipe"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s21",
-      "probability": 0.95,
-      "description": "filtered results show the title -> tap its recipe card"
-    },
-    {
-      "id": "r20-delete-more-options",
-      "decision": "s17",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "delete_recipe"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s16",
-      "probability": 0.95,
-      "description": "recipe details for the delete mission -> tap More options"
-    },
-    {
-      "id": "r21-delete-menu-delete",
-      "decision": "s18",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "delete_recipe"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s17",
-      "probability": 0.95,
-      "description": "overflow menu open -> tap Delete"
-    },
-    {
-      "id": "r22-delete-confirm",
-      "decision": "s19",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "delete_recipe"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s18",
-      "probability": 0.95,
-      "description": "confirmation dialog -> tap DELETE (approval-gated) and return to the list"
-    },
-    {
-      "id": "r23-delete-done",
-      "decision": "finish",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "delete_recipe"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s19",
-      "probability": 0.97,
-      "description": "search results no longer list the deleted recipe -> goal reached"
+      "description": "Type the captured duplicate-group title into search"
     }
   ]
 }

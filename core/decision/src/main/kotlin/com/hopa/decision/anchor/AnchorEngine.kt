@@ -19,6 +19,7 @@ object AnchorEngine {
         calls: List<String>,
         options: Set<String>,
         kind: String = "",
+        variables: Map<String, String> = emptyMap(),
     ): Boolean {
         var intent = when (rule.intentKind) {
             "task_word" -> words(task).let { tokens -> rule.intentValues.any { it in tokens } }
@@ -26,6 +27,7 @@ object AnchorEngine {
             "task_bigram" -> words(task).zipWithNext { a, b -> a + "_" + b }.toSet()
                 .let { bigrams -> rule.intentValues.any { it in bigrams } }
             "mission_kind" -> kind in rule.intentValues
+            "variable_value" -> rule.variable?.let { variables[it] } in rule.intentValues
             else -> false
         }
         if (intent && rule.intentNone.isNotEmpty()) {
@@ -44,6 +46,16 @@ object AnchorEngine {
         val progress = when (rule.progressKind) {
             "last_call" -> calls.lastOrNull() == rule.progressValue
             "history_has" -> rule.progressValue in calls
+            "history_not_has" -> rule.progressValue !in calls
+            "always" -> true
+            "variable_empty" -> variables[rule.variable.orEmpty()].isNullOrBlank()
+            "variable_set" -> !variables[rule.variable.orEmpty()].isNullOrBlank()
+            "last_after" -> rule.progressValue?.split(":")?.takeIf { it.size == 2 }?.let { (last, seen) ->
+                calls.lastOrNull() == last && seen in calls
+            } == true
+            "call_count" -> rule.progressValue?.split(":")?.takeIf { it.size == 2 }?.let { (state, n) ->
+                calls.lastOrNull() == state && calls.count { it == state } == n.toIntOrNull()
+            } == true
             "no_calls" -> calls.isEmpty()
             else -> false
         }
@@ -58,8 +70,9 @@ object AnchorEngine {
         threshold: Double = DEFAULT_THRESHOLD,
         question: String = "",
         kind: String = "",
+        variables: Map<String, String> = emptyMap(),
     ): AnchorPrediction {
-        val matched = rules.filter { fires(it, task, question, calls, options, kind) }
+        val matched = rules.filter { fires(it, task, question, calls, options, kind, variables) }
         val raw = LinkedHashMap<String, Double>()
         for (rule in matched) {
             if (rule.probability > (raw[rule.decision] ?: -1.0)) {

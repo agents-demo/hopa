@@ -1,120 +1,126 @@
 {
   "name": "Broccoli - prompt parsing cases",
-  "provenance": "Prompt templates and concrete examples from the Broccoli recipe scenario, checked offline by test_anchor_replay.py (PromptCases) and Kotlin AnchorFixturesTest. Implemented: single add_recipe (one pipe-delimited recipe row, with optional header) and single delete_recipe (one title, with optional 'from Broccoli app'). Skipped as NEEDS_MODEL because the anchor grammar cannot express them: multi-recipe add (variable row list), multi-title delete (variable title list) and ingredient-constraint delete (content query over directions). status: OK (kind + vars must match), NEEDS_USER (ambiguous or invalid: ask the person), NEEDS_MODEL (no pattern covers it).",
+  "provenance": "Prompts checked by AnchorFixturesTest; one listed recipe title is supported.",
   "prompts": [
     {
-      "prompt": "Add the following recipes: title|description|servings|preparationTime|ingredients|directions\nTomato Soup|Simple soup.|4 servings|30 mins|tomatoes, salt|Boil tomatoes and season.",
+      "prompt": "Delete the recipes from Broccoli app that use black garlic in the directions.",
+      "status": "OK",
+      "kind": "delete_recipes_with_constraint",
+      "vars": {
+        "ingredient": "black garlic"
+      }
+    },
+    {
+      "prompt": "Delete all but one of any recipes in the Broccoli app that are exact duplicates, ensuring at least one instance of each unique recipe remains",
+      "status": "OK",
+      "kind": "delete_duplicate_recipes",
+      "vars": {}
+    },
+    {
+      "prompt": "Delete the following recipes from Broccoli app: Thai Peanut Noodle Salad.",
+      "status": "OK",
+      "kind": "delete_recipe_one",
+      "vars": {
+        "title": "Thai Peanut Noodle Salad"
+      }
+    },
+    {
+      "prompt": "Delete all duplicate recipes in Broccoli app.",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Delete the following recipes from Broccoli app: Thai Peanut Noodle Salad, Lentil Soup, Greek Salad Pita Pockets.",
+      "status": "OK",
+      "kind": "delete_recipe_three",
+      "vars": {
+        "e1": "Thai Peanut Noodle Salad",
+        "e2": "Lentil Soup",
+        "e3": "Greek Salad Pita Pockets"
+      }
+    },
+    {
+      "prompt": "Add the following recipes into the Broccoli app:\nRecipe: Chicken Caesar Salad Wrap\n description: An ideal recipe for experimenting with different flavors and ingredients.\n servings: 3-4 servings\n preparationTime: 2 hrs\n ingredients: as desired\n directions: Toss chopped romaine lettuce with Caesar dressing, grilled chicken strips, and Parmesan cheese. Wrap in a large tortilla. Feel free to substitute with ingredients you have on hand.\n",
       "status": "OK",
       "kind": "add_recipe",
       "vars": {
-        "title": "Tomato Soup",
-        "description": "Simple soup.",
-        "servings": "4 servings",
-        "preptime": "30 mins",
-        "ingredients": "tomatoes, salt",
-        "directions": "Boil tomatoes and season."
+        "title": "Chicken Caesar Salad Wrap",
+        "description": "An ideal recipe for experimenting with different flavors and ingredients.",
+        "servings": "3-4 servings",
+        "prep": "2 hrs",
+        "ingredients": "as desired",
+        "directions": "Toss chopped romaine lettuce with Caesar dressing, grilled chicken strips, and Parmesan cheese. Wrap in a large tortilla. Feel free to substitute with ingredients you have on hand."
       }
     },
     {
-      "prompt": "Add the following recipe: Tomato Soup|Simple soup.|4 servings|30 mins|tomatoes, salt|Boil and serve.",
+      "prompt": "Add the following recipes into the Broccoli app:\nRecipe: One\n description: A quick meal.\n servings: 2 servings\n preparationTime: 10 mins\n ingredients: salt\n directions: Mix well.\n\nRecipe: Two\n description: A warm soup.\n servings: 4 servings\n preparationTime: 45 mins\n ingredients: peas\n directions: Simmer gently.\n\nRecipe: Three\n description: A fresh salad.\n servings: 3 servings\n preparationTime: 15 mins\n ingredients: greens\n directions: Toss and serve with a sautéed topping.\n",
       "status": "OK",
-      "kind": "add_recipe",
+      "kind": "add_recipe_three",
       "vars": {
-        "title": "Tomato Soup",
-        "description": "Simple soup.",
-        "servings": "4 servings",
-        "preptime": "30 mins",
-        "ingredients": "tomatoes, salt",
-        "directions": "Boil and serve."
+        "t1": "One",
+        "d1": "A quick meal.",
+        "s1": "2 servings",
+        "p1": "10 mins",
+        "i1": "salt",
+        "z1": "Mix well.",
+        "t2": "Two",
+        "d2": "A warm soup.",
+        "s2": "4 servings",
+        "p2": "45 mins",
+        "i2": "peas",
+        "z2": "Simmer gently.",
+        "t3": "Three",
+        "d3": "A fresh salad.",
+        "s3": "3 servings",
+        "p3": "15 mins",
+        "i3": "greens",
+        "z3": "Toss and serve with a sautéed topping."
       }
     },
     {
-      "prompt": "Add the following recipes: title|description|servings|preparationTime|ingredients|directions\nSpicy Tuna Wraps|A quick and easy meal, perfect for busy weekdays.|2 servings|20 mins|see directions|Mix canned tuna with mayo and sriracha. Spread on tortillas, add lettuce and cucumber slices, roll up. Try adding a pinch of your favorite spices for extra flavor.",
+      "prompt": "Add the following recipes into the Broccoli app:\ntitle|description|servings|preparationTime|ingredients|directions\nOne|A quick meal.|2 servings|10 mins|salt|Mix well.\nTwo|A warm soup.|4 servings|45 mins|peas|Simmer gently.\nThree|A fresh salad.|3 servings|15 mins|greens|Toss and serve with a sautéed topping.",
       "status": "OK",
-      "kind": "add_recipe",
+      "kind": "add_recipe_three",
       "vars": {
-        "title": "Spicy Tuna Wraps",
-        "description": "A quick and easy meal, perfect for busy weekdays.",
-        "servings": "2 servings",
-        "preptime": "20 mins",
-        "ingredients": "see directions",
-        "directions": "Mix canned tuna with mayo and sriracha. Spread on tortillas, add lettuce and cucumber slices, roll up. Try adding a pinch of your favorite spices for extra flavor."
+        "t1": "One",
+        "d1": "A quick meal.",
+        "s1": "2 servings",
+        "p1": "10 mins",
+        "i1": "salt",
+        "z1": "Mix well.",
+        "t2": "Two",
+        "d2": "A warm soup.",
+        "s2": "4 servings",
+        "p2": "45 mins",
+        "i2": "peas",
+        "z2": "Simmer gently.",
+        "t3": "Three",
+        "d3": "A fresh salad.",
+        "s3": "3 servings",
+        "p3": "15 mins",
+        "i3": "greens",
+        "z3": "Toss and serve with a sautéed topping."
       }
     },
     {
-      "prompt": "Delete the following recipes : Spicy Tuna Wraps.",
+      "prompt": "Add the recipes from recipes.txt in Markor to the Broccoli recipe app.",
       "status": "OK",
-      "kind": "delete_recipe",
+      "kind": "add_recipes_from_markor",
       "vars": {
-        "title": "Spicy Tuna Wraps"
+        "prep": "[^\\r\\n|]+"
       }
     },
     {
-      "prompt": "Delete the following recipes from Broccoli app: Avocado Toast with Egg.",
+      "prompt": "Add the recipes from recipes.txt in Markor that take 20 mins to prepare into the Broccoli recipe app.",
       "status": "OK",
-      "kind": "delete_recipe",
+      "kind": "add_recipes_from_markor_prep",
       "vars": {
-        "title": "Avocado Toast with Egg"
+        "prep": "20 mins"
       }
     },
     {
-      "prompt": "Delete the following recipe: Greek Salad Pita Pockets",
+      "prompt": "Add the recipes from recipes.jpg in Simple Gallery Pro to the Broccoli recipe app.",
       "status": "OK",
-      "kind": "delete_recipe",
-      "vars": {
-        "title": "Greek Salad Pita Pockets"
-      }
-    },
-    {
-      "prompt": "Delete the following recipes : Avocado Toast with Egg.",
-      "status": "OK",
-      "kind": "delete_recipe",
-      "vars": {
-        "title": "Avocado Toast with Egg"
-      }
-    },
-    {
-      "prompt": "Delete the following recipes from the broccoli app: Pesto Pasta with Peas.",
-      "status": "OK",
-      "kind": "delete_recipe",
-      "vars": {
-        "title": "Pesto Pasta with Peas"
-      }
-    },
-    {
-      "prompt": "Add the following recipes: title|description|servings|preparationTime|ingredients|directions\nSpicy Tuna Wraps|A quick and easy meal, perfect for busy weekdays.|2 servings|20 mins|see directions|Mix canned tuna with mayo and sriracha. Spread on tortillas, add lettuce and cucumber slices, roll up. Try adding a pinch of your favorite spices for extra flavor.\nAvocado Toast with Egg|A delicious and healthy choice for any time of the day.|1 serving|10 mins|as per recipe|Toast bread, top with mashed avocado, a fried egg, salt, pepper, and chili flakes. Garnish with fresh herbs for a more vibrant taste.\nGreek Salad Pita Pockets|An ideal recipe for experimenting with different flavors and ingredients.|3-4 servings|30 mins|varies|Fill pita pockets with lettuce, cucumber, tomato, feta, olives, and Greek dressing. Feel free to substitute with ingredients you have on hand.",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Delete the following recipes : Spicy Tuna Wraps, Avocado Toast with Egg, Greek Salad Pita Pockets.",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Delete the following recipes : Quick Fried Rice, Pesto Pasta with Peas, BBQ Chicken Quesadillas.",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Delete the recipes that use garlic in the directions.",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Open the Broccoli app",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Add the following recipes : Spicy Tuna Wraps|\"quoted\"|2|20|salt|mix",
-      "status": "NEEDS_USER",
-      "kind": "",
+      "kind": "add_recipes_from_image",
       "vars": {}
     }
   ]

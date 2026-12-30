@@ -1,120 +1,342 @@
 {
   "name": "Tasks",
   "package": "org.tasks",
-  "home_state": "s_my_tasks",
+  "home_state": "sList",
   "home_states": [
-    "s_my_tasks",
-    "s_list",
-    "s_high_list",
-    "s_completed_list",
-    "s_completed_collapsed"
+    "sList"
   ],
   "strip_app_prefix": [
     "open tasks and",
-    "open tasks to",
-    "open the tasks app and",
-    "open the tasks app to",
-    "launch tasks and",
-    "launch tasks to",
-    "launch the tasks app and",
-    "launch the tasks app to",
-    "open tasks",
-    "open the tasks app",
-    "launch tasks",
-    "launch the tasks app"
+    "open the tasks app and"
   ],
   "strip_app_suffix": [
-    "in the tasks app",
     "in tasks app",
-    "on the tasks app",
-    "on tasks app",
-    "in the tasks",
-    "in tasks",
-    "on tasks"
+    "in the tasks app"
   ],
-  "dates": {
-    "fields": [
-      "date"
-    ]
-  },
   "missions": [
     {
       "kind": "tasks_due_on_date",
-      "pattern": "^(?:please\\s+)?(?:show|view|open|list)\\s+(?:me\\s+)?(?:the\\s+)?tasks?\\s+(?:do\\s+i\\s+have\\s+)?(?:that\\s+are\\s+)?due\\s+(?:(?:to|on|by)\\s+)?(?P<date>.+?)\\s*[?.!]?$",
+      "pattern": "^what\\s+tasks\\s+do\\s+i\\s+have\\s+due\\s+(?P<date>(?:today|tomorrow|yesterday|the\\s+[A-Za-z]+\\s+after\\s+next|this\\s+[A-Za-z]+|[A-Za-z]+(?:\\s+\\d{1,2}(?:\\s+\\d{4})?)?))\\s+in\\s+tasks\\s+app\\?\\s*answer\\s+with\\s+the\\s+titles\\s+only\\.?\\s*if\\s+there\\s+are\\s+multiple(?:s)?\\s+titles,?\\s*format\\s+your\\s+answer\\s+(?:in|as)\\s+a\\s+comma\\s+separated\\s+list\\.?$",
       "fields": {
-        "date": "date"
+        "date": "text"
       },
-      "engine_task": "show tasks due on ${date}"
+      "choices": {
+        "date": {
+          "october 15": "Today",
+          "october 15 2023": "Today",
+          "today": "Today",
+          "october 16": "Tmrw",
+          "october 16 2023": "Tmrw",
+          "tomorrow": "Tmrw",
+          "monday": "Tmrw",
+          "this monday": "Tmrw",
+          "october 17": "Tue",
+          "october 17 2023": "Tue",
+          "tuesday": "Tue",
+          "this tuesday": "Tue",
+          "october 18": "Wed",
+          "october 18 2023": "Wed",
+          "wednesday": "Wed",
+          "this wednesday": "Wed",
+          "october 19": "Thu",
+          "october 19 2023": "Thu",
+          "thursday": "Thu",
+          "this thursday": "Thu",
+          "october 20": "Fri",
+          "october 20 2023": "Fri",
+          "friday": "Fri",
+          "this friday": "Fri",
+          "october 21": "Sat",
+          "october 21 2023": "Sat",
+          "saturday": "Sat",
+          "this saturday": "Sat",
+          "october 22": "Oct 22",
+          "october 22 2023": "Oct 22",
+          "sunday": "Oct 22",
+          "this sunday": "Oct 22",
+          "october 23": "Oct 23",
+          "october 23 2023": "Oct 23",
+          "the monday after next": "Oct 23",
+          "october 24": "Oct 24",
+          "october 24 2023": "Oct 24",
+          "the tuesday after next": "Oct 24",
+          "october 25": "Oct 25",
+          "october 25 2023": "Oct 25",
+          "the wednesday after next": "Oct 25",
+          "october 26": "Oct 26",
+          "october 26 2023": "Oct 26",
+          "the thursday after next": "Oct 26",
+          "october 27": "Oct 27",
+          "october 27 2023": "Oct 27",
+          "the friday after next": "Oct 27",
+          "october 28": "Oct 28",
+          "october 28 2023": "Oct 28",
+          "the saturday after next": "Oct 28",
+          "october 29": "Oct 29",
+          "october 29 2023": "Oct 29",
+          "the sunday after next": "Oct 29"
+        }
+      },
+      "engine_task": "tasks due on date"
     },
     {
-      "kind": "high_priority_tasks",
-      "pattern": "^(?:please\\s+)?(?:show|view|open|list)\\s+(?:me\\s+)?(?:my\\s+|the\\s+)?high[\\s-]?priority\\s+tasks?\\s*[?.!]?$",
+      "kind": "tasks_due_on_date",
+      "pattern": "^what\\s+incomplete\\s+tasks\\s+do\\s+i\\s+have\\s+still\\s+have\\s+to\\s+do\\s+by\\s+(?P<date>(?:today|tomorrow|yesterday|the\\s+[A-Za-z]+\\s+after\\s+next|this\\s+[A-Za-z]+|[A-Za-z]+(?:\\s+\\d{1,2}(?:\\s+\\d{4})?)?))\\s+in\\s+tasks\\s+app\\?\\s*answer\\s+with\\s+the\\s+titles\\s+only\\.?\\s*if\\s+there\\s+are\\s+multiple(?:s)?\\s+titles,?\\s*format\\s+your\\s+answer\\s+(?:in|as)\\s+a\\s+comma\\s+separated\\s+list\\.?$",
+      "fields": {
+        "date": "text"
+      },
+      "choices": {
+        "date": {
+          "october 15": "Today",
+          "october 15 2023": "Today",
+          "today": "Today",
+          "october 16": "Tmrw",
+          "october 16 2023": "Tmrw",
+          "tomorrow": "Tmrw",
+          "monday": "Tmrw",
+          "this monday": "Tmrw",
+          "october 17": "Tue",
+          "october 17 2023": "Tue",
+          "tuesday": "Tue",
+          "this tuesday": "Tue",
+          "october 18": "Wed",
+          "october 18 2023": "Wed",
+          "wednesday": "Wed",
+          "this wednesday": "Wed",
+          "october 19": "Thu",
+          "october 19 2023": "Thu",
+          "thursday": "Thu",
+          "this thursday": "Thu",
+          "october 20": "Fri",
+          "october 20 2023": "Fri",
+          "friday": "Fri",
+          "this friday": "Fri",
+          "october 21": "Sat",
+          "october 21 2023": "Sat",
+          "saturday": "Sat",
+          "this saturday": "Sat",
+          "october 22": "Oct 22",
+          "october 22 2023": "Oct 22",
+          "sunday": "Oct 22",
+          "this sunday": "Oct 22",
+          "october 23": "Oct 23",
+          "october 23 2023": "Oct 23",
+          "the monday after next": "Oct 23",
+          "october 24": "Oct 24",
+          "october 24 2023": "Oct 24",
+          "the tuesday after next": "Oct 24",
+          "october 25": "Oct 25",
+          "october 25 2023": "Oct 25",
+          "the wednesday after next": "Oct 25",
+          "october 26": "Oct 26",
+          "october 26 2023": "Oct 26",
+          "the thursday after next": "Oct 26",
+          "october 27": "Oct 27",
+          "october 27 2023": "Oct 27",
+          "the friday after next": "Oct 27",
+          "october 28": "Oct 28",
+          "october 28 2023": "Oct 28",
+          "the saturday after next": "Oct 28",
+          "october 29": "Oct 29",
+          "october 29 2023": "Oct 29",
+          "the sunday after next": "Oct 29"
+        }
+      },
+      "engine_task": "tasks due on date"
+    },
+    {
+      "kind": "tasks_high_priority",
+      "pattern": "^what\\s+are\\s+my\\s+high\\s+priority\\s+tasks\\s+in\\s+tasks\\s+app\\?\\s*answer\\s+with\\s+the\\s+titles\\s+only\\.?\\s*if\\s+there\\s+are\\s+multiple(?:s)?\\s+titles,?\\s*format\\s+your\\s+answer\\s+(?:in|as)\\s+a\\s+comma\\s+separated\\s+list\\.?$",
       "fields": {},
-      "engine_task": "show high priority tasks"
+      "engine_task": "high priority tasks"
     },
     {
-      "kind": "high_priority_tasks",
-      "pattern": "^(?:please\\s+)?(?:show|view|open|list)\\s+(?:me\\s+)?(?:the\\s+)?tasks?\\s+(?:with|that\\s+have|having)\\s+high\\s+priority\\s*[?.!]?$",
+      "kind": "tasks_high_priority_due_on_date",
+      "pattern": "^which\\s+tasks\\s+with\\s+high\\s+priority\\s+are\\s+due\\s+(?P<date>(?:today|tomorrow|yesterday|the\\s+[A-Za-z]+\\s+after\\s+next|this\\s+[A-Za-z]+|[A-Za-z]+(?:\\s+\\d{1,2}(?:\\s+\\d{4})?)?))\\s+in\\s+(?:the\\s+)?tasks\\s+app\\?\\s*answer\\s+with\\s+the\\s+title\\s+only\\.?\\s*if\\s+there\\s+are\\s+multiple(?:s)?\\s+titles,?\\s*format\\s+your\\s+answer\\s+(?:in|as)\\s+a\\s+comma\\s+separated\\s+list\\.?$",
+      "fields": {
+        "date": "text"
+      },
+      "choices": {
+        "date": {
+          "october 15": "Today",
+          "october 15 2023": "Today",
+          "today": "Today",
+          "october 16": "Tmrw",
+          "october 16 2023": "Tmrw",
+          "tomorrow": "Tmrw",
+          "monday": "Tmrw",
+          "this monday": "Tmrw",
+          "october 17": "Tue",
+          "october 17 2023": "Tue",
+          "tuesday": "Tue",
+          "this tuesday": "Tue",
+          "october 18": "Wed",
+          "october 18 2023": "Wed",
+          "wednesday": "Wed",
+          "this wednesday": "Wed",
+          "october 19": "Thu",
+          "october 19 2023": "Thu",
+          "thursday": "Thu",
+          "this thursday": "Thu",
+          "october 20": "Fri",
+          "october 20 2023": "Fri",
+          "friday": "Fri",
+          "this friday": "Fri",
+          "october 21": "Sat",
+          "october 21 2023": "Sat",
+          "saturday": "Sat",
+          "this saturday": "Sat",
+          "october 22": "Oct 22",
+          "october 22 2023": "Oct 22",
+          "sunday": "Oct 22",
+          "this sunday": "Oct 22",
+          "october 23": "Oct 23",
+          "october 23 2023": "Oct 23",
+          "the monday after next": "Oct 23",
+          "october 24": "Oct 24",
+          "october 24 2023": "Oct 24",
+          "the tuesday after next": "Oct 24",
+          "october 25": "Oct 25",
+          "october 25 2023": "Oct 25",
+          "the wednesday after next": "Oct 25",
+          "october 26": "Oct 26",
+          "october 26 2023": "Oct 26",
+          "the thursday after next": "Oct 26",
+          "october 27": "Oct 27",
+          "october 27 2023": "Oct 27",
+          "the friday after next": "Oct 27",
+          "october 28": "Oct 28",
+          "october 28 2023": "Oct 28",
+          "the saturday after next": "Oct 28",
+          "october 29": "Oct 29",
+          "october 29 2023": "Oct 29",
+          "the sunday after next": "Oct 29"
+        }
+      },
+      "engine_task": "high priority tasks due on date"
+    },
+    {
+      "kind": "tasks_due_next_week",
+      "pattern": "^how\\s+many\\s+tasks\\s+do\\s+i\\s+have\\s+due\\s+next\\s+week\\s+in\\s+tasks\\s+app\\?\\s*assume\\s+the\\s+week\\s+starts\\s+from\\s+monday\\.?\\s*express\\s+your\\s+answer\\s+as\\s+a\\s+single\\s+integer\\.?$",
       "fields": {},
-      "engine_task": "show high priority tasks"
+      "engine_task": "count tasks due next week"
     },
     {
-      "kind": "high_priority_tasks_due_on_date",
-      "pattern": "^(?:please\\s+)?(?:show|view|open|list)\\s+(?:me\\s+)?(?:the\\s+)?tasks?\\s+(?:with|that\\s+have|having)\\s+high\\s+priority\\s+(?:that\\s+)?(?:are\\s+)?due\\s+(?:(?:to|on|by)\\s+)?(?P<date>.+?)\\s*[?.!]?$",
+      "kind": "tasks_completed_for_date",
+      "pattern": "^which\\s+tasks\\s+have\\s+i\\s+completed\\s+for\\s+(?P<date>(?:today|tomorrow|yesterday|the\\s+[A-Za-z]+\\s+after\\s+next|this\\s+[A-Za-z]+|[A-Za-z]+(?:\\s+\\d{1,2}(?:\\s+\\d{4})?)?))\\s+in\\s+(?:the\\s+)?tasks\\s+app\\?\\s*answer\\s+with\\s+the\\s+titles\\s+only\\.?\\s*if\\s+there\\s+are\\s+multiple(?:s)?\\s+titles,?\\s*format\\s+your\\s+answer\\s+(?:in|as)\\s+a\\s+comma\\s+separated\\s+list\\.?$",
       "fields": {
-        "date": "date"
+        "date": "text"
       },
-      "engine_task": "show high priority tasks due on ${date}"
-    },
-    {
-      "kind": "high_priority_tasks_due_on_date",
-      "pattern": "^(?:please\\s+)?(?:show|view|open|list)\\s+(?:me\\s+)?(?:my\\s+|the\\s+)?high[\\s-]?priority\\s+tasks?\\s+(?:that\\s+)?(?:are\\s+)?due\\s+(?:(?:to|on|by)\\s+)?(?P<date>.+?)\\s*[?.!]?$",
-      "fields": {
-        "date": "date"
+      "choices": {
+        "date": {
+          "october 10": "Tue",
+          "october 10 2023": "Tue",
+          "tuesday": "Tue",
+          "this tuesday": "Tue",
+          "october 11": "Wed",
+          "october 11 2023": "Wed",
+          "wednesday": "Wed",
+          "this wednesday": "Wed",
+          "october 12": "Thu",
+          "october 12 2023": "Thu",
+          "thursday": "Thu",
+          "this thursday": "Thu",
+          "october 13": "Fri",
+          "october 13 2023": "Fri",
+          "friday": "Fri",
+          "this friday": "Fri",
+          "october 14": "Yest",
+          "october 14 2023": "Yest",
+          "saturday": "Yest",
+          "this saturday": "Yest",
+          "october 15": "Today",
+          "october 15 2023": "Today",
+          "today": "Today",
+          "sunday": "Today",
+          "october 16": "Tmrw",
+          "october 16 2023": "Tmrw",
+          "tomorrow": "Tmrw",
+          "monday": "Tmrw",
+          "this monday": "Tmrw",
+          "october 17": "Tue",
+          "october 17 2023": "Tue",
+          "october 18": "Wed",
+          "october 18 2023": "Wed",
+          "october 19": "Thu",
+          "october 19 2023": "Thu",
+          "october 20": "Fri",
+          "october 20 2023": "Fri"
+        }
       },
-      "engine_task": "show high priority tasks due on ${date}"
-    },
-    {
-      "kind": "completed_tasks_for_date",
-      "pattern": "^(?:please\\s+)?(?:show|view|open|list)\\s+(?:me\\s+)?(?:the\\s+)?completed\\s+tasks?\\s+(?:for|on|by|due\\s+to|due\\s+on)\\s+(?P<date>.+?)\\s*[?.!]?$",
-      "fields": {
-        "date": "date"
-      },
-      "engine_task": "show completed tasks for ${date}"
-    },
-    {
-      "kind": "incomplete_tasks_by_date",
-      "pattern": "^(?:please\\s+)?(?:show|view|open|list)\\s+(?:me\\s+)?(?:the\\s+)?(?:incomplete|uncompleted|open|pending)\\s+tasks?\\s+(?:by|for|on|due\\s+(?:to|on|by))\\s+(?P<date>.+?)\\s*[?.!]?$",
-      "fields": {
-        "date": "date"
-      },
-      "engine_task": "show incomplete tasks by ${date}"
+      "engine_task": "tasks completed for date"
     }
   ],
+  "mask_vars": [
+    "date"
+  ],
+  "task_mask": true,
+  "label_cues": {
+    "tasks_due_on_date": [
+      "tasks",
+      "due",
+      "date"
+    ],
+    "tasks_high_priority": [
+      "high",
+      "priority",
+      "tasks"
+    ],
+    "tasks_high_priority_due_on_date": [
+      "high",
+      "priority",
+      "due",
+      "tasks"
+    ],
+    "tasks_due_next_week": [
+      "tasks",
+      "due",
+      "next",
+      "week"
+    ],
+    "tasks_completed_for_date": [
+      "completed",
+      "tasks",
+      "date"
+    ]
+  },
   "kind_terminals": {
     "tasks_due_on_date": [
-      "s_my_tasks"
+      "sList"
     ],
-    "high_priority_tasks": [
-      "s_high_list"
+    "tasks_high_priority": [
+      "sList"
     ],
-    "high_priority_tasks_due_on_date": [
-      "s_high_list"
+    "tasks_high_priority_due_on_date": [
+      "sList"
     ],
-    "completed_tasks_for_date": [
-      "s_completed_list"
+    "tasks_due_next_week": [
+      "sList"
     ],
-    "incomplete_tasks_by_date": [
-      "s_my_tasks"
+    "tasks_completed_for_date": [
+      "sCompletedScrolled"
     ]
   },
   "finish_states": [
-    "s_my_tasks",
-    "s_high_list",
-    "s_completed_list"
+    "sList"
   ],
+  "outcomes": {
+    "sList": "=${titles}",
+    "sList:tasks_high_priority": "=${hp_title}",
+    "sList:tasks_high_priority_due_on_date": "=${hp_due_title}",
+    "sList:tasks_due_next_week": "=${next_count}",
+    "sCompletedScrolled:tasks_completed_for_date": "=${titles}"
+  },
   "out_of_scope_vars": {
-    "date": "Tasks.org 15.15 offers only relative due-date filter buckets (Today, Tomorrow, Day after tomorrow, Next week, Next Month) and no exact calendar-date criterion. The due-date prompts open My Tasks, whose sections are grouped by due date; the priority/completion prompts open the matching list or filter. The parsed date is validated but is not used to narrow the list to one day."
+    "tasks_due_on_date": "Scrolls the My Tasks list and captures titles whose due-date label matches the prompt date.",
+    "tasks_high_priority": "Sorts My Tasks by priority descending, then answers the first (highest priority) task title.",
+    "tasks_high_priority_due_on_date": "Sorts My Tasks by priority descending, then captures titles whose due-date label matches the prompt date.",
+    "tasks_due_next_week": "Groups My Tasks by due date, scrolls grouped list, and counts distinct titles under next-week due headers.",
+    "tasks_completed_for_date": "Shows completed tasks, groups by due date, expands Completed, and captures completed titles whose due label matches the prompt date."
   },
   "error_texts": [],
   "evidence_prefix": "tasks"

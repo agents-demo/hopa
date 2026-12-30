@@ -1,0 +1,106 @@
+{
+  "name": "Wi-Fi",
+  "package": "com.android.settings",
+  "home_state": "s1",
+  "home_states": [
+    "s1"
+  ],
+  "strip_app_prefix": [
+    "open settings and",
+    "open the settings app and",
+    "open settings to",
+    "open the settings app to"
+  ],
+  "strip_app_suffix": [
+    "in settings",
+    "on settings",
+    "in the settings app"
+  ],
+  "missions": [
+    {
+      "kind": "wifi_on",
+      "pattern": "^(?:please\\s+)?turn\\s+(?:wi-?fi|wifi)\\s+on\\s*[.!]?$",
+      "fields": {},
+      "engine_task": "turn wifi on"
+    },
+    {
+      "kind": "wifi_off",
+      "pattern": "^(?:please\\s+)?turn\\s+(?:wi-?fi|wifi)\\s+off\\s*[.!]?$",
+      "fields": {},
+      "engine_task": "turn wifi off"
+    },
+    {
+      "kind": "wifi_on_open_app",
+      "pattern": "^(?:please\\s+)?turn\\s+(?:on\\s+(?:the\\s+)?(?:wi-?fi|wifi)|(?:the\\s+)?(?:wi-?fi|wifi)\\s+on),?\\s+then\\s+open\\s+(?:the\\s+)?(?P<app>(?i:camera|clock|contacts|settings|dialer))\\s+app(?:[.!]?\\s*clear\\s+any\\s+pop-?ups.*)?\\s*[.!]?\\s*$",
+      "fields": {
+        "app": "text"
+      },
+      "derive": {
+        "app_package": {
+          "source": "app",
+          "values": {
+            "camera": "com.android.camera2",
+            "clock": "com.google.android.deskclock",
+            "contacts": "com.google.android.contacts",
+            "settings": "com.android.settings",
+            "dialer": "com.google.android.dialer"
+          }
+        }
+      },
+      "engine_task": "turn wifi on then open app"
+    },
+    {
+      "kind": "wifi_on",
+      "pattern": "^(?:please\\s+)?turn\\s+on\\s+(?:the\\s+)?(?:wi-?fi|wifi)[.!]?$",
+      "fields": {},
+      "engine_task": "turn wifi on"
+    },
+    {
+      "kind": "wifi_off",
+      "pattern": "^(?:please\\s+)?turn\\s+off\\s+(?:the\\s+)?(?:wi-?fi|wifi)[.!]?$",
+      "fields": {},
+      "engine_task": "turn wifi off"
+    }
+  ],
+  "mask_vars": [],
+  "task_mask": false,
+  "label_cues": {
+    "wifi_on": [
+      "wifi",
+      "on"
+    ],
+    "wifi_off": [
+      "wifi",
+      "off"
+    ],
+    "wifi_on_open_app": [
+      "wifi",
+      "on",
+      "open",
+      "app"
+    ]
+  },
+  "kind_terminals": {
+    "wifi_on": [
+      "s3on"
+    ],
+    "wifi_off": [
+      "s3off"
+    ],
+    "wifi_on_open_app": []
+  },
+  "finish_states": [
+    "s3on",
+    "s3off"
+  ],
+  "out_of_scope_vars": {
+    "wifi": "Wi-Fi switch on Settings > Network & internet > Internet; the anchor detects checked/unchecked and only taps when needed.",
+    "wifi_on_open_app": "Turns Wi-Fi on, then launches the named installed app and finishes."
+  },
+  "error_texts": [],
+  "evidence_prefix": "wifi",
+  "ui_packages": [
+    "com.google.android.settings.intelligence",
+    "com.android.systemui"
+  ]
+}

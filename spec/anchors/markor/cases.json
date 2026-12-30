@@ -122,9 +122,26 @@
       ],
       "options": [
         "finish",
-        "s2_ready"
+        "s2_ready_focused"
       ],
-      "expected": "s2_ready"
+      "expected": "s2_ready_focused"
+    },
+    {
+      "id": "create-ok-focused",
+      "task": "Create new note film with content Hello",
+      "kind": "create_note",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s2_name_set",
+        "s2_ready_focused"
+      ],
+      "options": [
+        "finish",
+        "s_editor_clean"
+      ],
+      "expected": "s_editor_clean"
     },
     {
       "id": "header-edit-01",
@@ -230,9 +247,10 @@
         "s_editor_dirty_content",
         "s_editor_dirty_footer",
         "s_editor_dirty_header",
+        "s_editor_dirty_header_blank",
         "s_editor_dirty_merge"
       ],
-      "expected": "s_editor_dirty_header"
+      "expected": "s_editor_dirty_header_blank"
     },
     {
       "id": "header-add-03",
@@ -242,13 +260,14 @@
       "calls": [
         "s1",
         "s_editor_clean",
-        "s_editor_dirty_header"
+        "s_editor_dirty_header_blank"
       ],
       "options": [
         "finish",
-        "s_editor_saved_header"
+        "s_editor_saved_header",
+        "s_editor_saved_header_blank"
       ],
-      "expected": "s_editor_saved_header"
+      "expected": "s_editor_saved_header_blank"
     },
     {
       "id": "header-add-finish",
@@ -258,8 +277,8 @@
       "calls": [
         "s1",
         "s_editor_clean",
-        "s_editor_dirty_header",
-        "s_editor_saved_header"
+        "s_editor_dirty_header_blank",
+        "s_editor_saved_header_blank"
       ],
       "options": [
         "finish"
@@ -647,9 +666,10 @@
         "finish",
         "s_delete_confirm",
         "s_rename_dialog",
-        "s_selection_more"
+        "s_selection_more",
+        "s_selection_multi"
       ],
-      "expected": "s_selection_more"
+      "expected": "s_selection_multi"
     },
     {
       "id": "delete-all-03",
@@ -659,14 +679,13 @@
       "calls": [
         "s1",
         "s_selection",
-        "s_selection_more"
+        "s_selection_multi"
       ],
       "options": [
         "finish",
-        "s_move_picker",
-        "s_selection_all"
+        "s_selection_multi"
       ],
-      "expected": "s_selection_all"
+      "expected": "s_selection_multi"
     },
     {
       "id": "delete-all-04",
@@ -676,7 +695,8 @@
       "calls": [
         "s1",
         "s_selection",
-        "s_selection_more",
+        "s_selection_multi",
+        "s_selection_multi",
         "s_selection_all"
       ],
       "options": [
@@ -693,7 +713,6 @@
       "calls": [
         "s1",
         "s_selection",
-        "s_selection_more",
         "s_selection_all",
         "s_delete_confirm"
       ],
@@ -710,15 +729,11 @@
       "question": "",
       "calls": [
         "s1",
-        "s_selection",
-        "s_selection_more",
-        "s_selection"
+        "s_selection_all"
       ],
       "options": [
         "finish",
-        "s_delete_confirm",
-        "s_rename_dialog",
-        "s_selection_more"
+        "s_delete_confirm"
       ],
       "expected": "s_delete_confirm"
     },
@@ -960,8 +975,7 @@
       ],
       "options": [
         "finish",
-        "s_move_picker",
-        "s_selection_all"
+        "s_move_picker"
       ],
       "expected": "s_move_picker"
     },
@@ -1041,6 +1055,45 @@
       ],
       "options": [
         "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "move-scroll",
+      "task": "Move the note calm_river_final.md from DailyNotes to WorkProjects.",
+      "kind": "move_note",
+      "question": "",
+      "calls": [
+        "s1",
+        "s_folder_source",
+        "s_folder_source_absent"
+      ],
+      "options": [
+        "finish",
+        "s_folder_source_absent",
+        "s_selection"
+      ],
+      "expected": "s_folder_source_absent"
+    },
+    {
+      "id": "move-scroll-after-commit",
+      "task": "Move the note calm_river_final.md from DailyNotes to WorkProjects.",
+      "kind": "move_note",
+      "question": "",
+      "calls": [
+        "s1",
+        "s_folder_source",
+        "s_selection",
+        "s_selection_more",
+        "s_move_picker",
+        "s_move_picker_parent",
+        "s_move_picker",
+        "s_move_done",
+        "s_folder_source_absent"
+      ],
+      "options": [
+        "finish",
+        "s_folder_source_absent"
       ],
       "expected": "finish"
     },
@@ -1175,6 +1228,27 @@
         "s1",
         "s2",
         "s2_ready"
+      ],
+      "options": [
+        "finish",
+        "s_editor_clean"
+      ],
+      "expected": "s_editor_clean"
+    },
+    {
+      "id": "merge-ok-focused",
+      "task": "Merge the contents of films.md with books.md to a new note named books_films",
+      "kind": "merge_notes",
+      "question": "",
+      "calls": [
+        "s1",
+        "s_editor_file1",
+        "s1",
+        "s_editor_file2",
+        "s1",
+        "s2",
+        "s2_name_set",
+        "s2_ready_focused"
       ],
       "options": [
         "finish",

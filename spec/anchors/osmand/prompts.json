@@ -140,6 +140,15 @@
       }
     },
     {
+      "prompt": "Add a location marker for Planken, Liechtenstein in the OsmAnd maps app.",
+      "status": "OK",
+      "kind": "add_marker",
+      "vars": {
+        "location": "47.1858882, 9.5452201",
+        "keyword": "Planken"
+      }
+    },
+    {
       "prompt": "Add a favorite location marker for",
       "status": "NEEDS_MODEL",
       "kind": "",

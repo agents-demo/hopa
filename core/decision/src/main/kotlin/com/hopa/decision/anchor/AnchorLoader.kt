@@ -62,6 +62,7 @@ object AnchorLoader {
             stripPrefix = app.array("strip_app_prefix").map { it.text() },
             stripSuffix = app.array("strip_app_suffix").map { it.text() },
             missionLaunch = app.obj("mission_launch").mapValues { (_, v) -> v.text() },
+            model = (meta?.get("model") as? JsonPrimitive)?.contentOrNull.orEmpty(),
             kindTerminals = app.obj("kind_terminals").mapValues { (_, v) ->
                 v.jsonArray.map { it.text() }.toSet()
             },
@@ -76,7 +77,6 @@ object AnchorLoader {
             timeWords = app.array("time_words").map { it.text() }.toSet(),
             maskVars = app.array("mask_vars").map { it.text() },
             dates = (app["dates"] as? JsonObject)?.let { DatesSpec(fields = it.array("fields").map { f -> f.text() }) },
-            model = (meta?.get("model") as? JsonPrimitive)?.contentOrNull.orEmpty(),
             verifySend = (app["verify_send"] as? JsonObject)?.let { verify ->
                 val folder = verify["folder"]?.text()?.takeIf { it.isNotBlank() }
                 SendVerify(
@@ -140,6 +140,27 @@ object AnchorLoader {
             },
             fill = obj.obj("fill").mapValues { it.value.text() },
             defaults = obj.obj("defaults").mapValues { it.value.text() },
+            pad = obj.obj("pad").mapValues { (_, v) -> (v as? JsonPrimitive)?.intOrNull ?: 0 }
+                .filterValues { it > 0 },
+            splitDigits = obj.obj("split_digits").mapValues { it.value.text() },
+            splitLists = obj.obj("split_lists").mapValues { it.value.text() },
+            rangeRegex = obj.obj("range_regex").mapValues { (_, v) ->
+                val o = v as? JsonObject ?: error("anchor data: bad range_regex entry")
+                RangeRegexSpec(
+                    start = o.string("start"),
+                    end = o.string("end"),
+                    labels = o.obj("labels").mapValues { it.value.text() },
+                )
+            },
+            keepLines = obj.bool("keep_lines"),
+            allowLatin = obj.bool("allow_latin"),
+            derive = obj.obj("derive").mapValues { (_, v) ->
+                val d = v as? JsonObject ?: error("anchor data: bad derive entry")
+                DeriveSpec(
+                    source = d.string("source"),
+                    values = d.obj("values").mapValues { it.value.text().lowercase() },
+                )
+            },
             engineTask = obj["engine_task"]?.text()?.takeIf { it.isNotBlank() },
         )
     }
@@ -155,6 +176,14 @@ object AnchorLoader {
                 priority = identify["priority"]?.let { (it as? JsonPrimitive)?.intOrNull } ?: 0,
                 conditions = identify.array("conditions").map { c -> condition(c.jsonObject) },
                 transitions = s.array("transitions").map { t -> transition(t.jsonObject) },
+                capture = (s["capture"] as? JsonObject).orEmpty().mapValues { (_, v) ->
+                    selector(v as? JsonObject) ?: error("anchor data: bad capture selector")
+                },
+                kinds = when (val raw = s["kinds"]) {
+                    is JsonArray -> raw.map { it.text() }.toSet()
+                    is JsonPrimitive -> setOf(raw.text())
+                    else -> emptySet()
+                },
             )
         }
         return AnchorGraph(states.associateBy { it.id })
@@ -163,7 +192,12 @@ object AnchorLoader {
     private fun condition(obj: JsonObject): Condition {
         val value = obj["value"]
         val values = if (value is JsonArray) value.map { it.text() } else listOf(value?.text().orEmpty())
-        return Condition(kind = obj.string("kind"), values = values, id = obj["id"]?.text())
+        return Condition(
+            kind = obj.string("kind"),
+            values = values,
+            id = obj["id"]?.text(),
+            count = (obj["count"] as? JsonPrimitive)?.intOrNull ?: 1,
+        )
     }
 
     private fun selector(obj: JsonObject?): Selector? = obj?.let {
@@ -183,14 +217,54 @@ object AnchorLoader {
             value = value,
             match = it.string("match", "exact"),
             childIndex = (it["child_index"] as? JsonPrimitive)?.intOrNull,
+            childIndexTemplate = it["child_index_template"]?.text()?.takeIf { t -> t.isNotBlank() },
             withinIds = it.array("within_ids").map { id -> id.text() },
             tapAncestor = it.string("tap", "") == "clickable_ancestor",
             widgetClass = it["class"]?.text(),
             ancestorText = it["ancestor_text"]?.text(),
+            rowText = it["row_text"]?.text(),
+            rowTextId = it["row_text_id"]?.text()?.takeIf { t -> t.isNotBlank() },
+            rowTextPrefix = it["row_text_prefix"]?.text(),
+            rowTextRegex = it["row_text_regex"]?.text(),
+            clickableOnly = it["clickable_only"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            subtreeText = it["subtree_text"]?.text(),
+            duplicateRow = it["duplicate_row"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            duplicateRowId = it["duplicate_row_id"]?.text()?.takeIf { t -> t.isNotBlank() },
+            duplicateRowMin = (it["duplicate_row_min"] as? JsonPrimitive)?.intOrNull ?: 2,
+            last = it["last"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            first = it["first"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            limit = (it["limit"] as? JsonPrimitive)?.intOrNull,
+            append = it["append"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            appendUnique = it["append_unique"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            appendSeparator = it["append_separator"]?.text()?.takeIf { t -> t.isNotEmpty() },
             minY = (it["min_y"] as? JsonPrimitive)?.intOrNull,
             maxY = (it["max_y"] as? JsonPrimitive)?.intOrNull,
             point = point,
             tapPoint = tapPoint,
+            all = it["all"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            count = it["count"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            overwrite = it["overwrite"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            unique = it["unique"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            durationMinutes = it["duration_minutes"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            maxDistanceMeters = it["max_distance_meters"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            sumDurationMinutes = it["sum_duration_minutes"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            sumDistanceMeters = it["sum_distance_meters"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            productOf = it.array("product_of").map { v -> v.text() },
+            precedingId = it["preceding_id"]?.text()?.takeIf { t -> t.isNotBlank() },
+            precedingTextRegex = it["preceding_text_regex"]?.text()?.takeIf { t -> t.isNotBlank() },
+            pattern = it["pattern"]?.text()?.takeIf { t -> t.isNotBlank() },
+            patternAny = it["pattern_any"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            occurrence = (it["occurrence"] as? JsonPrimitive)?.intOrNull ?: 1,
+            mapValues = stringMap(it["map_values"]),
+            collapseWhitespace = it["collapse_whitespace"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            prefix = it["prefix"]?.text().orEmpty(),
+            nearestColorTarget = it["nearest_color"]?.text()?.takeIf { t -> t.isNotBlank() },
+            scroll = when (val raw = it["scroll"]) {
+                null -> null
+                is JsonPrimitive -> if (raw.booleanOrNull == true) "both" else raw.text().takeIf { d -> d.isNotBlank() }
+                else -> null
+            },
+            scrollMax = (it["scroll_max"] as? JsonPrimitive)?.intOrNull ?: 6,
         )
     }
 
@@ -255,6 +329,7 @@ object AnchorLoader {
             description = obj.string("description", ""),
             intentNone = obj.array("intent_none").map { it.text() },
             intentNoneBy = obj.array("intent_none_by").map { it.text() },
+            variable = obj["variable"]?.text()?.takeIf { it.isNotBlank() },
         )
     }
 
@@ -268,4 +343,7 @@ object AnchorLoader {
     private fun JsonObject.array(key: String): List<JsonElement> = (this[key] as? JsonArray).orEmpty()
 
     private fun JsonObject.obj(key: String): Map<String, JsonElement> = (this[key] as? JsonObject).orEmpty()
+
+    private fun stringMap(element: JsonElement?): Map<String, String> =
+        (element as? JsonObject)?.map { (key, value) -> key.lowercase() to value.text() }?.toMap().orEmpty()
 }

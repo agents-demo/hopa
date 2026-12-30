@@ -1,0 +1,155 @@
+{
+  "name": "Simple SMS Messenger",
+  "package": "com.simplemobiletools.smsmessenger",
+  "home_state": "s0",
+  "home_states": [
+    "s0",
+    "s6"
+  ],
+  "strip_app_prefix": [
+    "open simple sms messenger and",
+    "open the simple sms messenger app and"
+  ],
+  "strip_app_suffix": [
+    "in simple sms messenger",
+    "using simple sms messenger",
+    "on simple sms messenger"
+  ],
+  "missions": [
+    {
+      "kind": "send_sms",
+      "pattern": "^(?:please\\s+)?send\\s+a\\s+text\\s+message\\s+using\\s+simple\\s+sms\\s+messenger\\s+to\\s+(?P<number>\\+?[0-9 ]+?)\\s+with\\s+message:\\s*(?P<message>.+?)\\s*$",
+      "fields": {
+        "number": "text",
+        "message": "text"
+      },
+      "engine_task": "send text message"
+    },
+    {
+      "kind": "reply_number",
+      "pattern": "^(?:please\\s+)?reply\\s+to\\s+(?P<number>\\+?[0-9 ]+?)\\s+with\\s+message:\\s*(?P<message>.+?)(?:\\s+in\\s+simple\\s+sms\\s+messenger)?\\s*$",
+      "fields": {
+        "number": "text",
+        "message": "text"
+      },
+      "engine_task": "reply to number"
+    },
+    {
+      "kind": "reply_most_recent",
+      "pattern": "^(?:please\\s+)?reply\\s+to\\s+(?:the\\s+)?most\\s+recent\\s+text\\s+message(?:\\s+using\\s+simple\\s+sms\\s+messenger)?\\s+with\\s+message:\\s*(?P<message>.+?)\\s*$",
+      "fields": {
+        "message": "text"
+      },
+      "engine_task": "reply to most recent"
+    },
+    {
+      "kind": "send_sms_clipboard",
+      "pattern": "^(?:please\\s+)?send\\s+a\\s+message\\s+to\\s+(?P<number>\\+?[0-9 ]+?)\\s+with\\s+the\\s+clipboard\\s+content(?:\\s+in\\s+simple\\s+sms\\s+messenger)?\\s*$",
+      "fields": {
+        "number": "text"
+      },
+      "engine_task": "send clipboard message"
+    },
+    {
+      "kind": "resend_last",
+      "pattern": "^(?:please\\s+)?resend\\s+the\\s+message\\s+i\\s+just\\s+sent\\s+to\\s+(?P<name>[A-Za-z][A-Za-z .'-]{0,59}?)(?:\\s+in\\s+simple\\s+sms\\s+messenger)?\\s*$",
+      "fields": {
+        "name": "text"
+      },
+      "engine_task": "resend last message"
+    },
+    {
+      "kind": "send_received_address",
+      "pattern": "^(?:please\\s+)?text\\s+the\\s+address\\s+of\\s+the\\s+event\\s+to\\s+(?P<name1>[A-Za-z][A-Za-z .'-]{0,59}?)\\s+that\\s+(?P<name2>[A-Za-z][A-Za-z .'-]{0,59}?)\\s+just\\s+sent\\s+me(?:\\s+in\\s+simple\\s+sms\\s+messenger)?\\s*$",
+      "fields": {
+        "name1": "text",
+        "name2": "text"
+      },
+      "engine_task": "forward received address"
+    }
+  ],
+  "mask_vars": [
+    "message",
+    "name",
+    "name1",
+    "name2",
+    "number"
+  ],
+  "task_mask": true,
+  "label_cues": {
+    "send_sms": [
+      "send",
+      "message",
+      "sms"
+    ],
+    "reply_number": [
+      "reply",
+      "message",
+      "sms"
+    ],
+    "reply_most_recent": [
+      "reply",
+      "message",
+      "sms"
+    ],
+    "send_sms_clipboard": [
+      "send",
+      "message",
+      "clipboard",
+      "sms"
+    ],
+    "resend_last": [
+      "resend",
+      "message",
+      "sms"
+    ],
+    "send_received_address": [
+      "text",
+      "address",
+      "event",
+      "sms"
+    ]
+  },
+  "kind_terminals": {
+    "send_sms": [
+      "s5"
+    ],
+    "reply_number": [
+      "s5"
+    ],
+    "reply_most_recent": [
+      "s5"
+    ],
+    "send_sms_clipboard": [
+      "s10"
+    ],
+    "resend_last": [
+      "s10"
+    ],
+    "send_received_address": [
+      "s10"
+    ]
+  },
+  "requires_typed": {
+    "send_sms": "s4",
+    "reply_number": "s4",
+    "reply_most_recent": "s4",
+    "send_sms_clipboard": "s9",
+    "resend_last": "s9",
+    "send_received_address": "s9"
+  },
+  "finish_states": [
+    "s5",
+    "s10"
+  ],
+  "out_of_scope_vars": {
+    "send_sms": "New-conversation SMS send to a raw number; the executor approval card gates the Send tap and the sent thread bubble proves the result.",
+    "reply_number": "Replies to an existing thread (number match or the first/most recent conversation), approval-gated send and sent bubble proof.",
+    "reply_most_recent": "Replies to an existing thread (number match or the first/most recent conversation), approval-gated send and sent bubble proof.",
+    "send_sms_clipboard": "New-conversation SMS whose body is pasted from the system clipboard via long-press Paste; the send tap is approval-gated and the pasted-then-sent thread proves the result.",
+    "resend_last": "Opens the named conversation, copies the first (last sent) message bubble via the action bar, pastes it back into the message field, and sends with approval (then).",
+    "send_received_address": "Opens the sender conversation (first/only row), copies the address bubble via the action bar, starts a new conversation to the target contact by name, pastes, and sends with approval (then)."
+  },
+  "error_texts": [],
+  "evidence_prefix": "simplesms"
+}

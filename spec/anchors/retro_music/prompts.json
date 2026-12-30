@@ -1,173 +1,166 @@
 {
   "name": "Retro Music - prompt parsing cases",
-  "provenance": "Prompts and the result parse_mission must give, checked offline by AnchorFixturesTest and test_anchor_replay.py. Supplied mission shapes: create_playlist/create_playlist_one ('Create a playlist titled \"{playlist_name}\" with the following songs, in order: {names}', also with 'in Retro Music' and/or a trailing period), add_to_queue/add_to_queue_one ('Add the following songs, in order, {names} to my playing queue.'), playlist_duration ('Create a playlist in Retro Music titled \"{playlist_name}\" with a duration between {duration_min} and {duration_max} minutes using the provided songs.'). status: OK (kind + vars must match), NEEDS_MODEL (no pattern covers it). The create and queue shapes support one or three comma-separated songs; two songs and other counts are out of scope. The duration pattern captures durationmin/durationmax and supports ranges containing the fixed 12-song subset total 47:56 (bounds with lower <= 47 and upper >= 48 minutes); other ranges fall through to the model.",
+  "provenance": "Prompts and parse_mission results checked by AnchorFixturesTest. RetroPlayingQueue templates for 2, 3, 4 and 5 songs are covered; unsupported counts or playlist goals go to the model. Also covers RetroCreatePlaylist templates for 2-5 songs and a quoted playlist name. Also covers RetroSavePlaylist templates (playlist creation plus export to Downloads) for 2-5 songs.",
   "prompts": [
     {
-      "prompt": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
+      "prompt": "Add the following songs, in order, Through the Storm, Hidden Paths to my playing queue in Retro music.",
       "status": "OK",
-      "kind": "create_playlist",
+      "kind": "add_queue_2",
       "vars": {
-        "playlist": "Morning Vibes Playlist",
-        "song1": "My Heart is Yours",
-        "song2": "Endless Summer",
-        "song3": "Whispering Wind"
+        "s1": "Through the Storm",
+        "s2": "Hidden Paths"
       }
     },
     {
-      "prompt": "Create a playlist titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind.",
+      "prompt": "Add the following songs, in order, Through the Storm, Hidden Paths, Forever Young to my playing queue in Retro music.",
       "status": "OK",
-      "kind": "create_playlist",
+      "kind": "add_queue_3",
       "vars": {
-        "playlist": "Morning Vibes Playlist",
-        "song1": "My Heart is Yours",
-        "song2": "Endless Summer",
-        "song3": "Whispering Wind"
+        "s1": "Through the Storm",
+        "s2": "Hidden Paths",
+        "s3": "Forever Young"
       }
     },
     {
-      "prompt": "Create a playlist  titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer, Whispering Wind",
+      "prompt": "Add the following songs, in order, Through the Storm, Hidden Paths, Forever Young, Whispers of the Past to my playing queue in Retro music.",
       "status": "OK",
-      "kind": "create_playlist",
+      "kind": "add_queue_4",
       "vars": {
-        "playlist": "Morning Vibes Playlist",
-        "song1": "My Heart is Yours",
-        "song2": "Endless Summer",
-        "song3": "Whispering Wind"
+        "s1": "Through the Storm",
+        "s2": "Hidden Paths",
+        "s3": "Forever Young",
+        "s4": "Whispers of the Past"
       }
     },
     {
-      "prompt": "Open Retro Music and create a playlist titled \"Road Trip\" with the following songs, in order: Bright Lights, City of Stars, Golden Days.",
+      "prompt": "Add the following songs, in order, Through the Storm, Hidden Paths, Forever Young, Whispers of the Past, Heartbeat Away to my playing queue in Retro music.",
       "status": "OK",
-      "kind": "create_playlist",
+      "kind": "add_queue_5",
       "vars": {
-        "playlist": "Road Trip",
-        "song1": "Bright Lights",
-        "song2": "City of Stars",
-        "song3": "Golden Days"
+        "s1": "Through the Storm",
+        "s2": "Hidden Paths",
+        "s3": "Forever Young",
+        "s4": "Whispers of the Past",
+        "s5": "Heartbeat Away"
       }
     },
     {
-      "prompt": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours",
+      "prompt": "Add the following songs, in order, Through the Storm to my playing queue in Retro music.",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Add the following songs, in order, Through the Storm, Hidden Paths, Forever Young, Whispers of the Past, Heartbeat Away, Golden Days to my playing queue in Retro music.",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Create a playlist in Retro Music titled \"Chill\" with the following songs, in order: Through the Storm, Hidden Paths",
       "status": "OK",
-      "kind": "create_playlist_one",
+      "kind": "create_playlist_2",
       "vars": {
-        "playlist": "Morning Vibes Playlist",
-        "song1": "My Heart is Yours"
+        "playlist": "Chill",
+        "s1": "Through the Storm",
+        "s2": "Hidden Paths"
       }
     },
     {
-      "prompt": "Create a playlist titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours.",
+      "prompt": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths",
       "status": "OK",
-      "kind": "create_playlist_one",
+      "kind": "create_playlist_2",
       "vars": {
-        "playlist": "Morning Vibes Playlist",
-        "song1": "My Heart is Yours"
+        "playlist": "Chill Roadtrip 402",
+        "s1": "Through the Storm",
+        "s2": "Hidden Paths"
       }
     },
     {
-      "prompt": "Open Retro Music and create a playlist titled \"Road Trip\" with the following songs, in order: Bright Lights.",
+      "prompt": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths, Forever Young",
       "status": "OK",
-      "kind": "create_playlist_one",
+      "kind": "create_playlist_3",
       "vars": {
-        "playlist": "Road Trip",
-        "song1": "Bright Lights"
+        "playlist": "Chill Roadtrip 402",
+        "s1": "Through the Storm",
+        "s2": "Hidden Paths",
+        "s3": "Forever Young"
       }
     },
     {
-      "prompt": "Add the following songs, in order, My Heart is Yours, Endless Summer, Whispering Wind to my playing queue",
+      "prompt": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths, Forever Young, Whispers of the Past",
       "status": "OK",
-      "kind": "add_to_queue",
+      "kind": "create_playlist_4",
       "vars": {
-        "song1": "My Heart is Yours",
-        "song2": "Endless Summer",
-        "song3": "Whispering Wind"
+        "playlist": "Chill Roadtrip 402",
+        "s1": "Through the Storm",
+        "s2": "Hidden Paths",
+        "s3": "Forever Young",
+        "s4": "Whispers of the Past"
       }
     },
     {
-      "prompt": "Add the following songs, in order, My Heart is Yours, Endless Summer, Whispering Wind to my playing queue.",
+      "prompt": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths, Forever Young, Whispers of the Past, Heartbeat Away",
       "status": "OK",
-      "kind": "add_to_queue",
+      "kind": "create_playlist_5",
       "vars": {
-        "song1": "My Heart is Yours",
-        "song2": "Endless Summer",
-        "song3": "Whispering Wind"
+        "playlist": "Chill Roadtrip 402",
+        "s1": "Through the Storm",
+        "s2": "Hidden Paths",
+        "s3": "Forever Young",
+        "s4": "Whispers of the Past",
+        "s5": "Heartbeat Away"
       }
     },
     {
-      "prompt": "Add the following songs, in order, My Heart is Yours to my playing queue",
+      "prompt": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths. Then export the playlist to the Downloads directory on the device.",
       "status": "OK",
-      "kind": "add_to_queue_one",
+      "kind": "save_playlist_2",
       "vars": {
-        "song1": "My Heart is Yours"
+        "playlist": "Chill Roadtrip 402",
+        "s1": "Through the Storm",
+        "s2": "Hidden Paths"
       }
     },
     {
-      "prompt": "Add the following songs, in order, My Heart is Yours to my playing queue.",
+      "prompt": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths, Forever Young. Then export the playlist to the Downloads directory on the device.",
       "status": "OK",
-      "kind": "add_to_queue_one",
+      "kind": "save_playlist_3",
       "vars": {
-        "song1": "My Heart is Yours"
+        "playlist": "Chill Roadtrip 402",
+        "s1": "Through the Storm",
+        "s2": "Hidden Paths",
+        "s3": "Forever Young"
       }
     },
     {
-      "prompt": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs",
+      "prompt": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths, Forever Young, Whispers of the Past. Then export the playlist to the Downloads directory on the device.",
+      "status": "OK",
+      "kind": "save_playlist_4",
+      "vars": {
+        "playlist": "Chill Roadtrip 402",
+        "s1": "Through the Storm",
+        "s2": "Hidden Paths",
+        "s3": "Forever Young",
+        "s4": "Whispers of the Past"
+      }
+    },
+    {
+      "prompt": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths, Forever Young, Whispers of the Past, Heartbeat Away. Then export the playlist to the Downloads directory on the device.",
+      "status": "OK",
+      "kind": "save_playlist_5",
+      "vars": {
+        "playlist": "Chill Roadtrip 402",
+        "s1": "Through the Storm",
+        "s2": "Hidden Paths",
+        "s3": "Forever Young",
+        "s4": "Whispers of the Past",
+        "s5": "Heartbeat Away"
+      }
+    },
+    {
+      "prompt": "Create a playlist in Retro Music titled \"Reggae Rhythms 51\" with a duration between 45 and 50 minutes using the provided songs.",
       "status": "OK",
       "kind": "playlist_duration",
       "vars": {
-        "playlist": "Morning Vibes Playlist",
-        "durationmin": "45",
-        "durationmax": "50"
+        "playlist": "Reggae Rhythms 51"
       }
-    },
-    {
-      "prompt": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 45 and 50 minutes using the provided songs.",
-      "status": "OK",
-      "kind": "playlist_duration",
-      "vars": {
-        "playlist": "Morning Vibes Playlist",
-        "durationmin": "45",
-        "durationmax": "50"
-      }
-    },
-    {
-      "prompt": "Create a playlist in Retro Music titled \"Road Trip\" with a duration between 40 and 55 minutes using the provided songs.",
-      "status": "OK",
-      "kind": "playlist_duration",
-      "vars": {
-        "playlist": "Road Trip",
-        "durationmin": "40",
-        "durationmax": "55"
-      }
-    },
-    {
-      "prompt": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 20 and 25 minutes using the provided songs.",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Create a playlist in Retro Music titled \"Morning Vibes Playlist\" with a duration between 48 and 55 minutes using the provided songs.",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Create a playlist titled \"Morning Vibes Playlist\" with the following songs, in order: My Heart is Yours, Endless Summer.",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Add the following songs to my playing queue.",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
-      "prompt": "Play some music on Retro Music.",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
     }
   ]
 }

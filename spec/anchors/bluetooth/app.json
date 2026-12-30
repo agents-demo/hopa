@@ -1,0 +1,78 @@
+{
+  "name": "Bluetooth",
+  "package": "com.android.settings",
+  "home_state": "s1",
+  "home_states": [
+    "s1"
+  ],
+  "strip_app_prefix": [
+    "open settings and",
+    "open the settings app and",
+    "open settings to",
+    "open the settings app to"
+  ],
+  "strip_app_suffix": [
+    "in settings",
+    "on settings",
+    "in the settings app"
+  ],
+  "missions": [
+    {
+      "kind": "bluetooth_on",
+      "pattern": "^(?:please\\s+)?turn\\s+bluetooth\\s+on\\s*[.!]?$",
+      "fields": {},
+      "engine_task": "turn bluetooth on"
+    },
+    {
+      "kind": "bluetooth_off",
+      "pattern": "^(?:please\\s+)?turn\\s+bluetooth\\s+off\\s*[.!]?$",
+      "fields": {},
+      "engine_task": "turn bluetooth off"
+    },
+    {
+      "kind": "bluetooth_on",
+      "pattern": "^(?:please\\s+)?turn\\s+on\\s+(?:the\\s+)?(?:blue\\s*tooth|bluetooth)[.!]?$",
+      "fields": {},
+      "engine_task": "turn bluetooth on"
+    },
+    {
+      "kind": "bluetooth_off",
+      "pattern": "^(?:please\\s+)?turn\\s+off\\s+(?:the\\s+)?(?:blue\\s*tooth|bluetooth)[.!]?$",
+      "fields": {},
+      "engine_task": "turn bluetooth off"
+    }
+  ],
+  "mask_vars": [],
+  "task_mask": false,
+  "label_cues": {
+    "bluetooth_on": [
+      "bluetooth",
+      "on"
+    ],
+    "bluetooth_off": [
+      "bluetooth",
+      "off"
+    ]
+  },
+  "kind_terminals": {
+    "bluetooth_on": [
+      "s7on"
+    ],
+    "bluetooth_off": [
+      "s7off"
+    ]
+  },
+  "finish_states": [
+    "s7on",
+    "s7off"
+  ],
+  "out_of_scope_vars": {
+    "bluetooth": "Bluetooth switch on Settings > Connected devices > Connection preferences > Bluetooth; the anchor detects checked/unchecked and only taps when needed."
+  },
+  "error_texts": [],
+  "evidence_prefix": "bluetooth",
+  "ui_packages": [
+    "com.google.android.settings.intelligence",
+    "com.android.systemui"
+  ]
+}

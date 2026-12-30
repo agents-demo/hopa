@@ -36,6 +36,9 @@ object AnchorCatalog {
         "retro_music",
         "vlc",
         "system",
+        "wifi",
+        "bluetooth",
+        "simplesms",
         "tasks",
         "chrome",
     )

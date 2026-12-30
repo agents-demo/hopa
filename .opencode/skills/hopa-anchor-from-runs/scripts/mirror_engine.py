@@ -130,6 +130,9 @@ class Anchor:
             return hit if kind == "text" else not hit
         if kind == "text_contains":
             return any(v and normalize(v).lower() in normalize(n["text"]).lower() for n in scoped for v in values)
+        if kind == "text_prefix_exact":
+            raw = lambda s: s.replace("\u00a0", " ")
+            return any(raw(n["text"]).startswith(raw(v)) for n in scoped for v in values)
         if kind == "focused_text":
             return any(n["focused"] and normalize(n["text"]) == normalize(v) for n in scoped for v in values)
         return False

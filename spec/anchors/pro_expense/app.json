@@ -12,7 +12,7 @@
   "missions": [
     {
       "kind": "add_expense",
-      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+(?:expenses\\s+expense\\s*:\\s*(?:name\\s*\\|\\s*amount(?:_dollars)?\\s*\\|\\s*category_name\\s*\\|\\s*note\\s+)?|expense(?:\\s*:\\s*|\\s+))(?P<name>[^|]+?)\\s*\\|\\s*\\$?\\s*(?P<amount>[0-9]+(?:\\.[0-9]{1,2})?)\\s*\\|\\s*(?P<category>[A-Za-z][A-Za-z ]*?)\\s*\\|\\s*(?P<note>[^|]+?)\\s*[.!]?$",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+(?:expenses\\s+expense\\s*:\\s*(?:name\\s*\\|\\s*amount(?:_dollars)?\\s*\\|\\s*category_name\\s*\\|\\s*note\\s+)?|expense(?:\\s*:\\s*|\\s+))(?P<name>[^|]+?)\\s*\\|\\s*\\$?\\s*(?P<amount>[0-9]+(?:\\.[0-9]{1,2})?)\\s*\\|\\s*(?P<category>[A-Za-z][A-Za-z ]*?)\\s*\\|\\s*(?P<note>[^|]+?)\\s*$",
       "fields": {
         "name": "text",
         "amount": "text",

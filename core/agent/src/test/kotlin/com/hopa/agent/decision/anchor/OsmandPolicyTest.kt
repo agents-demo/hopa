@@ -30,14 +30,19 @@ class OsmandPolicyTest {
 
     private fun results(query: String, rowText: String, rowRef: String = "result") = screen(
         ObservationNode(id = id + "searchEditText", text = query, type = "android.widget.EditText"),
-        ObservationNode(id = id + "show_on_map_fab", clickable = true),
-        ObservationNode(id = id + "search_result_filter_chips"),
         ObservationNode(
             ref = rowRef,
             id = id + "searchListItemLayout",
-            text = rowText,
             clickable = true,
             bounds = listOf(40, 400, 1000, 520),
+            children = listOf(
+                ObservationNode(
+                    ref = rowRef + "_title",
+                    id = id + "title",
+                    text = rowText,
+                    bounds = listOf(147, 475, 838, 532),
+                ),
+            ),
         ),
     )
 
@@ -62,6 +67,18 @@ class OsmandPolicyTest {
             decision = decide(policy, observation) { clock[0] }
         }
         return decision
+    }
+
+    @Test
+    fun `liechtenstein town marker prompts search by coordinates`() {
+        val anchor = AnchorCatalog.load(listOf("osmand")).single()
+        val parsed = com.hopa.decision.anchor.MissionParser.parse(
+            anchor,
+            "Add a location marker for Planken, Liechtenstein",
+        )
+        assertEquals("OK", parsed.status, parsed.reason)
+        assertEquals("add_marker", parsed.kind)
+        assertEquals("47.1858882, 9.5452201", parsed.variables["location"])
     }
 
     @Test
