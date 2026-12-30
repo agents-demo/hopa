@@ -585,7 +585,10 @@ class TurnRunner(
             // An app the anchors do not cover runs completely in the general
             // loop: the model opens it and acts through the device interface.
             modelStep = ModelStepRunner { sub, goal, gate, cancelled ->
-                modelStep(sub, goal, tables, gate, cancelled)
+                modelStep(sub, goal, tables, gate, cancelled, skipHybrid = false)
+            },
+            modelStepNoHybrid = ModelStepRunner { sub, goal, gate, cancelled ->
+                modelStep(sub, goal, tables, gate, cancelled, skipHybrid = true)
             },
             fallbackFor = anchorFallback ?: { policy -> policy },
             taskTool = taskTool,
@@ -693,6 +696,7 @@ class TurnRunner(
         tables: CatalogSnapshot,
         beforeStep: suspend () -> StepGate,
         isCancelled: () -> Boolean,
+        skipHybrid: Boolean = false,
     ): com.hopa.contracts.turn.TurnResult? {
         val cloud = fallbackSteps
             ?.takeIf { request.cloudFallback }
@@ -721,7 +725,7 @@ class TurnRunner(
         } else {
             null
         }
-        val hybrid = hybridChain?.invoke()
+        val hybrid = if (skipHybrid) null else hybridChain?.invoke()
         val policy = ChainDecisionPolicy(
             listOfNotNull(
                 recipe,
@@ -730,7 +734,7 @@ class TurnRunner(
                 ColorCanvasDecisionPolicy(),
                 ListDeleteDecisionPolicy(),
                 CredentialLoginDecisionPolicy(),
-                hybrid ?: tree,
+                hybrid ?: if (skipHybrid) null else tree,
                 model,
                 cloud,
             ),

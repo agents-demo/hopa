@@ -77,6 +77,12 @@ class ScenarioOrchestrator(
     /** The general loop for an app the anchors do not cover; null fails the step honestly. */
     private val modelStep: ModelStepRunner? = null,
     /**
+     * Same as [modelStep], but skips Tier 2 Hybrid — used when an anchor step
+     * already escalated out of Hybrid so Hybrid does not run a second time
+     * before the remote model. Falls back to [modelStep] when null.
+     */
+    private val modelStepNoHybrid: ModelStepRunner? = null,
+    /**
      * Wraps an anchor step's policy with the on-device decision-model fallback
      * (anchor error, timeout or ASK_MODEL latches to the tree ranker); the
      * identity keeps the anchor as the step's only decider, as before.
@@ -631,15 +637,15 @@ class ScenarioOrchestrator(
         // A Hybrid (mmBERT + VLM) escalation explicitly releases the latch so
         // Tier 3 remote can recover when Hybrid hits a Tier A/B/C failure.
         val hybridNames = com.hopa.agent.decision.hybrid.HybridVlmDecisionPolicy.POLICY_NAMES
+        val hybridRan = anchorOut.result.sources.any { it in hybridNames } ||
+            anchorOut.result.stepSources.values.any { it in hybridNames }
         val treeOnlyFallback = ("tree" in anchorOut.result.sources ||
-            anchorOut.result.stepSources.values.any { it == "tree" }) &&
-            anchorOut.result.sources.none { it in hybridNames } &&
-            anchorOut.result.stepSources.values.none { it in hybridNames }
+            anchorOut.result.stepSources.values.any { it == "tree" }) && !hybridRan
         if (treeOnlyFallback) return anchorOut
         val approvalInvolved = anchorOut.result.error?.code == ErrorCodes.REFUSED ||
             anchorOut.result.records.any { it.error == ErrorCodes.REFUSED || it.approved != null }
         if (approvalInvolved) return anchorOut
-        val fallback = modelStepOrNull(request, goal, index, beforeStep, isCancelled) ?: return anchorOut
+        val fallback = modelStepOrNull(request, goal, index, beforeStep, isCancelled, skipHybrid = hybridRan) ?: return anchorOut
         val first = anchorOut.result
         val second = fallback.result
         val base = (first.stepSources.keys + first.handoffs.keys).maxOrNull()?.plus(1) ?: 0
@@ -662,8 +668,9 @@ class ScenarioOrchestrator(
         index: Int,
         beforeStep: suspend () -> StepGate,
         isCancelled: () -> Boolean,
+        skipHybrid: Boolean = false,
     ): StepOut? {
-        val runner = modelStep ?: return null
+        val runner = (if (skipHybrid) modelStepNoHybrid else null) ?: modelStep ?: return null
         val result = runner.run(request, goal, beforeStep, isCancelled) ?: return null
         return StepOut(result, emptyMap(), pending = false)
     }
