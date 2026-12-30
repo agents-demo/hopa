@@ -35,9 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
     serve_parser.add_argument("--subject", required=True, help="fixed DigitalMate subject")
     serve_parser.add_argument("--issuer", default=DEFAULT_ISSUER, help="issuer claim value")
     serve_parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="TCP port")
-    serve_parser.add_argument(
-        "--host", default=LOOPBACK_HOST, help="bind host (127.0.0.1 only)"
-    )
+    serve_parser.add_argument("--host", default=LOOPBACK_HOST, help="bind host (127.0.0.1 only)")
     return parser
 
 

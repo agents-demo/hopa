@@ -10,7 +10,6 @@ from urllib.parse import urlsplit
 
 from .keys import IssuerKey, load_issuer_key
 from .tokens import (
-    DEFAULT_AUDIENCE,
     issue_assertion,
     validate_audience,
     validate_issuer,
