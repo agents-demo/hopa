@@ -32,10 +32,12 @@ android {
 }
 
 dependencies {
-    // The shared turn wiring; no app types and none of the excluded modules
-    // (bridge, backend, board, spaces, local models, Compose UI, FCM, Wear, Car).
-    // EngineContainer is public (FR-007): its constructor and methods expose
-    // these five modules' types, so consumers need them at compile time.
+    // The shared turn wiring and backend link; no app types and none of the
+    // excluded modules (bridge, board, spaces, local models, Compose UI, FCM,
+    // Wear, Car). EngineContainer is public (FR-007): its constructor and methods
+    // expose these five modules' types, so consumers need them at compile time.
+    // The backend link path (session and remote task runtime) lives here too so
+    // the engine owns the shared RunGate it claims (003 FR-013).
     api(project(":agent"))
     api(project(":catalog"))
     api(project(":contracts"))
@@ -48,6 +50,9 @@ dependencies {
     implementation(project(":data"))
     implementation(project(":platform:approval"))
     implementation(project(":capabilities"))
+    implementation(project(":backend"))
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
@@ -59,5 +64,6 @@ dependencies {
     testRuntimeOnly(libs.junitVintage)
     testImplementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockwebserver)
     testImplementation(kotlin("reflect"))
 }

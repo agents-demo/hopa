@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import com.hopa.approval.UiApprovalGateway
+import com.hopa.embed.link.BackendLinkPorts
+import com.hopa.embed.link.EmbeddedBackendLink
 import com.hopa.embed.overlay.FloatingChatStore
 import com.hopa.embed.overlay.FloatingEntry
 import com.hopa.runtime.RunGate
@@ -20,10 +23,21 @@ class HopaEngine private constructor(
     private val statusSource: EngineStatusSource,
     private val serviceStarter: () -> Unit,
     private val floating: FloatingEntry?,
+    private val backendLinkProvider: (() -> EmbeddedBackendLink)? = null,
 ) {
     /** The floating entry facade (v1 contract); one per process. */
     fun floatingEntry(): FloatingEntry =
         floating ?: error("floating entry is only available on the Android engine")
+
+    /**
+     * The embedded backend link host (003 FR-013): session, received tasks,
+     * approvals and sends, sharing this engine's RunGate and executor. This is
+     * the seam behind T208's sign-in facade and HOPA's app wiring.
+     */
+    fun backendLink(): EmbeddedBackendLink =
+        backendLinkProvider?.invoke()
+            ?: error("backend link is only available on the Android engine")
+
     /** Synchronous and network-free; hiddenScreen answers a health ping only. */
     fun status(): EngineStatus = EngineStatus(
         model = statusSource.model(),
@@ -85,16 +99,30 @@ class HopaEngine private constructor(
             context: Context,
             config: EngineConfig = EngineConfig(),
             runGate: RunGate? = null,
+            approval: UiApprovalGateway? = null,
+            linkPorts: BackendLinkPorts = BackendLinkPorts(),
         ): HopaEngine {
             instance?.let { return it }
             return synchronized(this) {
-                instance ?: build(context.applicationContext ?: context, config, runGate)
+                instance ?: build(context.applicationContext ?: context, config, runGate, approval, linkPorts)
                     .also { instance = it }
             }
         }
 
-        private fun build(context: Context, config: EngineConfig, runGate: RunGate?): HopaEngine {
-            val runtime = AndroidEngineRuntime(context, config, runGate ?: RunGate())
+        private fun build(
+            context: Context,
+            config: EngineConfig,
+            runGate: RunGate?,
+            approval: UiApprovalGateway?,
+            linkPorts: BackendLinkPorts,
+        ): HopaEngine {
+            val runtime = AndroidEngineRuntime(
+                context = context,
+                config = config,
+                runGate = runGate ?: RunGate(),
+                approvalGateway = approval,
+                linkPorts = linkPorts,
+            )
             EmbeddedRunService.activeHost = runtime.host
             val store = FloatingChatStore(File(context.filesDir, "floating"))
             return HopaEngine(
@@ -102,6 +130,7 @@ class HopaEngine private constructor(
                 statusSource = runtime.statusSource,
                 serviceStarter = { EmbeddedRunService.start(context) },
                 floating = FloatingEntry(runtime, store),
+                backendLinkProvider = { runtime.link },
             )
         }
 
@@ -110,6 +139,7 @@ class HopaEngine private constructor(
             host: EmbeddedTurnHost,
             serviceStarter: () -> Unit = {},
             floating: FloatingEntry? = null,
-        ): HopaEngine = HopaEngine(host, statusSource, serviceStarter, floating)
+            backendLinkProvider: (() -> EmbeddedBackendLink)? = null,
+        ): HopaEngine = HopaEngine(host, statusSource, serviceStarter, floating, backendLinkProvider)
     }
 }

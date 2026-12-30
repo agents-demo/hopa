@@ -3,7 +3,7 @@ package com.hopa.app.feature.shell
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hopa.app.di.AppContainer
-import com.hopa.app.link.remote.TaskSendState
+import com.hopa.embed.link.remote.TaskSendState
 import com.hopa.backend.devices.DeviceListException
 import com.hopa.backend.devices.GroupDevice
 import dagger.hilt.android.lifecycle.HiltViewModel

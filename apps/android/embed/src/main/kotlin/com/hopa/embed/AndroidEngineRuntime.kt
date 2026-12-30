@@ -1,11 +1,15 @@
 package com.hopa.embed
 
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.hopa.agent.action.ApprovalPolicy
 import com.hopa.agent.decision.DecisionRuntime
 import com.hopa.approval.UiApprovalGateway
+import com.hopa.backend.files.client.OkHttpFileHttp
+import com.hopa.backend.link.FileFields
+import com.hopa.backend.pairing.BackendUrls
 import com.hopa.capabilities.accessibility.state.AccessibilityState
 import com.hopa.capabilities.accessibility.tree.AccessibilityDevice
 import com.hopa.capabilities.browser.AndroidBrowser
@@ -38,6 +42,12 @@ import com.hopa.decision.graph.GraphCatalog
 import com.hopa.decision.graph.HandGraphSource
 import com.hopa.decision.laix.LaixDecisionLayer
 import com.hopa.decision.rules.RulesDecisionLayer
+import com.hopa.embed.link.BackendLinkPorts
+import com.hopa.embed.link.EmbeddedBackendLink
+import com.hopa.embed.link.remote.ProcessedTaskStore
+import com.hopa.embed.link.remote.ReceivedFileOffer
+import com.hopa.embed.link.remote.RemoteFileOutcome
+import com.hopa.embed.link.remote.RemoteFileReceiver
 import com.hopa.inference.choice.ProviderChoiceRules
 import com.hopa.inference.client.ModelFactory
 import com.hopa.runlog.record.RunRecordFactory
@@ -48,6 +58,7 @@ import com.hopa.stores.SettingsRepository
 import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import okhttp3.OkHttpClient
 
 /**
  * The Android composition root for the embedded facade: the same wiring as
@@ -58,6 +69,10 @@ internal class AndroidEngineRuntime(
     internal val config: EngineConfig,
     /** The host's shared gate when it owns one; a standalone embed builds its own. */
     internal val runGate: RunGate = RunGate(),
+    /** The host's approval gateway when it already owns one for its chat turns. */
+    approvalGateway: UiApprovalGateway? = null,
+    /** App-only hooks (push token, notifications, files, surfaces) for the backend link. */
+    private val linkPorts: BackendLinkPorts = BackendLinkPorts(),
 ) {
     internal val settings: SettingsRepository = DataStoreSettingsRepository(
         context = context,
@@ -72,8 +87,8 @@ internal class AndroidEngineRuntime(
 
     internal val packages = AndroidPackageCatalog(context)
     internal val runHistory = DbRunHistory(database.runHistoryDao())
-    private val pendingApprovals = DbPendingApprovalStore(database.pendingApprovalDao())
-    internal val gateway = UiApprovalGateway(pendingApprovals)
+    private val pendingApprovals by lazy { DbPendingApprovalStore(database.pendingApprovalDao()) }
+    internal val gateway = approvalGateway ?: UiApprovalGateway(pendingApprovals)
     internal val recorder = DbRunRecorder(database.runRecordDao())
     internal val decisionTrail = DbDecisionTrail(database.decisionTrailDao(), clock)
     private val factory = RunRecordFactory(clock)
@@ -165,6 +180,52 @@ internal class AndroidEngineRuntime(
         AccessibilityDevice(context) { current.ocr }
 
     internal fun device(): DevicePort = deviceFor(currentSettings)
+
+    /** One OkHttp pool for received file downloads across deliveries. */
+    private val fileHttpClient by lazy { OkHttpClient() }
+
+    /** The embedded backend link path; created on first use. */
+    internal val link: EmbeddedBackendLink by lazy {
+        EmbeddedBackendLink(
+            settings = settings,
+            currentSettings = { settings.settings.first() },
+            runGate = runGate,
+            gateway = gateway,
+            processed = ProcessedTaskStore.open(context),
+            run = { request -> EmbeddedRemoteRun.execute(container, config, request) },
+            receiveFile = { file -> receiveReceivedFile(file) },
+            startService = { EmbeddedRunService.start(context) },
+            stopService = { EmbeddedRunService.stop(context) },
+            ports = linkPorts,
+            deviceName = linkPorts.deviceName.ifBlank { Build.MODEL ?: "HOPA" },
+            appVersion = linkPorts.appVersion,
+        )
+    }
+
+    private suspend fun receiveReceivedFile(file: FileFields): RemoteFileOutcome {
+        val current = settings.settings.first()
+        val http = OkHttpFileHttp(
+            baseUrl = BackendUrls.httpBase(current.backendUrl),
+            token = { settings.backendAccessToken() },
+            client = fileHttpClient,
+        )
+        val contentKey = runCatching {
+            java.util.Base64.getDecoder().decode(settings.backendContentKey())
+        }.getOrNull()?.takeIf { it.size == 32 }
+        return RemoteFileReceiver(
+            files = http,
+            contentKey = { contentKey },
+            directory = { File(context.filesDir, "received") },
+            offer = { saved, name ->
+                ReceivedFileOffer.offer(
+                    context = context,
+                    file = saved,
+                    name = name,
+                    notifier = linkPorts.receivedFileNotifier,
+                )
+            },
+        ).receive(file)
+    }
 
     val host = EmbeddedTurnHost(
         scope = EmbeddedRunService.turnScope,

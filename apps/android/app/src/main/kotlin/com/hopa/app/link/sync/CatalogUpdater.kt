@@ -2,7 +2,7 @@ package com.hopa.app.link.sync
 
 import com.hopa.backend.link.CatalogClient
 import com.hopa.catalog.store.FileCatalogStore
-import com.hopa.app.link.session.BackendSession
+import com.hopa.embed.link.session.BackendSession
 
 /**
  * Asks the backend for a newer knowledge bundle, at most once per [intervalMs].

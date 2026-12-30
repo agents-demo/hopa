@@ -4,34 +4,32 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
-import android.os.Build
 import com.google.firebase.FirebaseApp
 import com.hopa.agent.action.ActionExecutor
 import com.hopa.agent.action.ApprovalPolicy
 import com.hopa.agent.decision.DecisionRuntime
 import com.hopa.app.BuildConfig
-import com.hopa.app.link.push.PushTokenFetch
+import com.hopa.app.link.AppLinkPorts
 import com.hopa.app.link.push.FirebaseToken
-import com.hopa.app.link.session.BackendLaunchName
+import com.hopa.embed.link.BackendLinkPorts
+import com.hopa.embed.link.session.BackendLaunchName
 import com.hopa.app.link.sync.BackendSync
 import com.hopa.app.link.sync.LiveSyncTrigger
 import com.hopa.app.link.sync.SyncOutcome
 import com.hopa.app.link.sync.SyncOwner
 import com.hopa.app.link.sync.SyncOwnership
 import com.hopa.app.link.sync.SyncedConversationStore
-import com.hopa.app.link.remote.ProcessedTaskStore
-import com.hopa.app.link.remote.ReceivedFileOffer
-import com.hopa.app.link.remote.RemoteFileReceiver
-import com.hopa.app.link.remote.RemoteRunRequest
-import com.hopa.app.link.remote.RemoteTaskRunner
-import com.hopa.app.link.session.BackendSession
+import com.hopa.embed.link.remote.ApprovalSigner
+import com.hopa.embed.link.remote.RemoteApprovalRunner
+import com.hopa.embed.link.remote.RemoteTaskRunner
+import com.hopa.embed.link.remote.RemoteTaskSender
+import com.hopa.embed.link.session.BackendSession
 import com.hopa.app.overlay.HopaFloatingPorts
 import com.hopa.embed.EngineContainer
 import com.hopa.embed.HopaEngine
 import com.hopa.embed.overlay.FloatingConfig
 import com.hopa.embed.overlay.FloatingEntry
 import com.hopa.embed.overlay.FloatingSkin
-import com.hopa.app.runtime.RemoteRuns
 import com.hopa.app.service.AppVisibility
 import com.hopa.app.service.Notifier
 import com.hopa.app.service.PairingService
@@ -99,7 +97,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import okhttp3.OkHttpClient
 
 @Singleton
 class AppContainer @Inject constructor(@ApplicationContext context: Context) : ChatDependencies, ConversationsDependencies,
@@ -111,7 +108,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     override val context: Context = context.applicationContext
 
     /** The floating entry facade on the embedded HOPA engine, sharing this app's run gate. */
-    val floatingEntry: FloatingEntry by lazy { HopaEngine.get(context, runGate = runGate).floatingEntry() }
+    val floatingEntry: FloatingEntry get() = embeddedEngine.floatingEntry()
 
     private val floatingHiddenState = MutableStateFlow(false)
 
@@ -563,143 +560,59 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         private set
 
 
-    /**
-     * The app's one gateway link. Pairing and the activity life cycle reach it
-     * through here; [remoteRunner] is attached below as its delivery handler.
-     */
-    val backend: BackendSession by lazy {
-        BackendSession(
-            settings = settings,
-            pairingFactory = { url -> com.hopa.backend.pairing.BackendPairing(url) },
-            linkFactory = { credentials, name, version, pushToken, refresh ->
-                com.hopa.backend.link.BackendClient(
-                    credentials = { credentials },
-                    pushToken = pushToken,
-                    refresh = refresh,
-                    deviceName = name,
-                    appVersion = version,
-                )
-            },
-            deviceName = Build.MODEL,
-            appVersion = BuildConfig.VERSION_NAME,
-            // Without google-services.json Firebase is never initialized, so
-            // there is nothing to ask and no token to wait for.
-            pushTokenFetch = {
-                FirebaseApp.getApps(context).isNotEmpty() && PushTokenFetch.load()
-            },
+    /** App-only hooks the embedded backend link needs, behind embed's narrow ports. */
+    private val backendLinkPorts: BackendLinkPorts by lazy {
+        AppLinkPorts(
+            context = { context },
+            surfaces = { current -> Surfaces.resolve(this, current) },
+            screen = { current -> Surfaces.state(this, current) },
+            releaseSurface = { Surfaces.release() },
+            onSyncChanged = { sync.onRemoteChanged() },
+        ).build()
+    }
+
+    /** The embedded HOPA engine, sharing this app's run gate and approval sheet. */
+    private val embeddedEngine: HopaEngine by lazy {
+        HopaEngine.get(
+            context = context,
+            runGate = runGate,
+            approval = approval,
+            linkPorts = backendLinkPorts,
         )
     }
+
+    /**
+     * The app's one gateway link, owned by the embedded engine so remote tasks
+     * share its RunGate and executor (003 FR-013).
+     */
+    val backend: BackendSession get() = embeddedEngine.backendLink().session
 
     /** The surface stack for the person's screenPath setting, shared by chat and remote runs. */
     override val surfaces: suspend (AppSettings) -> ScreenSourceDevice = { Surfaces.resolve(this, it) }
 
-    /** Task ids the gateway delivered, so a redelivery inside a day is skipped. */
-    private val processedTasks by lazy { ProcessedTaskStore.open(context) }
-
-    /**
-     * The group content key, decoded from the secret store. A sealed task
-     * and a sealed reply both open with it; anything that is not 32 bytes means
-     * the key is unusable, not a crash.
-     */
-    private suspend fun groupContentKey(): ByteArray? =
-        runCatching { java.util.Base64.getDecoder().decode(settings.backendContentKey()) }
-            .getOrNull()
-            ?.takeIf { it.size == 32 }
-
     /** The group's devices for the send composers; shared with the sidecar's call. */
     val deviceList = com.hopa.backend.devices.DeviceListClient()
-
-    /** One OkHttp pool for every file download, shared across receives. */
-    private val fileHttpClient = OkHttpClient()
 
     /**
      * A task this phone sends to a peer: seal the goal, send it, then show the
      * peer's sealed answer. One composer, one in-flight send.
      */
-    val sentTasks by lazy {
-        com.hopa.app.link.remote.RemoteTaskSender(
-            deviceId = { backend.deviceId },
-            link = { backend.currentLink() },
-            contentKey = { groupContentKey() },
-        )
-    }
+    val sentTasks: RemoteTaskSender get() = embeddedEngine.backendLink().sentTasks
 
     /**
      * A task delivered by the gateway runs on the configured surface and answers
-     * on the wake socket. One at a time, so two deliveries never fight over the
-     * screen.
+     * on the wake socket, waiting behind the shared gate when a chat or overlay
+     * run holds it.
      */
-    val remoteRunner by lazy {
-        RemoteTaskRunner(
-            deviceId = { backend.deviceId },
-            link = { backend.currentLink() },
-            processed = processedTasks,
-            settings = { settings.settings.first() },
-            // The group key opening a sealed delivery; a blank or malformed
-            // stored key means a sealed task cannot open and is refused.
-            contentKey = { groupContentKey() },
-            surfaces = { current -> surfaces(current) },
-            screen = { current -> Surfaces.state(this, current) },
-            runGate = runGate,
-            foreground = { AppVisibility.foreground },
-            startService = { startRunServiceInternal() },
-            stopService = { stopRunServiceInternal() },
-            postApproval = { Notifier.postApproval(context) },
-            releaseSurface = { Surfaces.release() },
-            run = { request: RemoteRunRequest -> RemoteRuns.execute(this, request) },
-            receiveFile = { file: com.hopa.backend.link.FileFields ->
-                // The gateway URL and access token follow the live pairing, so a
-                // re-pair keeps downloading; the OkHttp pool is shared.
-                val current = settings.settings.first()
-                val http = com.hopa.backend.files.client.OkHttpFileHttp(
-                    baseUrl = com.hopa.backend.pairing.BackendUrls.httpBase(current.backendUrl),
-                    token = { settings.backendAccessToken() },
-                    client = fileHttpClient,
-                )
-                RemoteFileReceiver(
-                    files = http,
-                    contentKey = { groupContentKey() },
-                    directory = { java.io.File(context.filesDir, "received") },
-                    offer = { saved, name -> ReceivedFileOffer.offer(context, saved, name) },
-                ).receive(file)
-            },
-            taskStarted = { backend.taskStarted() },
-            taskFinished = { backend.taskFinished() },
-        )
-    }
+    val remoteRunner: RemoteTaskRunner get() = embeddedEngine.backendLink().remoteRunner
 
     /**
      * P4: a PC action can ask this phone to approve it. The same sheet as a
      * local run is used, and the answer travels back on the gateway socket.
      */
-    val remoteApproval by lazy {
-        com.hopa.app.link.remote.RemoteApprovalRunner(
-            deviceId = { backend.deviceId },
-            link = { backend.currentLink() },
-            ask = approval::ask,
-            sign = approvalSigner::sign,
-            foreground = { AppVisibility.foreground },
-            postApproval = { Notifier.postApproval(context) },
-            taskStarted = { backend.taskStarted() },
-            taskFinished = { backend.taskFinished() },
-        )
-    }
+    val remoteApproval: RemoteApprovalRunner get() = embeddedEngine.backendLink().remoteApproval
 
     init {
-        // A delivered task runs on the surface the person configured. An
-        // approval request is different: it only shows the question and sends
-        // the answer back, so it must not claim the screen or run a turn.
-        backend.onTask = { task -> remoteRunner.handle(task) }
-        backend.onApproval = { task -> remoteApproval.handle(task) }
-        // A diagnostic is plaintext and not goal-bearing; the session acks it
-        // regardless. Nothing here reads or logs the body (trace/id only).
-        backend.onDiagnostic = { }
-        // A peer's write is a hint to pull; the pass itself decides what is new.
-        backend.onSyncChanged = { sync.onRemoteChanged() }
-        // The answer to a task this phone sent; a composer shows it, nothing runs.
-        backend.onReply = { frame -> sentTasks.onReply(frame) }
-        // A refused create: the composer matches it by the send's trace.
-        backend.onError = { frame -> sentTasks.onError(frame) }
         // Local writes are only pushed while a group identity is stored;
         // signed out, a debounced trigger would only read settings and stop.
         appScope.launch {
@@ -1092,7 +1005,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     override fun backendName(): String = BackendLaunchName.value
 
     /** Signs this phone's approval answers (ADR-0032); the key is created on first use. */
-    val approvalSigner by lazy { com.hopa.app.link.remote.ApprovalSigner(settings) }
+    val approvalSigner: ApprovalSigner get() = embeddedEngine.backendLink().approvalSigner
 
     override suspend fun approvalKeyFingerprint(): String = approvalSigner.fingerprint()
 
