@@ -195,7 +195,10 @@ class ExchangeService(
                 ?: throw Refusal("E_AUTH", AUTH_FAILED)
             if (existing.deleted) return verifyThenRefuseUnauthorized(request.assertion)
             val location = accounts.resolvePersonalLocation(existing.accountId)
-                ?: throw Refusal("E_TENANT", "account has no personal space")
+                // The pre-lookup runs before assertion verification; a corrupt
+                // account without a personal space must not leak E_TENANT to an
+                // unauthenticated caller. Verify and roll back for the uniform 401.
+                ?: return verifyThenRefuseUnauthorized(request.assertion)
             db.tenant(location.groupId) { connection ->
                 val identity = verifyOrRefuse(connection, request.assertion)
                 val live = lookupIdentity(connection, identity.issuer, identity.subject)

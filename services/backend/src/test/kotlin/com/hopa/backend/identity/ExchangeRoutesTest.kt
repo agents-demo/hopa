@@ -622,6 +622,43 @@ class ExchangeRoutesTest {
     }
 
     @Test
+    fun `an identity-backed account without a personal space still answers uniform E_AUTH`() = testApplication {
+        val fx = dmFixture()
+        application { module(fx.config) }
+        val subject = DmTestSigner.uniqueSubject()
+        val first = client.exchange(signer.assertion(subject), platform = "android")
+        assertEquals(HttpStatusCode.OK, first.status)
+        val groupId = bodyOf(first)["groupId"]!!.jsonPrimitive.content
+
+        // Corrupt data: remove the account's personal group while its
+        // account_identities row remains. An unauthenticated caller who guesses
+        // the (issuer, subject) must still see the uniform 401 E_AUTH.
+        PostgresHarness.adminDatabase().dataSource.connection.use { connection ->
+            connection.prepareStatement("delete from groups where id = ?::uuid").use {
+                it.setString(1, groupId)
+                assertEquals(1, it.executeUpdate())
+            }
+        }
+        val before = globalCounts()
+        val jti = DmTestSigner.newJti()
+        val response = client.exchange(
+            signer.assertion(subject, jti = jti),
+            platform = "android",
+            selfWrappedKey = null,
+        )
+
+        assertEquals(HttpStatusCode.Unauthorized, response.status)
+        val body = bodyOf(response)
+        assertEquals("E_AUTH", body["code"]!!.jsonPrimitive.content)
+        assertEquals(AUTH_ERROR_MESSAGE, body["message"]!!.jsonPrimitive.content)
+        val text = response.bodyAsText()
+        assertFalse(text.contains("E_TENANT"))
+        assertFalse(text.contains("personal", ignoreCase = true))
+        assertEquals(before, globalCounts(), "the refusal must write nothing")
+        assertEquals(0, assertionUsesCount(jti))
+    }
+
+    @Test
     fun `US1 scenario 4 a replayed assertion is E_AUTH and leaves one device and identity`() =
         testApplication {
             val fx = dmFixture()
