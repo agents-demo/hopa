@@ -372,8 +372,8 @@ class AccountService(
         accountId: String,
         groupId: String,
         memberId: String,
-        phone: String,
-        passwordHash: String,
+        phone: String?,
+        passwordHash: String?,
         displayName: String,
         verified: Boolean = false,
     ) {
@@ -423,7 +423,7 @@ class AccountService(
      * whose owner is this account is accepted. When none exists the caller
      * refuses rather than silently binding a device to the family group.
      */
-    private fun resolvePersonalLocation(accountId: String): GroupLocation? {
+    internal fun resolvePersonalLocation(accountId: String): GroupLocation? {
         val candidates = db.account(accountId) { connection ->
             connection.prepareStatement(
                 "select id::text, group_id::text from members " +
@@ -470,13 +470,13 @@ class AccountService(
             expiresAt = access.expiresAt,
         )
 
-    private fun validateName(value: String): String? = when {
+    internal fun validateName(value: String): String? = when {
         value.isBlank() -> "name must not be blank"
         value.length > MAX_NAME -> "name is longer than $MAX_NAME characters"
         else -> null
     }
 
-    private fun decodeKey(value: String): ByteArray? =
+    internal fun decodeKey(value: String): ByteArray? =
         try {
             Base64.getDecoder().decode(value)
         } catch (_: IllegalArgumentException) {
@@ -497,11 +497,11 @@ class AccountService(
 
     private data class OtpAccountRow(val id: String, val verified: Boolean)
 
-    private data class GroupLocation(val groupId: String, val memberId: String)
+    internal data class GroupLocation(val groupId: String, val memberId: String)
 
     private data class MemberCandidate(val memberId: String, val groupId: String)
 
-    private companion object {
+    internal companion object {
         const val MAX_NAME = 100
         const val MAX_WRAP_BYTES = 1024
         const val MAX_PUSH_TOKEN = 4_096

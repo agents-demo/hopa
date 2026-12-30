@@ -17,6 +17,8 @@ import com.hopa.backend.gateway.DeviceRegistry
 import com.hopa.backend.groups.GroupStore
 import com.hopa.backend.groups.InviteStore
 import com.hopa.backend.http.RateLimiter
+import com.hopa.backend.identity.AuthMode
+import com.hopa.backend.identity.ExchangeService
 import com.hopa.backend.log.EventLog
 import com.hopa.backend.members.GroupMembership
 import com.hopa.backend.members.MemberStore
@@ -63,6 +65,10 @@ data class ServerConfig(
     val pairing: PairingApi? = null,
     val pendingPairings: PendingPairingService? = null,
     val accounts: AccountService? = null,
+    /** Auth mode; standalone by default so existing deployments and tests behave as before. */
+    val authMode: AuthMode = AuthMode.STANDALONE,
+    /** The DigitalMate exchange service; only constructed in digitalmate mode. */
+    val exchange: ExchangeService? = null,
     /** Master switch for the SMS OTP routes; false by default (no SMS provider). */
     val smsEnabled: Boolean = false,
     /** The one SMS transport, provided only when [smsEnabled] is true. */

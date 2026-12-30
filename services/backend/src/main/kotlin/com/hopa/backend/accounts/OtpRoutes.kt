@@ -4,6 +4,8 @@ import com.hopa.backend.ServerConfig
 import com.hopa.backend.http.BodyTooLarge
 import com.hopa.backend.http.receiveBounded
 import com.hopa.backend.http.respondError
+import com.hopa.backend.identity.AUTH_MODE_MESSAGE
+import com.hopa.backend.identity.AuthMode
 import com.hopa.backend.pairing.remoteAddress
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
@@ -40,6 +42,10 @@ data class OtpRequested(val accepted: Boolean = true)
 fun Application.otpRoutes(config: ServerConfig) {
     routing {
         post("/v1/session/otp") {
+            if (config.authMode == AuthMode.DIGITALMATE) {
+                call.respondError(HttpStatusCode.NotFound, "E_AUTH_MODE", AUTH_MODE_MESSAGE)
+                return@post
+            }
             val otp = config.otp
             if (!config.smsEnabled || otp == null) {
                 call.respondError(
@@ -69,6 +75,10 @@ fun Application.otpRoutes(config: ServerConfig) {
         }
 
         post("/v1/session/otp/verify") {
+            if (config.authMode == AuthMode.DIGITALMATE) {
+                call.respondError(HttpStatusCode.NotFound, "E_AUTH_MODE", AUTH_MODE_MESSAGE)
+                return@post
+            }
             val otp = config.otp
             if (!config.smsEnabled || otp == null) {
                 call.respondError(

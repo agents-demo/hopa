@@ -82,6 +82,17 @@ class AccountRemoval(
                 if (groups == 0) {
                     return@tenant false
                 }
+                // A DigitalMate account has an account_identities row whose FK
+                // points at accounts. Delete it in the same transaction before the
+                // account row; the deferred identity-delete guard re-reads the
+                // account at commit and sees it gone. A conflict on accounts rolls
+                // both deletes back.
+                connection
+                    .prepareStatement("delete from account_identities where account_id = ?::uuid")
+                    .use { statement ->
+                        statement.setString(1, accountId)
+                        statement.executeUpdate()
+                    }
                 val accounts = connection
                     .prepareStatement("delete from accounts where id = ?::uuid")
                     .use { statement ->

@@ -33,6 +33,9 @@ import com.hopa.backend.http.fileRoutes
 import com.hopa.backend.http.healthRoutes
 import com.hopa.backend.http.knowledgeRoutes
 import com.hopa.backend.http.modelRoutes
+import com.hopa.backend.identity.AuthMode
+import com.hopa.backend.identity.dmExchangeService
+import com.hopa.backend.identity.exchangeRoutes
 import com.hopa.backend.log.JsonEventLog
 import com.hopa.backend.members.GroupMembership
 import com.hopa.backend.members.MemberStore
@@ -94,6 +97,7 @@ fun Application.module(config: ServerConfig) {
     pendingPairingRoutes(config)
     accountRoutes(config)
     otpRoutes(config)
+    exchangeRoutes(config)
     tokenRoutes(config)
     deviceRoutes(config)
     adminRoutes(config)
@@ -115,6 +119,7 @@ fun Application.module(config: ServerConfig) {
 fun main() {
     val port = System.getenv("PORT")?.toIntOrNull() ?: 8080
     val version = System.getenv("HOPA_VERSION") ?: "0.1.0"
+    val authMode = AuthMode.fromEnvironment()
     val adminLookups = when (val raw = System.getenv("HOPA_ADMIN_LOOKUPS")) {
         null -> true
         else -> raw.toBooleanStrictOrNull()
@@ -195,6 +200,16 @@ fun main() {
         null
     }
 
+    // DigitalMate identity config is required only in digitalmate mode;
+    // standalone mode must not touch HOPA_DM_* at all.
+    val exchange = if (authMode == AuthMode.DIGITALMATE) {
+        val db = database ?: error("HOPA_AUTH_MODE=digitalmate requires a database")
+        val accounts = accountService ?: error("HOPA_AUTH_MODE=digitalmate requires account storage")
+        dmExchangeService(System.getenv(), db, accounts, eventLog)
+    } else {
+        null
+    }
+
     val config = ServerConfig(
         version = version,
         auth = auth ?: AuthPort.DenyAll,
@@ -221,6 +236,8 @@ fun main() {
         },
         pendingPairings = database?.let(::PendingPairingService),
         accounts = accountService,
+        authMode = authMode,
+        exchange = exchange,
         smsEnabled = smsEnabled,
         sms = sms,
         otp = otp,

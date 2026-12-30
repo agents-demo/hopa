@@ -4,6 +4,8 @@ import com.hopa.backend.ServerConfig
 import com.hopa.backend.http.BodyTooLarge
 import com.hopa.backend.http.receiveBounded
 import com.hopa.backend.http.respondError
+import com.hopa.backend.identity.AUTH_MODE_MESSAGE
+import com.hopa.backend.identity.AuthMode
 import com.hopa.backend.pairing.remoteAddress
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
@@ -54,10 +56,16 @@ data class AccountCreated(
 )
 
 fun Application.accountRoutes(config: ServerConfig) {
-    val api = config.accounts ?: return
+    val api = config.accounts
+    if (config.authMode != AuthMode.DIGITALMATE && api == null) return
 
     routing {
         post("/v1/accounts") {
+            if (config.authMode == AuthMode.DIGITALMATE) {
+                call.respondError(HttpStatusCode.NotFound, "E_AUTH_MODE", AUTH_MODE_MESSAGE)
+                return@post
+            }
+            val service = api ?: return@post
             val request = try {
                 call.receiveBounded(SignUpRequest.serializer())
             } catch (_: BodyTooLarge) {
@@ -71,13 +79,18 @@ fun Application.accountRoutes(config: ServerConfig) {
                 call.respondError(HttpStatusCode.BadRequest, "E_SCHEMA", "invalid JSON body")
                 return@post
             }
-            when (val outcome = api.signUp(request, remoteAddress(call))) {
+            when (val outcome = service.signUp(request, remoteAddress(call))) {
                 is AccountOutcome.Ok -> call.respond(HttpStatusCode.Created, outcome.value)
                 is AccountOutcome.Refused -> call.refuse(outcome)
             }
         }
 
         post("/v1/session") {
+            if (config.authMode == AuthMode.DIGITALMATE) {
+                call.respondError(HttpStatusCode.NotFound, "E_AUTH_MODE", AUTH_MODE_MESSAGE)
+                return@post
+            }
+            val service = api ?: return@post
             val request = try {
                 call.receiveBounded(SignInRequest.serializer())
             } catch (_: BodyTooLarge) {
@@ -91,7 +104,7 @@ fun Application.accountRoutes(config: ServerConfig) {
                 call.respondError(HttpStatusCode.BadRequest, "E_SCHEMA", "invalid JSON body")
                 return@post
             }
-            when (val outcome = api.signIn(request, remoteAddress(call))) {
+            when (val outcome = service.signIn(request, remoteAddress(call))) {
                 is AccountOutcome.Ok -> call.respond(HttpStatusCode.Created, outcome.value)
                 is AccountOutcome.Refused -> call.refuse(outcome)
             }
