@@ -119,6 +119,37 @@ class BackendSessionTestWindow {
         }
     }
 
+    @Test
+    fun `a task accepted before the gate wait keeps the background socket until it finishes`() = runBlocking {
+        val created = CompletableDeferred<FakeLink>()
+        val session = session(
+            FakeSettings().paired("wss://x/v1/gateway"),
+            backgroundGraceMs = 80,
+            linkFactory = { credentials, _, _, pushToken, refresh ->
+                FakeLink(credentials, pushToken, refresh).also { created.complete(it) }
+            },
+        )
+        try {
+            session.onForeground()
+            val link = withTimeout(2_000) { created.await() }
+            // Acceptance precedes the gate claim: this is the waiting bracket.
+            session.taskStarted()
+            session.onBackground()
+            delay(250)
+            assertFalse(link.stopped)
+
+            session.disconnect()
+            delay(100)
+            assertFalse(link.stopped)
+
+            session.taskFinished()
+            awaitStop(link)
+            assertTrue(link.stopped)
+        } finally {
+            session.disconnect()
+        }
+    }
+
     private suspend fun awaitStop(link: FakeLink) {
         withTimeout(3_000) {
             while (!link.stopped) {

@@ -42,6 +42,7 @@ import com.hopa.decision.graph.GraphCatalog
 import com.hopa.decision.graph.HandGraphSource
 import com.hopa.decision.laix.LaixDecisionLayer
 import com.hopa.decision.rules.RulesDecisionLayer
+import com.hopa.embed.link.BackendContentKey
 import com.hopa.embed.link.BackendLinkPorts
 import com.hopa.embed.link.EmbeddedBackendLink
 import com.hopa.embed.link.remote.ProcessedTaskStore
@@ -55,6 +56,7 @@ import com.hopa.runtime.RunGate
 import com.hopa.stores.AppSettings
 import com.hopa.stores.ComparisonStore
 import com.hopa.stores.SettingsRepository
+import com.hopa.stores.TokenBudget
 import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -184,15 +186,31 @@ internal class AndroidEngineRuntime(
     /** One OkHttp pool for received file downloads across deliveries. */
     private val fileHttpClient by lazy { OkHttpClient() }
 
+    /** The host's budget when it owns one, else the same persisted file the app reads. */
+    private val tokenBudget: TokenBudget by lazy {
+        linkPorts.tokenBudget ?: TokenBudget(File(context.filesDir, "token-budget.txt"))
+    }
+
     /** The embedded backend link path; created on first use. */
     internal val link: EmbeddedBackendLink by lazy {
         EmbeddedBackendLink(
             settings = settings,
-            currentSettings = { settings.settings.first() },
+            // Refresh the runtime's cached settings on every link read too, so
+            // the policy and decision runtime see the person's current choices.
+            currentSettings = { loadSettings() },
             runGate = runGate,
             gateway = gateway,
             processed = ProcessedTaskStore.open(context),
-            run = { request -> EmbeddedRemoteRun.execute(container, config, request) },
+            run = { request ->
+                val current = loadSettings()
+                EmbeddedRemoteRun.execute(
+                    container = container,
+                    config = config,
+                    request = request.copy(settings = current),
+                    tokenBudget = tokenBudget,
+                    decisionTrail = decisionTrail,
+                )
+            },
             receiveFile = { file -> receiveReceivedFile(file) },
             startService = { EmbeddedRunService.start(context) },
             stopService = { EmbeddedRunService.stop(context) },
@@ -209,9 +227,7 @@ internal class AndroidEngineRuntime(
             token = { settings.backendAccessToken() },
             client = fileHttpClient,
         )
-        val contentKey = runCatching {
-            java.util.Base64.getDecoder().decode(settings.backendContentKey())
-        }.getOrNull()?.takeIf { it.size == 32 }
+        val contentKey = BackendContentKey.of(settings)
         return RemoteFileReceiver(
             files = http,
             contentKey = { contentKey },

@@ -25,7 +25,6 @@ class RemoteRunPlanTest {
             screenOn = false,
             keyguardLocked = true,
             accessibilityOn = true,
-            busy = false,
         )
         assertEquals(
             RemoteRunPlan.Refuse(
@@ -42,20 +41,6 @@ class RemoteRunPlanTest {
         val plan = RemoteRunPlanner.plan("fallback", "hidden", true, false, false, false)
         assertEquals("E_DEVICE", (plan as RemoteRunPlan.Refuse).code)
         assertTrue(plan.message.contains("hidden screen"))
-    }
-
-    @Test
-    fun `a busy phone is refused as retryable`() {
-        val plan = RemoteRunPlanner.plan(
-            "accessibility",
-            "auto",
-            true,
-            false,
-            true,
-            busy = true,
-            accessibilityBound = true,
-        )
-        assertEquals("E_DEVICE", (plan as RemoteRunPlan.Refuse).code)
     }
 
     @Test

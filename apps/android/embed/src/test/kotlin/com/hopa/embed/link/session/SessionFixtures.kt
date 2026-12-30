@@ -78,6 +78,8 @@ internal object SessionFixtures {
         override var onApproval: (suspend (BackendEnvelope) -> Unit)? = null
         override var onDiagnostic: (suspend (BackendEnvelope) -> Unit)? = null
         override var onSyncChanged: (suspend (Long) -> Unit)? = null
+        override var onReply: (suspend (BackendEnvelope) -> Unit)? = null
+        override var onBoard: (suspend (BackendEnvelope) -> Unit)? = null
 
         @Volatile
         var started = false
@@ -89,6 +91,10 @@ internal object SessionFixtures {
         private val ackCalls = CopyOnWriteArrayList<BackendEnvelope>()
         val acks: List<BackendEnvelope> get() = ackCalls
 
+        /** The frames this link sent through [send], in order. */
+        private val sentCalls = CopyOnWriteArrayList<BackendEnvelope>()
+        val sent: List<BackendEnvelope> get() = sentCalls
+
         override fun start(scope: CoroutineScope) {
             started = true
             state.value = BackendState.Live(credentials.deviceId, queued = queued, peers = emptyList())
@@ -99,7 +105,9 @@ internal object SessionFixtures {
             state.value = BackendState.Disconnected
         }
 
-        override suspend fun send(frame: BackendEnvelope) = Unit
+        override suspend fun send(frame: BackendEnvelope) {
+            sentCalls += frame
+        }
         override suspend fun ack(task: BackendEnvelope) {
             ackCalls += task
         }

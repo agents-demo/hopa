@@ -5,6 +5,7 @@ import com.hopa.capabilities.device.UnavailableDevicePort
 import com.hopa.embed.link.remote.RemoteScreenState
 import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.stores.AppSettings
+import com.hopa.stores.TokenBudget
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -19,6 +20,8 @@ class AppLinkPortsTest {
         var synced: Long? = null
         var resolvedPath = ""
         var screenedPath = ""
+        var status: Pair<Boolean, String>? = null
+        val budget = TokenBudget(perTurn = 10, perDay = 20)
         val app = AppLinkPorts(
             context = { error("the notification hooks are not called here") },
             surfaces = { settings ->
@@ -31,6 +34,8 @@ class AppLinkPortsTest {
             },
             releaseSurface = { released += 1 },
             onSyncChanged = { seq -> synced = seq },
+            tokenBudget = budget,
+            remoteRunStatus = { running, line -> status = running to line },
         )
         val ports = app.build()
         val settings = AppSettings(screenPath = "onscreen")
@@ -38,15 +43,18 @@ class AppLinkPortsTest {
         assertSame(FirebasePushTokenSource, ports.pushToken)
         assertEquals(AppVisibility.foreground, ports.foreground())
         assertEquals(android.os.Build.MODEL.orEmpty(), ports.deviceName)
+        assertSame(budget, ports.tokenBudget)
         ports.surfaces(settings)
         ports.screen(settings)
         ports.releaseSurface()
         ports.onSyncChanged(7L)
+        ports.remoteRunStatus(true, "Starting…")
 
         assertEquals("onscreen", resolvedPath)
         assertEquals("onscreen", screenedPath)
         assertEquals(1, released)
         assertEquals(7L, synced)
+        assertEquals(true to "Starting…", status)
     }
 
     @Test

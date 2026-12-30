@@ -21,8 +21,10 @@ import kotlinx.coroutines.SupervisorJob
 
 /**
  * Foreground shortService that keeps an embedded turn alive while the caller's
- * Activity or WebView is paused (FR-004). The turn host owns the queue and
- * event log; this service owns the foreground lifetime and its bounded timer.
+ * Activity or WebView is paused (FR-004). The turn host owns the queue, the
+ * shared gate and the event log; this service owns the foreground lifetime,
+ * its bounded timer, and Stop/watchdog cancellation for chat, overlay and
+ * delivered remote runs.
  */
 class EmbeddedRunService : Service() {
     private val mainHandler = Handler(Looper.getMainLooper())

@@ -1,15 +1,17 @@
 package com.hopa.embed.link.remote
 
-import com.hopa.backend.wire.BackendEnvelope
 import com.hopa.backend.link.BackendLink
 import com.hopa.backend.link.FileFields
-import com.hopa.backend.link.TaskDraft
-import com.hopa.backend.wire.BackendReplies
 import com.hopa.backend.link.ProcessedTaskLog
+import com.hopa.backend.link.TaskDraft
+import com.hopa.backend.wire.BackendEnvelope
+import com.hopa.backend.wire.BackendReplies
 import com.hopa.contracts.error.ErrorCodes
 import com.hopa.contracts.error.HopaError
 import com.hopa.contracts.turn.TurnResult
 import com.hopa.observation.source.ScreenSourceDevice
+import com.hopa.runtime.RunGate
+import com.hopa.runtime.RunSource
 import com.hopa.stores.AppSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -18,8 +20,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import com.hopa.runtime.RunGate
-import com.hopa.runtime.RunSource
 
 /**
  * Runs a task the gateway delivered on the surface the person configured, then
@@ -27,14 +27,17 @@ import com.hopa.runtime.RunSource
  *
  * Ack comes first, always: even a locked, busy or surfaceless phone has to tell
  * the sender the frame arrived before it says anything else. Dedupe comes next,
- * then the shared run gate is awaited and claimed for the whole attempt so chat
- * or an overlay cannot start a second loop over the same screen; a delivery
- * that arrives while another run holds the gate waits behind it (003 FR-013).
- * The foreground service and [taskStarted] follow before the surface is
- * resolved, so the wake socket outlives a slow helper.
- * One deadline covers the resolve and the turn: the whole attempt stays inside
- * the foreground service's short-service window, and a timed-out turn still
- * sends its answer. [gate] keeps two remote deliveries from running at once.
+ * then [taskStarted] brackets the delivery from acceptance through the wait and
+ * run, so a background close or wake idle window cannot drop a waiting task.
+ * The shared run gate is awaited and claimed for the whole attempt so chat or
+ * an overlay cannot start a second loop over the same screen; a delivery that
+ * arrives while another run holds the gate waits behind it (003 FR-013), up to
+ * [gateWaitTimeoutMs], then answers the old retryable busy refusal. The
+ * foreground service starts only after the claim, before the surface is
+ * resolved, so the wake socket outlives a slow helper. One deadline covers the
+ * resolve and the turn: the whole attempt stays inside the foreground service's
+ * short-service window, and a timed-out turn still sends its answer. [gate]
+ * keeps two remote deliveries from running at once.
  */
 class RemoteTaskRunner(
     private val deviceId: () -> String,
@@ -44,7 +47,7 @@ class RemoteTaskRunner(
     private val contentKey: suspend () -> ByteArray?,
     private val surfaces: suspend (AppSettings) -> ScreenSourceDevice,
     private val screen: (AppSettings) -> RemoteScreenState,
-    private val runGate: com.hopa.runtime.RunGate,
+    private val runGate: RunGate,
     private val foreground: () -> Boolean,
     private val startService: () -> Unit,
     private val stopService: () -> Unit,
@@ -58,6 +61,7 @@ class RemoteTaskRunner(
     private val taskFinished: () -> Unit = {},
     private val runTimeoutMs: Long = DEFAULT_TIMEOUT_MS,
     private val surfaceTimeoutMs: Long = DEFAULT_SURFACE_TIMEOUT_MS,
+    private val gateWaitTimeoutMs: Long = DEFAULT_GATE_WAIT_TIMEOUT_MS,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val gate = Mutex()
@@ -85,25 +89,56 @@ class RemoteTaskRunner(
         if (processed.seen(id)) {
             return
         }
-        // A file handoff rides a sealed body next to the goal: download and save
-        // it instead of running a screen turn. A goal-only sealed task has no
-        // fileId and runs the normal loop.
-        val file = key?.let { TaskDraft.fileOf(it, task.body) }
-        if (file != null) {
-            handleFile(live, task, id, goal, file)
-            return
+        // Bracket the accepted delivery from acceptance, not just from the
+        // claim: while it waits on the gate the session must keep the wake
+        // socket open, and every exit (refusal, timeout, cancellation) must
+        // balance the bracket.
+        taskStarted()
+        try {
+            // A file handoff rides a sealed body next to the goal: download and
+            // save it instead of running a screen turn. A goal-only sealed task
+            // has no fileId and runs the normal loop.
+            val file = key?.let { TaskDraft.fileOf(it, task.body) }
+            if (file != null) {
+                handleFile(live, task, id, goal, file)
+                return
+            }
+            handleTurn(live, task, id, goal)
+        } catch (cancelled: CancellationException) {
+            // A cancelled waiter/run leaves no terminal frame; tell the sender
+            // so it can retry instead of holding an acked task with no answer.
+            withContext(NonCancellable) {
+                runCatching {
+                    live.send(BackendReplies.error(task, deviceId(), "E_DEVICE", CANCELLED, true))
+                }
+            }
+            throw cancelled
+        } finally {
+            taskFinished()
         }
+    }
+
+    private suspend fun handleTurn(
+        live: BackendLink,
+        task: BackendEnvelope,
+        id: String,
+        goal: String,
+    ) {
         // A chat turn, an overlay or an earlier delivery holds the phone: wait
         // for the shared gate instead of starting a second loop over the same
         // screen or refusing a task the sender already handed over.
-        awaitGate(goal)
+        if (!awaitGate(goal)) {
+            sendBusy(live, task)
+            return
+        }
         var claimed = false
+        var serviceStarted = false
         try {
             val startedAt = now()
+            serviceStarted = true
             // A refused foreground start leaves the run in this coroutine; the
             // deadline below still reports a budget error if it cannot finish.
             runCatching { startService() }
-            taskStarted()
             val current = settings()
             // `auto` may start the hidden helper, wait on it and connect again
             // before the screen answers at all. Without a cap that resolve holds
@@ -167,9 +202,10 @@ class RemoteTaskRunner(
             }
             throw cancelled
         } finally {
-            stopService()
+            if (serviceStarted) {
+                stopService()
+            }
             releaseSurface()
-            taskFinished()
             runGate.finish()
         }
     }
@@ -198,9 +234,6 @@ class RemoteTaskRunner(
             screenOn = state.screenOn,
             keyguardLocked = state.keyguardLocked,
             accessibilityOn = state.accessibilityOn,
-            // This runner already holds the claim, so the planner's own
-            // busy check would only see itself.
-            busy = false,
             accessibilityBound = state.accessibilityBound,
             lastError = surface.lastError,
         )
@@ -223,6 +256,10 @@ class RemoteTaskRunner(
         )
     }
 
+    private suspend fun sendBusy(live: BackendLink, task: BackendEnvelope) {
+        live.send(BackendReplies.error(task, deviceId(), "E_DEVICE", GATE_TIMEOUT, true))
+    }
+
     /**
      * One delivered file handoff: claim the phone, download, verify and save the
      * file, then answer. The reply mirrors the screen-turn path: `task.result`
@@ -237,11 +274,15 @@ class RemoteTaskRunner(
         goal: String,
         file: FileFields,
     ) {
-        awaitGate(goal)
+        if (!awaitGate(goal)) {
+            sendBusy(live, task)
+            return
+        }
         var claimed = false
+        var serviceStarted = false
         try {
+            serviceStarted = true
             runCatching { startService() }
-            taskStarted()
             gate.withLock {
                 if (!processed.claim(id)) {
                     return@withLock
@@ -281,8 +322,9 @@ class RemoteTaskRunner(
             }
             throw cancelled
         } finally {
-            stopService()
-            taskFinished()
+            if (serviceStarted) {
+                stopService()
+            }
             runGate.finish()
         }
     }
@@ -290,14 +332,18 @@ class RemoteTaskRunner(
     /**
      * Waits for the one shared run gate to free, then claims it for this
      * delivery (003 FR-013). The screen is not touched while waiting, and a
-     * lost race goes back to waiting rather than starting a second loop.
+     * lost race goes back to waiting rather than starting a second loop. A wait
+     * longer than [gateWaitTimeoutMs] gives up so the sender can retry.
      */
-    private suspend fun awaitGate(goal: String) {
+    private suspend fun awaitGate(goal: String): Boolean {
         while (true) {
-            runGate.state.first { !it.busy }
             if (runGate.claim(goal, RunSource.DELIVERY)) {
-                return
+                return true
             }
+            withTimeoutOrNull(gateWaitTimeoutMs) {
+                runGate.state.first { !it.busy }
+                true
+            } ?: return false
         }
     }
 
@@ -422,12 +468,22 @@ class RemoteTaskRunner(
          */
         const val DEFAULT_SURFACE_TIMEOUT_MS = 25_000L
 
+        /**
+         * How long a delivery may wait behind another holder of the shared
+         * gate. It matches the embedded turn deadline so a chat turn or
+         * overlay can finish first; past that the sender gets the old
+         * retryable busy refusal instead of an unbounded wait.
+         */
+        const val DEFAULT_GATE_WAIT_TIMEOUT_MS = 180_000L
+
         const val INVALID = "the task needs an id and a goal"
         const val OPEN_FAILED = "the task could not be opened"
         const val SAVED = "Saved the file."
         const val TIMEOUT = "the run did not finish in time"
         const val SURFACE_TIMEOUT = "the screen did not answer in time; send it again"
         const val APPROVAL_REFUSED = "a step needed your approval and was refused"
+        const val GATE_TIMEOUT = "the phone is busy with another task; send it again in a moment"
+        const val CANCELLED = "the task was stopped; send it again"
         const val NO_SCREEN =
             "I cannot reach your apps: open Running apps, turn on screen access, " +
                 "start the hidden screen, or pair your computer."

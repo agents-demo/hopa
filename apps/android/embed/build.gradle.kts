@@ -35,10 +35,12 @@ dependencies {
     // The shared turn wiring and backend link; no app types and none of the
     // excluded modules (bridge, board, spaces, local models, Compose UI, FCM,
     // Wear, Car). EngineContainer is public (FR-007): its constructor and methods
-    // expose these five modules' types, so consumers need them at compile time.
+    // expose these five modules' types, and the public backend link host exposes
+    // :backend types, so consumers need them at compile time (api).
     // The backend link path (session and remote task runtime) lives here too so
     // the engine owns the shared RunGate it claims (003 FR-013).
     api(project(":agent"))
+    api(project(":backend"))
     api(project(":catalog"))
     api(project(":contracts"))
     api(project(":decision"))
@@ -50,7 +52,6 @@ dependencies {
     implementation(project(":data"))
     implementation(project(":platform:approval"))
     implementation(project(":capabilities"))
-    implementation(project(":backend"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.android)

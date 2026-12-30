@@ -21,6 +21,7 @@ import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.ports.InstalledApp
 import com.hopa.stores.AppSettings
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -84,12 +85,16 @@ class RemoteTaskRunnerTest {
         val fixture = Fixture(locked = false, busy = true)
 
         val job = launch(Dispatchers.Default) { fixture.runner.handle(delivery("t-busy")) }
-        withTimeout(5_000) { while (fixture.link.frames.none { it.type == "task.ack" }) delay(10) }
+        withTimeout(5_000) {
+            while (fixture.link.frames.none { it.type == "task.ack" } || fixture.started == 0) delay(10)
+        }
         delay(100)
 
         assertEquals(listOf("task.ack"), fixture.link.frames.map { it.type })
         assertEquals(0, fixture.resolutions)
         assertEquals(0, fixture.runs)
+        assertEquals(1, fixture.started)
+        assertEquals(0, fixture.finished)
         // The flag belongs to the turn that was already running, not to this one.
         assertTrue(fixture.runGate.state.value.busy)
 
@@ -102,7 +107,49 @@ class RemoteTaskRunnerTest {
         )
         assertEquals(1, fixture.resolutions)
         assertEquals(1, fixture.runs)
+        assertEquals(1, fixture.started)
+        assertEquals(1, fixture.finished)
         assertFalse(fixture.runGate.state.value.busy)
+    }
+
+    @Test
+    fun `a wait longer than the gate timeout is refused as retryable`() = runBlocking {
+        val fixture = Fixture(locked = false, busy = true, gateWaitTimeoutMs = 100)
+
+        fixture.runner.handle(delivery("t-busy-timeout"))
+
+        assertEquals(listOf("task.ack", "task.error"), fixture.link.frames.map { it.type })
+        val error = fixture.link.frames[1]
+        assertEquals("E_DEVICE", error.body["code"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("true", error.body["retryable"]?.jsonPrimitive?.contentOrNull)
+        assertEquals(1, fixture.started)
+        assertEquals(1, fixture.finished)
+        assertEquals(0, fixture.runs)
+        assertEquals(0, fixture.resolutions)
+        // The other holder still owns the gate; the timed-out waiter did not release it.
+        assertTrue(fixture.runGate.state.value.busy)
+        assertTrue(fixture.log.claim("t-busy-timeout"))
+    }
+
+    @Test
+    fun `cancelling a task while it waits finishes the bracket and sends an error`() = runBlocking {
+        val fixture = Fixture(locked = false, busy = true)
+        val job = launch(Dispatchers.Default) { fixture.runner.handle(delivery("t-wait-cancel")) }
+        withTimeout(5_000) {
+            while (fixture.link.frames.none { it.type == "task.ack" } || fixture.started == 0) delay(10)
+        }
+
+        job.cancelAndJoin()
+
+        assertEquals(1, fixture.started)
+        assertEquals(1, fixture.finished)
+        assertTrue(fixture.runGate.state.value.busy)
+        assertEquals(listOf("task.ack", "task.error"), fixture.link.frames.map { it.type })
+        val error = fixture.link.frames[1]
+        assertEquals("E_DEVICE", error.body["code"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("true", error.body["retryable"]?.jsonPrimitive?.contentOrNull)
+        assertEquals(0, fixture.runs)
+        assertTrue(fixture.log.claim("t-wait-cancel"))
     }
 
     @Test
@@ -365,6 +412,9 @@ class RemoteTaskRunnerTest {
         assertTrue(fixture.log.claim("t-cancel"))
         assertFalse(fixture.runGate.state.value.busy)
         assertEquals(1, fixture.runs)
+        assertEquals(1, fixture.started)
+        assertEquals(1, fixture.finished)
+        assertEquals("E_DEVICE", fixture.link.frames.last().body["code"]?.jsonPrimitive?.contentOrNull)
     }
 
     @Test
@@ -467,6 +517,7 @@ private class Fixture(
     surface: suspend () -> ScreenSourceDevice = { accessibilitySurface() },
     private val result: TurnResult? = TurnResult("Done."),
     surfaceTimeoutMs: Long = 25_000L,
+    private val gateWaitTimeoutMs: Long = 25_000L,
     private val runOverride: (suspend () -> TurnResult?)? = null,
     contentKey: ByteArray? = null,
 ) {
@@ -478,14 +529,14 @@ private class Fixture(
         }
     }
     val events = mutableListOf<String>()
-    var runs = 0
-    var resolutions = 0
-    var approvals = 0
-    var started = 0
-    var finished = 0
-    var services = 0
-    var busySeen = false
-    var goalSeen = ""
+    @Volatile var runs = 0
+    @Volatile var resolutions = 0
+    @Volatile var approvals = 0
+    @Volatile var started = 0
+    @Volatile var finished = 0
+    @Volatile var services = 0
+    @Volatile var busySeen = false
+    @Volatile var goalSeen = ""
 
     val runner = RemoteTaskRunner(
         deviceId = { "d1" },
@@ -528,11 +579,12 @@ private class Fixture(
         },
         taskFinished = { finished += 1 },
         surfaceTimeoutMs = surfaceTimeoutMs,
+        gateWaitTimeoutMs = gateWaitTimeoutMs,
     )
 }
 
 private class RecordingLink : BackendLink {
-    val frames = mutableListOf<BackendEnvelope>()
+    val frames = CopyOnWriteArrayList<BackendEnvelope>()
     override val state = MutableStateFlow<BackendState>(BackendState.Disconnected)
     override var onTask: (suspend (BackendEnvelope) -> Unit)? = null
     override var onApproval: (suspend (BackendEnvelope) -> Unit)? = null

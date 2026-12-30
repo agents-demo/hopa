@@ -149,6 +149,10 @@ internal class EmbeddedTurnHost(
     }
 
     fun stopAll() {
+        // Stop is one request for whoever currently owns the phone: a chat job
+        // is cancelled below, and an overlay or delivered remote run observes
+        // the shared gate's cancel flag between steps (003 FR-013).
+        runGate.cancel()
         val queuedToStop = mutableListOf<TurnRecord>()
         var activeJob: Job? = null
         synchronized(lock) {

@@ -18,7 +18,6 @@ import com.hopa.embed.link.session.BackendSession
 import com.hopa.runtime.RunGate
 import com.hopa.stores.AppSettings
 import com.hopa.stores.SettingsRepository
-import java.util.Base64
 
 /**
  * The embedded engine's one backend link path: the gateway session, the
@@ -73,7 +72,7 @@ class EmbeddedBackendLink internal constructor(
     val sentTasks = RemoteTaskSender(
         deviceId = { session.deviceId },
         link = { session.currentLink() },
-        contentKey = { contentKey(settings) },
+        contentKey = { BackendContentKey.of(settings) },
     )
 
     /** A task delivered by the gateway runs on the configured surface. */
@@ -82,13 +81,19 @@ class EmbeddedBackendLink internal constructor(
         link = { session.currentLink() },
         processed = processed,
         settings = { currentSettings() },
-        contentKey = { contentKey(settings) },
+        contentKey = { BackendContentKey.of(settings) },
         surfaces = { current -> ports.surfaces(current) },
         screen = { current -> ports.screen(current) },
         runGate = runGate,
         foreground = { ports.foreground() },
-        startService = startService,
-        stopService = stopService,
+        startService = {
+            runCatching { ports.remoteRunStatus(true, STARTING_LINE) }
+            startService()
+        },
+        stopService = {
+            runCatching { ports.remoteRunStatus(false, "") }
+            stopService()
+        },
         postApproval = { ports.postApproval() },
         releaseSurface = { ports.releaseSurface() },
         run = run,
@@ -120,9 +125,6 @@ class EmbeddedBackendLink internal constructor(
     }
 
     internal companion object {
-        private suspend fun contentKey(settings: SettingsRepository): ByteArray? =
-            runCatching { Base64.getDecoder().decode(settings.backendContentKey()) }
-                .getOrNull()
-                ?.takeIf { it.size == 32 }
+        const val STARTING_LINE = "Starting…"
     }
 }

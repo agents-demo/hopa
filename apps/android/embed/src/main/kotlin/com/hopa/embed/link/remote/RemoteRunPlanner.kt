@@ -18,7 +18,6 @@ object RemoteRunPlanner {
         screenOn: Boolean,
         keyguardLocked: Boolean,
         accessibilityOn: Boolean,
-        busy: Boolean,
         accessibilityBound: Boolean = false,
         lastError: String = "",
     ): RemoteRunPlan {
@@ -51,14 +50,8 @@ object RemoteRunPlanner {
         if (!accessibilityBound) {
             return RemoteRunPlan.Refuse("E_CAPABILITY", CAPABILITY_UNBOUND, false)
         }
-        if (busy) {
-            return busyRefusal()
-        }
         return RemoteRunPlan.Run
     }
-
-    /** The refusal for a phone that is already running another turn. */
-    fun busyRefusal(): RemoteRunPlan.Refuse = RemoteRunPlan.Refuse("E_DEVICE", BUSY, true)
 
     /** The setup sentence, plus why the surfaces that were tried said no. */
     private fun noSurface(lastError: String): String =
@@ -66,7 +59,6 @@ object RemoteRunPlanner {
 
     private const val LOCKED = "phone is locked; send it again when you pick it up"
     private const val SCREEN_OFF = "the screen is off; send it again when you pick it up"
-    private const val BUSY = "the phone is busy with another task; send it again in a moment"
     private const val CAPABILITY_OFF = "screen control is off; turn on HOPA's screen access"
     private const val CAPABILITY_UNBOUND =
         "screen access is on but not connected - open HOPA once"

@@ -32,6 +32,7 @@ import com.hopa.runlog.trail.InMemoryDecisionTrail
 import com.hopa.runtime.RunGate
 import com.hopa.runtime.RunSource
 import com.hopa.stores.AppSettings
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -87,6 +88,21 @@ class EmbeddedRemoteTaskTest {
                 return ModelReply(done("first"))
             }
             return ModelReply(done("second"))
+        }
+    }
+
+    private class HeldTapModel : ModelPort {
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        private val calls = AtomicInteger()
+
+        override suspend fun complete(request: ModelRequest): ModelReply {
+            if (calls.getAndIncrement() == 0) {
+                entered.complete(Unit)
+                release.await()
+                return ModelReply("""{"kind":"ui.tap","ref":"e1"}""")
+            }
+            return ModelReply(done("Done."))
         }
     }
 
@@ -308,7 +324,9 @@ class EmbeddedRemoteTaskTest {
 
             assertEquals(listOf("task.ack"), fixture.link.frames.map { it.type })
             assertEquals(0, fixture.surfaces.get())
-            assertEquals(0, fixture.started.get())
+            // Acceptance brackets the wait with taskStarted, not the claim.
+            assertEquals(1, fixture.started.get())
+            assertEquals(0, fixture.finished.get())
             assertTrue(fixture.host.isBusy)
 
             fixture.gate.finish()
@@ -320,6 +338,7 @@ class EmbeddedRemoteTaskTest {
             )
             assertEquals(1, fixture.surfaces.get())
             assertEquals(1, fixture.started.get())
+            assertEquals(1, fixture.finished.get())
             assertFalse(fixture.host.isBusy)
         } finally {
             fixture.close()
@@ -344,6 +363,8 @@ class EmbeddedRemoteTaskTest {
 
             assertEquals(1, model.calls.get())
             assertEquals(0, fixture.surfaces.get())
+            assertEquals(1, fixture.started.get())
+            assertEquals(0, fixture.finished.get())
             assertEquals(listOf("task.ack"), fixture.link.frames.map { it.type })
             assertTrue(listener.done.isEmpty())
 
@@ -357,6 +378,7 @@ class EmbeddedRemoteTaskTest {
                 "second",
                 fixture.link.frames.last().body["summary"]?.jsonPrimitive?.contentOrNull,
             )
+            assertEquals(1, fixture.finished.get())
             assertFalse(fixture.gate.state.value.busy)
         } finally {
             fixture.close()
@@ -396,6 +418,35 @@ class EmbeddedRemoteTaskTest {
                 "first",
                 fixture.link.frames.last().body["summary"]?.jsonPrimitive?.contentOrNull,
             )
+            assertFalse(fixture.gate.state.value.busy)
+            assertFalse(fixture.host.isBusy)
+        } finally {
+            fixture.close()
+        }
+    }
+
+    @Test
+    fun `stopping the embedded run service cancels a delivered remote run`() = runBlocking {
+        val model = HeldTapModel()
+        val fixture = Fixture(model = model)
+        try {
+            val job = fixture.scope.launch { fixture.runner.handle(delivery("t-stop")) }
+            model.entered.await()
+            assertTrue(fixture.gate.state.value.busy)
+            assertEquals(RunSource.DELIVERY, fixture.gate.state.value.source)
+
+            fixture.host.stopAll()
+            assertTrue(fixture.gate.isCancelled())
+            model.release.complete(Unit)
+            withTimeout(5_000) { job.join() }
+
+            assertEquals(0, fixture.device.taps.size)
+            assertEquals(
+                "Stopped.",
+                fixture.link.frames.last().body["summary"]?.jsonPrimitive?.contentOrNull,
+            )
+            assertEquals(1, fixture.started.get())
+            assertEquals(1, fixture.finished.get())
             assertFalse(fixture.gate.state.value.busy)
             assertFalse(fixture.host.isBusy)
         } finally {
@@ -458,7 +509,7 @@ class EmbeddedRemoteTaskTest {
 }
 
 private class RecordingLink : BackendLink {
-    val frames = mutableListOf<BackendEnvelope>()
+    val frames = CopyOnWriteArrayList<BackendEnvelope>()
     override val state = MutableStateFlow<BackendState>(BackendState.Disconnected)
     override var onTask: (suspend (BackendEnvelope) -> Unit)? = null
     override var onApproval: (suspend (BackendEnvelope) -> Unit)? = null

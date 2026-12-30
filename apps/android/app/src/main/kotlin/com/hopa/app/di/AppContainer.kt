@@ -568,10 +568,16 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             screen = { current -> Surfaces.state(this, current) },
             releaseSurface = { Surfaces.release() },
             onSyncChanged = { sync.onRemoteChanged() },
+            tokenBudget = tokenBudget,
         ).build()
     }
 
-    /** The embedded HOPA engine, sharing this app's run gate and approval sheet. */
+    /**
+     * The embedded HOPA engine, sharing this app's run gate and approval sheet.
+     * One UiApprovalGateway serializes questions across chat, overlay and remote
+     * approvals; T216 must device-check that a queued question does not time out
+     * behind a long chat/overlay approval (003 FR-013 approval UX risk).
+     */
     private val embeddedEngine: HopaEngine by lazy {
         HopaEngine.get(
             context = context,

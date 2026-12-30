@@ -25,7 +25,6 @@ class ScreenAccessTest {
                 screenOn = true,
                 keyguardLocked = false,
                 accessibilityOn = true,
-                busy = false,
                 accessibilityBound = true,
             ),
         )
@@ -39,7 +38,6 @@ class ScreenAccessTest {
             screenOn = true,
             keyguardLocked = false,
             accessibilityOn = true,
-            busy = false,
             accessibilityBound = false,
         )
 
@@ -58,7 +56,6 @@ class ScreenAccessTest {
             screenOn = true,
             keyguardLocked = false,
             accessibilityOn = false,
-            busy = false,
             accessibilityBound = false,
         )
 
@@ -74,7 +71,6 @@ class ScreenAccessTest {
             screenOn = true,
             keyguardLocked = false,
             accessibilityOn = false,
-            busy = false,
             accessibilityBound = false,
             lastError = "background timed out after 8000 ms",
         )
