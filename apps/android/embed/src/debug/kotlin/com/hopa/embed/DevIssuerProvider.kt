@@ -24,46 +24,49 @@ class DevIssuerProvider(private val baseUrl: String) : AssertionProvider {
         .build()
 
     override fun assertion(): String {
-        val url = try {
-            baseUrl.trim().trimEnd('/') + PATH
-        } catch (_: Exception) {
-            throw IllegalStateException("dev issuer is not configured")
-        }
-        val request = try {
-            Request.Builder()
-                .url(url)
-                .post(BODY.toRequestBody(JSON))
-                .build()
-        } catch (_: Exception) {
-            throw IllegalStateException("dev issuer is not configured")
-        }
-        val text = try {
-            client.newCall(request).execute().use { response ->
-                val body = try {
-                    response.body?.string().orEmpty()
-                } catch (_: IOException) {
-                    throw IllegalStateException("dev issuer unreachable")
-                }
-                if (!response.isSuccessful) {
-                    throw IllegalStateException("dev issuer refused: HTTP ${response.code}")
-                }
-                body
-            }
-        } catch (error: IllegalStateException) {
-            throw error
+        val request = buildRequest()
+            ?: throw IllegalStateException("dev issuer is not configured")
+        val response = try {
+            client.newCall(request).execute()
         } catch (_: IOException) {
             throw IllegalStateException("dev issuer unreachable")
         } catch (_: Exception) {
             throw IllegalStateException("dev issuer failed")
         }
-        val assertion = try {
-            val payload = HopaJson.element.parseToJsonElement(text).jsonObject
-            val value = payload["assertion"] as? JsonPrimitive
-            value?.takeIf { it.isString }?.contentOrNull?.takeIf { it.isNotBlank() }
+        response.use { answer ->
+            val text = try {
+                answer.body?.string().orEmpty()
+            } catch (_: IOException) {
+                throw IllegalStateException("dev issuer unreachable")
+            } catch (_: Exception) {
+                throw IllegalStateException("dev issuer failed")
+            }
+            if (!answer.isSuccessful) {
+                throw IllegalStateException("dev issuer refused: HTTP ${answer.code}")
+            }
+            return parseAssertion(text)
+                ?: throw IllegalStateException("dev issuer returned an invalid assertion")
+        }
+    }
+
+    private fun buildRequest(): Request? {
+        val url = baseUrl.trim().trimEnd('/') + PATH
+        return try {
+            Request.Builder()
+                .url(url)
+                .post(BODY.toRequestBody(JSON))
+                .build()
         } catch (_: Exception) {
             null
-        } ?: throw IllegalStateException("dev issuer returned an invalid assertion")
-        return assertion
+        }
+    }
+
+    private fun parseAssertion(text: String): String? = try {
+        val payload = HopaJson.element.parseToJsonElement(text).jsonObject
+        val value = payload["assertion"] as? JsonPrimitive
+        value?.takeIf { it.isString }?.contentOrNull?.takeIf { it.isNotBlank() }
+    } catch (_: Exception) {
+        null
     }
 
     private companion object {

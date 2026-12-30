@@ -463,6 +463,75 @@ class BackendSessionTest {
         }
     }
 
+    @Test
+    fun `a new identity stored during a run opens after the run finishes`() = runBlocking {
+        val settings = FakeSettings().paired("ws://x/v1/gateway")
+        val links = CopyOnWriteArrayList<FakeLink>()
+        val session = session(settings, linkFactory = { credentials, _, _, pushToken, refresh ->
+            FakeLink(credentials, pushToken, refresh).also { links += it }
+        })
+        try {
+            session.onForeground()
+            withTimeout(WAIT_MS) {
+                while (links.isEmpty() || !links.first().started) delay(10)
+            }
+            session.taskStarted()
+            settings.seed(
+                url = "ws://x/v1/gateway",
+                device = "d2",
+                group = "h1",
+                accessToken = "a2",
+                refreshToken = "r2",
+                privateKey = "key2",
+            )
+            delay(150)
+            assertEquals(1, links.size)
+            assertFalse(links.first().stopped)
+
+            session.taskFinished()
+            withTimeout(WAIT_MS) {
+                while (links.size < 2 || !links[1].started) delay(10)
+            }
+            assertTrue(links[0].stopped)
+            assertEquals("d2", links[1].credentials.deviceId)
+        } finally {
+            session.disconnect()
+        }
+    }
+
+    @Test
+    fun `onSignedIn and the observer open only one new link`() = runBlocking {
+        val settings = FakeSettings().paired("ws://x/v1/gateway")
+        val links = CopyOnWriteArrayList<FakeLink>()
+        val session = session(settings, linkFactory = { credentials, _, _, pushToken, refresh ->
+            FakeLink(credentials, pushToken, refresh).also { links += it }
+        })
+        try {
+            session.onForeground()
+            withTimeout(WAIT_MS) {
+                while (links.isEmpty() || !links.first().started) delay(10)
+            }
+            settings.seed(
+                url = "ws://x/v1/gateway",
+                device = "d2",
+                group = "h1",
+                accessToken = "a2",
+                refreshToken = "r2",
+                privateKey = "key2",
+            )
+            session.onSignedIn()
+            withTimeout(WAIT_MS) {
+                while (links.size < 2 || !links[1].started) delay(10)
+            }
+            delay(250)
+            assertEquals(2, links.size)
+            assertTrue(links[0].stopped)
+            assertEquals("d2", links[1].credentials.deviceId)
+        } finally {
+            session.disconnect()
+        }
+    }
+
     private companion object {
         const val TRACE = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
     }

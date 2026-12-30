@@ -84,6 +84,7 @@ class EmbeddedBackendLink internal constructor(
         deviceName = deviceName,
         pushToken = { ports.pushToken.current() },
         refreshAccessToken = { session.refreshAccessToken() },
+        credentialGate = session.credentialGate,
         exchangeFactory = exchangeFactory,
         keyWrapFactory = keyWrapFactory,
         dispatcher = authDispatcher,

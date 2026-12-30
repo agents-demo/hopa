@@ -123,6 +123,12 @@ internal object SessionFixtures {
         private var privateKey = ""
         private var contentKey = ""
 
+        @Volatile
+        var afterSetAccessToken: (suspend () -> Unit)? = null
+
+        @Volatile
+        var failClearBackend: Boolean = false
+
         fun seed(
             url: String,
             device: String,
@@ -157,7 +163,10 @@ internal object SessionFixtures {
         override suspend fun bridgeRefresh(): String = ""
         override suspend fun setBridgeRefresh(value: String) = Unit
         override suspend fun backendAccessToken(): String = access
-        override suspend fun setBackendAccessToken(value: String) { access = value }
+        override suspend fun setBackendAccessToken(value: String) {
+            access = value
+            afterSetAccessToken?.invoke()
+        }
         override suspend fun backendRefreshToken(): String = refresh
         override suspend fun setBackendRefreshToken(value: String) { refresh = value }
         override suspend fun backendPrivateKey(): String = privateKey
@@ -166,6 +175,7 @@ internal object SessionFixtures {
         override suspend fun setBackendContentKey(value: String) { contentKey = value }
 
         override suspend fun clearBackend() {
+            if (failClearBackend) throw IllegalStateException("clear failed")
             access = ""
             refresh = ""
             privateKey = ""

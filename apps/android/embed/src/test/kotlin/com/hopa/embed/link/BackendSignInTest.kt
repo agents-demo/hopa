@@ -4,6 +4,7 @@ import com.hopa.approval.UiApprovalGateway
 import com.hopa.backend.crypto.KeyWrap
 import com.hopa.backend.crypto.KeyWrapClient
 import com.hopa.backend.link.ProcessedTaskLog
+import com.hopa.backend.pairing.BackendPairing
 import com.hopa.backend.pairing.BackendUrls
 import com.hopa.backend.pairing.ExchangeClient
 import com.hopa.backend.pairing.X25519Keys
@@ -13,8 +14,10 @@ import com.hopa.embed.AssertionProvider
 import com.hopa.embed.BackendConfig
 import com.hopa.embed.BackendStatus
 import com.hopa.embed.link.remote.RemoteFileOutcome
+import com.hopa.embed.link.session.BackendIdentity
 import com.hopa.embed.link.session.PushTokenSource
 import com.hopa.embed.link.session.SessionFixtures
+import com.hopa.embed.link.session.TokenRefresh
 import com.hopa.runtime.RunGate
 import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
@@ -24,10 +27,15 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.logging.Handler
 import java.util.logging.LogRecord
 import java.util.logging.Logger
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -53,7 +61,8 @@ class BackendSignInTest {
         onSignedOut: suspend () -> Unit = {},
         deviceName: String = "Pixel 8",
         pushToken: () -> String? = { "push-token-secret" },
-        refresh: suspend () -> String? = { null },
+        refresh: suspend () -> TokenRefresh = { TokenRefresh.Refused },
+        credentialGate: Mutex = Mutex(),
         pollIntervalMs: Long = 10L,
         dispatcher: CoroutineDispatcher = Dispatchers.IO,
     ) = BackendSignIn(
@@ -63,6 +72,7 @@ class BackendSignInTest {
         deviceName = deviceName,
         pushToken = pushToken,
         refreshAccessToken = refresh,
+        credentialGate = credentialGate,
         exchangeFactory = { ExchangeClient(it) },
         keyWrapFactory = { KeyWrapClient(it) },
         dispatcher = dispatcher,
@@ -308,15 +318,13 @@ class BackendSignInTest {
 
             auth.signOut()
             assertEquals(BackendStatus.SIGNED_OUT, auth.status())
-            awaitCondition {
-                settings.backendAccessToken().isBlank() &&
-                    settings.backendRefreshToken().isBlank() &&
-                    settings.backendPrivateKey().isBlank() &&
-                    settings.backendContentKey().isBlank() &&
-                    settings.snapshot.backendDeviceId.isBlank() &&
-                    settings.snapshot.backendGroupId.isBlank() &&
-                    signedOut.get() == 1
-            }
+            assertEquals("", settings.backendAccessToken())
+            assertEquals("", settings.backendRefreshToken())
+            assertEquals("", settings.backendPrivateKey())
+            assertEquals("", settings.backendContentKey())
+            assertEquals("", settings.snapshot.backendDeviceId)
+            assertEquals("", settings.snapshot.backendGroupId)
+            assertEquals(1, signedOut.get())
             delay(100)
             val afterCancel = getCalls.get()
             delay(100)
@@ -515,15 +523,13 @@ class BackendSignInTest {
         awaitCondition { auth.status() == BackendStatus.SIGNED_IN(keyHeld = true) }
         auth.signOut()
         assertEquals(BackendStatus.SIGNED_OUT, auth.status())
-        awaitCondition {
-            settings.backendAccessToken().isBlank() &&
-                settings.backendRefreshToken().isBlank() &&
-                settings.backendPrivateKey().isBlank() &&
-                settings.backendContentKey().isBlank() &&
-                settings.snapshot.backendDeviceId.isBlank() &&
-                signedOut.get() == 1
-        }
+        assertEquals("", settings.backendAccessToken())
+        assertEquals("", settings.backendRefreshToken())
+        assertEquals("", settings.backendPrivateKey())
+        assertEquals("", settings.backendContentKey())
+        assertEquals("", settings.snapshot.backendDeviceId)
         assertEquals("", settings.snapshot.backendGroupId)
+        assertEquals(1, signedOut.get())
     }
 
     @Test
@@ -663,12 +669,832 @@ class BackendSignInTest {
             assertEquals("link-push-token", bodies.single().string("pushToken"))
             assertEquals("d2", settings.snapshot.backendDeviceId)
             link.auth.signOut()
-            awaitCondition { settings.backendAccessToken().isBlank() }
             assertEquals(BackendStatus.SIGNED_OUT, link.auth.status())
+            assertEquals("", settings.backendAccessToken())
+            assertEquals("", settings.backendRefreshToken())
             assertEquals("", settings.backendPrivateKey())
+            assertEquals("", settings.backendContentKey())
+            assertEquals("", settings.snapshot.backendDeviceId)
         } finally {
             link.auth.signOut()
             link.session.disconnect()
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `same-account re-sign-in keeps the content key and posts a self-wrap`() = runBlocking {
+        val originalKey = ByteArray(32) { index -> (index + 10).toByte() }
+        val exchangeBodies = CopyOnWriteArrayList<JsonObject>()
+        val wrapBodies = CopyOnWriteArrayList<JsonObject>()
+        val authHeaders = CopyOnWriteArrayList<String?>()
+        val getCalls = AtomicInteger()
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.method == "POST" && request.path == "/v1/session/exchange") {
+                    exchangeBodies += jsonBody(request)
+                    return MockResponse().setResponseCode(200)
+                        .setBody(
+                            exchangeResponse(
+                                provisioned = false,
+                                keyState = "waiting",
+                                deviceId = "d-new",
+                                groupId = "h1",
+                                suffix = "new",
+                            ),
+                        )
+                }
+                if (request.method == "POST" && request.path == "/v1/personal-key-wraps") {
+                    wrapBodies += jsonBody(request)
+                    authHeaders += request.getHeader("Authorization")
+                    return MockResponse().setResponseCode(200)
+                        .setBody("""{"deviceId":"d-new","wrapperDeviceId":"d-new"}""")
+                }
+                if (request.method == "GET" && request.path == "/v1/personal-key-wraps") {
+                    getCalls.incrementAndGet()
+                    return MockResponse().setResponseCode(404).setBody("""{"code":"E_KEY"}""")
+                }
+                return MockResponse().setResponseCode(404)
+            }
+        }
+        server.start()
+        try {
+            val settings = SessionFixtures.FakeSettings().paired(server.url("/v1/gateway").toString())
+            settings.setBackendContentKey(Base64.getEncoder().encodeToString(originalKey))
+            val auth = auth(settings)
+            auth.configure(
+                BackendConfig(
+                    baseUrl = server.url("/").toString(),
+                    assertions = AssertionProvider { "assertion-resign-secret" },
+                ),
+            )
+            val callbacks = CopyOnWriteArrayList<BackendStatus>()
+            auth.signIn { callbacks += it }
+            awaitCondition { callbacks.lastOrNull() == BackendStatus.SIGNED_IN(keyHeld = true) }
+            assertEquals(BackendStatus.SIGNED_IN(keyHeld = true), auth.status())
+            assertEquals(listOf(BackendStatus.SIGNED_IN(keyHeld = true)), callbacks.toList())
+            assertEquals(1, exchangeBodies.size)
+            assertNull(exchangeBodies.single()["selfWrappedKey"])
+            assertEquals(1, wrapBodies.size)
+            assertEquals("d-new", wrapBodies.single().string("deviceId"))
+            assertEquals("Bearer access-secret-token-new", authHeaders.single())
+            assertEquals(0, getCalls.get())
+            assertEquals("access-secret-token-new", settings.backendAccessToken())
+            assertEquals("refresh-secret-token-new", settings.backendRefreshToken())
+            assertEquals("d-new", settings.snapshot.backendDeviceId)
+            assertArrayEquals(originalKey, Base64.getDecoder().decode(settings.backendContentKey()))
+            val publicKey = Base64.getUrlDecoder().decode(exchangeBodies.single().string("publicKey")!!)
+            val wrapped = Base64.getUrlDecoder().decode(wrapBodies.single().string("wrappedKey")!!)
+            val storedPrivate = Base64.getDecoder().decode(settings.backendPrivateKey())
+            assertArrayEquals(
+                originalKey,
+                KeyWrap.unwrapByDevice(wrapped, publicKey, storedPrivate),
+            )
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `same-account re-sign-in wrap failure keeps the content key and can retry`() = runBlocking {
+        val originalKey = ByteArray(32) { index -> (index + 20).toByte() }
+        val exchanges = AtomicInteger()
+        val wraps = AtomicInteger()
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.method == "POST" && request.path == "/v1/session/exchange") {
+                    jsonBody(request)
+                    val number = exchanges.incrementAndGet()
+                    return MockResponse().setResponseCode(200)
+                        .setBody(
+                            exchangeResponse(
+                                provisioned = false,
+                                keyState = "waiting",
+                                deviceId = "d-new-$number",
+                                groupId = "h1",
+                                suffix = "new-$number",
+                            ),
+                        )
+                }
+                if (request.method == "POST" && request.path == "/v1/personal-key-wraps") {
+                    jsonBody(request)
+                    return if (wraps.incrementAndGet() == 1) {
+                        MockResponse().setResponseCode(503)
+                    } else {
+                        MockResponse().setResponseCode(200)
+                            .setBody("""{"deviceId":"d-new-2","wrapperDeviceId":"d-new-2"}""")
+                    }
+                }
+                return MockResponse().setResponseCode(404)
+            }
+        }
+        server.start()
+        try {
+            val settings = SessionFixtures.FakeSettings().paired(server.url("/v1/gateway").toString())
+            settings.setBackendContentKey(Base64.getEncoder().encodeToString(originalKey))
+            val auth = auth(settings)
+            auth.configure(
+                BackendConfig(
+                    baseUrl = server.url("/").toString(),
+                    assertions = AssertionProvider { "assertion-resign-wrap-fail-secret" },
+                ),
+            )
+            val callbacks = CopyOnWriteArrayList<BackendStatus>()
+            auth.signIn { callbacks += it }
+            awaitCondition { callbacks.lastOrNull() == BackendStatus.OFFLINE }
+            assertEquals(BackendStatus.OFFLINE, auth.status())
+            assertEquals("d-new-1", settings.snapshot.backendDeviceId)
+            assertEquals("access-secret-token-new-1", settings.backendAccessToken())
+            assertArrayEquals(originalKey, Base64.getDecoder().decode(settings.backendContentKey()))
+
+            val retryCallbacks = CopyOnWriteArrayList<BackendStatus>()
+            auth.signIn { retryCallbacks += it }
+            awaitCondition { retryCallbacks.lastOrNull() == BackendStatus.SIGNED_IN(keyHeld = true) }
+            assertEquals(BackendStatus.SIGNED_IN(keyHeld = true), auth.status())
+            assertEquals("d-new-2", settings.snapshot.backendDeviceId)
+            assertArrayEquals(originalKey, Base64.getDecoder().decode(settings.backendContentKey()))
+            assertEquals(2, wraps.get())
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `different-group sign-in does not reuse the old content key`() = runBlocking {
+        val oldKey = ByteArray(32) { index -> (index + 30).toByte() }
+        val exchangeBodies = CopyOnWriteArrayList<JsonObject>()
+        val wrapPosts = AtomicInteger()
+        val getCalls = AtomicInteger()
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.method == "POST" && request.path == "/v1/session/exchange") {
+                    exchangeBodies += jsonBody(request)
+                    return MockResponse().setResponseCode(200)
+                        .setBody(
+                            exchangeResponse(
+                                provisioned = false,
+                                keyState = "waiting",
+                                deviceId = "d-other",
+                                groupId = "h2",
+                                suffix = "other",
+                            ),
+                        )
+                }
+                if (request.method == "POST" && request.path == "/v1/personal-key-wraps") {
+                    jsonBody(request)
+                    wrapPosts.incrementAndGet()
+                    return MockResponse().setResponseCode(200)
+                        .setBody("""{"deviceId":"d-other"}""")
+                }
+                if (request.method == "GET" && request.path == "/v1/personal-key-wraps") {
+                    getCalls.incrementAndGet()
+                    return MockResponse().setResponseCode(404).setBody("""{"code":"E_KEY"}""")
+                }
+                return MockResponse().setResponseCode(404)
+            }
+        }
+        server.start()
+        try {
+            val settings = SessionFixtures.FakeSettings().paired(server.url("/v1/gateway").toString())
+            settings.setBackendContentKey(Base64.getEncoder().encodeToString(oldKey))
+            val auth = auth(settings, pollIntervalMs = 20L)
+            auth.configure(
+                BackendConfig(
+                    baseUrl = server.url("/").toString(),
+                    assertions = AssertionProvider { "assertion-different-group-secret" },
+                ),
+            )
+            val callbacks = CopyOnWriteArrayList<BackendStatus>()
+            auth.signIn { callbacks += it }
+            awaitCondition { callbacks.lastOrNull() == BackendStatus.SIGNED_IN(keyHeld = false) }
+            awaitCondition { getCalls.get() >= 1 }
+            assertEquals("", settings.backendContentKey())
+            assertEquals(0, wrapPosts.get())
+            assertEquals(BackendStatus.SIGNED_IN(keyHeld = false), auth.status())
+            auth.signOut()
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `cancelling a sign-in mid-persist finishes the whole credential tuple`() = runBlocking {
+        val exchangeCalls = AtomicInteger()
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                jsonBody(request)
+                return if (exchangeCalls.incrementAndGet() == 1) {
+                    MockResponse().setResponseCode(200)
+                        .setBody(
+                            exchangeResponse(
+                                provisioned = false,
+                                keyState = "waiting",
+                                deviceId = "dA",
+                                groupId = "h1",
+                                suffix = "A",
+                            ),
+                        )
+                } else {
+                    MockResponse().setResponseCode(401).setBody("""{"code":"E_AUTH"}""")
+                }
+            }
+        }
+        server.start()
+        try {
+            val settings = SessionFixtures.FakeSettings()
+            val entered = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val blocked = AtomicBoolean(false)
+            settings.afterSetAccessToken = {
+                if (settings.backendAccessToken() == "access-secret-token-A" && blocked.compareAndSet(false, true)) {
+                    entered.complete(Unit)
+                    release.await()
+                }
+            }
+            val auth = auth(settings)
+            auth.configure(
+                BackendConfig(
+                    baseUrl = server.url("/").toString(),
+                    assertions = AssertionProvider { "assertion-mid-persist-secret" },
+                ),
+            )
+            val firstCallbacks = CopyOnWriteArrayList<BackendStatus>()
+            auth.signIn { firstCallbacks += it }
+            withTimeout(5_000) { entered.await() }
+            val secondCallbacks = CopyOnWriteArrayList<BackendStatus>()
+            auth.signIn { secondCallbacks += it }
+            awaitCondition { secondCallbacks.lastOrNull() == BackendStatus.ERROR("E_AUTH") }
+            release.complete(Unit)
+            awaitCondition {
+                settings.backendRefreshToken() == "refresh-secret-token-A" &&
+                    settings.snapshot.backendDeviceId == "dA"
+            }
+            assertEquals("access-secret-token-A", settings.backendAccessToken())
+            assertEquals("refresh-secret-token-A", settings.backendRefreshToken())
+            assertEquals("dA", settings.snapshot.backendDeviceId)
+            assertEquals("h1", settings.snapshot.backendGroupId)
+            assertTrue(settings.backendPrivateKey().isNotBlank())
+            assertEquals("", settings.backendContentKey())
+            assertTrue(settings.snapshot.backendCredentialEpoch > 0)
+            assertTrue(firstCallbacks.none { it is BackendStatus.SIGNED_IN })
+            assertEquals(BackendStatus.ERROR("E_AUTH"), auth.status())
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `sign-out during an in-flight sign-in persist clears everything before returning`() = runBlocking {
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                jsonBody(request)
+                return MockResponse().setResponseCode(200)
+                    .setBody(
+                        exchangeResponse(
+                            provisioned = false,
+                            keyState = "waiting",
+                            deviceId = "d-persist",
+                            groupId = "h1",
+                            suffix = "persist",
+                        ),
+                    )
+            }
+        }
+        server.start()
+        try {
+            val settings = SessionFixtures.FakeSettings()
+            val entered = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val blocked = AtomicBoolean(false)
+            settings.afterSetAccessToken = {
+                if (settings.backendAccessToken() == "access-secret-token-persist" &&
+                    blocked.compareAndSet(false, true)
+                ) {
+                    entered.complete(Unit)
+                    release.await()
+                }
+            }
+            val signedOut = AtomicInteger()
+            val auth = auth(settings, onSignedOut = { signedOut.incrementAndGet() })
+            auth.configure(
+                BackendConfig(
+                    baseUrl = server.url("/").toString(),
+                    assertions = AssertionProvider { "assertion-signout-persist-secret" },
+                ),
+            )
+            auth.signIn {}
+            withTimeout(5_000) { entered.await() }
+            val out = async(Dispatchers.IO) { auth.signOut() }
+            delay(50)
+            release.complete(Unit)
+            withTimeout(5_000) { out.await() }
+            assertEquals(BackendStatus.SIGNED_OUT, auth.status())
+            assertEquals("", settings.backendAccessToken())
+            assertEquals("", settings.backendRefreshToken())
+            assertEquals("", settings.backendPrivateKey())
+            assertEquals("", settings.backendContentKey())
+            assertEquals("", settings.snapshot.backendDeviceId)
+            assertEquals("", settings.snapshot.backendGroupId)
+            assertEquals(1, signedOut.get())
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `unexpected local errors map to E_INTERNAL`() = runBlocking {
+        val settings = SessionFixtures.FakeSettings()
+        val auth = auth(settings)
+        auth.configure(
+            BackendConfig(
+                baseUrl = "not a url",
+                assertions = AssertionProvider { "assertion-internal-secret" },
+            ),
+        )
+        val callbacks = CopyOnWriteArrayList<BackendStatus>()
+        auth.signIn { callbacks += it }
+        awaitCondition { callbacks.lastOrNull() == BackendStatus.ERROR("E_INTERNAL") }
+        assertEquals(BackendStatus.ERROR("E_INTERNAL"), auth.status())
+        assertEquals(listOf(BackendStatus.ERROR("E_INTERNAL")), callbacks.toList())
+        assertFalse(callbacks.joinToString().contains("assertion-internal-secret"))
+        assertEquals("", settings.backendAccessToken())
+    }
+
+    @Test
+    fun `no-config sign-in preserves a live signed-in waiting status and poll`() = runBlocking {
+        val settings = SessionFixtures.FakeSettings().paired("ws://x/v1/gateway")
+        val auth = auth(settings)
+        awaitCondition { auth.status() == BackendStatus.SIGNED_IN(keyHeld = false) }
+        val callbacks = CopyOnWriteArrayList<BackendStatus>()
+        auth.signIn { callbacks += it }
+        assertEquals(listOf(BackendStatus.ERROR("NO_ISSUER")), callbacks.toList())
+        assertEquals(BackendStatus.SIGNED_IN(keyHeld = false), auth.status())
+        assertEquals("a1", settings.backendAccessToken())
+        assertEquals("r1", settings.backendRefreshToken())
+    }
+
+    @Test
+    fun `device name is capped at 100 chars and blank falls back`() = runBlocking {
+        val names = CopyOnWriteArrayList<String?>()
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.method == "POST" && request.path == "/v1/session/exchange") {
+                    names += jsonBody(request).string("name")
+                    return MockResponse().setResponseCode(200)
+                        .setBody(
+                            exchangeResponse(
+                                provisioned = false,
+                                keyState = "waiting",
+                                deviceId = "d-name",
+                                groupId = "h1",
+                                suffix = "name",
+                            ),
+                        )
+                }
+                if (request.method == "GET" && request.path == "/v1/personal-key-wraps") {
+                    return MockResponse().setResponseCode(404).setBody("""{"code":"E_KEY"}""")
+                }
+                return MockResponse().setResponseCode(404)
+            }
+        }
+        server.start()
+        try {
+            val longName = "x".repeat(150)
+            val longSettings = SessionFixtures.FakeSettings()
+            val longAuth = auth(longSettings, deviceName = longName, pollIntervalMs = 50L)
+            longAuth.configure(
+                BackendConfig(server.url("/").toString(), AssertionProvider { "assertion-name-1" }),
+            )
+            longAuth.signIn {}
+            awaitCondition { longAuth.status() == BackendStatus.SIGNED_IN(keyHeld = false) }
+            longAuth.signOut()
+            assertEquals(100, names.first()?.length)
+            assertEquals("x".repeat(100), names.first())
+
+            val blankSettings = SessionFixtures.FakeSettings()
+            val blankAuth = auth(blankSettings, deviceName = "   ", pollIntervalMs = 50L)
+            blankAuth.configure(
+                BackendConfig(server.url("/").toString(), AssertionProvider { "assertion-name-2" }),
+            )
+            blankAuth.signIn {}
+            awaitCondition { blankAuth.status() == BackendStatus.SIGNED_IN(keyHeld = false) }
+            blankAuth.signOut()
+            assertEquals("Android", names.last())
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `absent or invalid wrapper public key keeps waiting until a valid wrap arrives`() = runBlocking {
+        val originalKey = ByteArray(32) { index -> (index + 40).toByte() }
+        val wrapperPrivate = X25519Keys.generatePrivateKey()
+        val wrapperPublic = X25519Keys.publicKeyBytes(wrapperPrivate)
+        var recipientPublic: ByteArray? = null
+        val getCalls = AtomicInteger()
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.method == "POST" && request.path == "/v1/session/exchange") {
+                    val body = jsonBody(request)
+                    recipientPublic = Base64.getUrlDecoder().decode(body.string("publicKey")!!)
+                    return MockResponse().setResponseCode(200)
+                        .setBody(
+                            exchangeResponse(
+                                provisioned = false,
+                                keyState = "waiting",
+                                deviceId = "d-wrap",
+                                groupId = "h1",
+                                suffix = "wrap",
+                            ),
+                        )
+                }
+                if (request.method == "GET" && request.path == "/v1/personal-key-wraps") {
+                    val number = getCalls.incrementAndGet()
+                    val wrapped = KeyWrap.wrapForDevice(originalKey, recipientPublic!!, wrapperPrivate)
+                    val body = when (number) {
+                        1 -> """{"deviceId":"d-wrap","wrappedKey":"${base64Url(wrapped)}",
+                            "wrappedAt":"2026-12-30T00:00:00Z"}""".trimIndent()
+                        2 -> """{"deviceId":"d-wrap","wrappedKey":"${base64Url(wrapped)}",
+                            "wrappedAt":"2026-12-30T00:00:00Z",
+                            "wrapperPublicKey":"${base64Url(ByteArray(16))}"}""".trimIndent()
+                        else -> """{"deviceId":"d-wrap","wrappedKey":"${base64Url(wrapped)}",
+                            "wrappedAt":"2026-12-30T00:00:00Z",
+                            "wrapperPublicKey":"${base64Url(wrapperPublic)}"}""".trimIndent()
+                    }
+                    return MockResponse().setResponseCode(200).setBody(body)
+                }
+                return MockResponse().setResponseCode(404)
+            }
+        }
+        server.start()
+        try {
+            val settings = SessionFixtures.FakeSettings()
+            val auth = auth(settings, pollIntervalMs = 20L)
+            auth.configure(
+                BackendConfig(
+                    baseUrl = server.url("/").toString(),
+                    assertions = AssertionProvider { "assertion-wrap-secret" },
+                ),
+            )
+            val callbacks = CopyOnWriteArrayList<BackendStatus>()
+            auth.signIn { callbacks += it }
+            awaitCondition { callbacks.lastOrNull() == BackendStatus.SIGNED_IN(keyHeld = true) }
+            assertTrue(getCalls.get() >= 3)
+            assertTrue(callbacks.none { it is BackendStatus.ERROR })
+            assertArrayEquals(originalKey, Base64.getDecoder().decode(settings.backendContentKey()))
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `waiting poll refreshes once after E_AUTH and retries with the rotated token`() = runBlocking {
+        val originalKey = ByteArray(32) { index -> (index + 50).toByte() }
+        val wrapperPrivate = X25519Keys.generatePrivateKey()
+        val wrapperPublic = X25519Keys.publicKeyBytes(wrapperPrivate)
+        var recipientPublic: ByteArray? = null
+        val authHeaders = CopyOnWriteArrayList<String?>()
+        val getCalls = AtomicInteger()
+        val refreshCalls = AtomicInteger()
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.method == "POST" && request.path == "/v1/session/exchange") {
+                    val body = jsonBody(request)
+                    recipientPublic = Base64.getUrlDecoder().decode(body.string("publicKey")!!)
+                    return MockResponse().setResponseCode(200)
+                        .setBody(
+                            exchangeResponse(
+                                provisioned = false,
+                                keyState = "waiting",
+                                deviceId = "d-refresh",
+                                groupId = "h1",
+                                suffix = "refresh",
+                            ),
+                        )
+                }
+                if (request.method == "GET" && request.path == "/v1/personal-key-wraps") {
+                    authHeaders += request.getHeader("Authorization")
+                    return if (getCalls.incrementAndGet() == 1) {
+                        MockResponse().setResponseCode(401).setBody("""{"code":"E_AUTH"}""")
+                    } else {
+                        val wrapped = KeyWrap.wrapForDevice(originalKey, recipientPublic!!, wrapperPrivate)
+                        val body = """{"deviceId":"d-refresh","wrappedKey":"${base64Url(wrapped)}",
+                            "wrappedAt":"2026-12-30T00:00:00Z",
+                            "wrapperPublicKey":"${base64Url(wrapperPublic)}"}""".trimIndent()
+                        MockResponse().setResponseCode(200).setBody(body)
+                    }
+                }
+                return MockResponse().setResponseCode(404)
+            }
+        }
+        server.start()
+        try {
+            val settings = SessionFixtures.FakeSettings()
+            val auth = auth(
+                settings,
+                refresh = {
+                    refreshCalls.incrementAndGet()
+                    settings.setBackendAccessToken("access-refreshed-token")
+                    TokenRefresh.Refreshed("access-refreshed-token")
+                },
+                pollIntervalMs = 20L,
+            )
+            auth.configure(
+                BackendConfig(
+                    baseUrl = server.url("/").toString(),
+                    assertions = AssertionProvider { "assertion-refresh-secret" },
+                ),
+            )
+            val callbacks = CopyOnWriteArrayList<BackendStatus>()
+            auth.signIn { callbacks += it }
+            awaitCondition { callbacks.lastOrNull() == BackendStatus.SIGNED_IN(keyHeld = true) }
+            assertEquals(1, refreshCalls.get())
+            assertEquals("Bearer access-secret-token-refresh", authHeaders.first())
+            assertEquals("Bearer access-refreshed-token", authHeaders.last())
+            assertEquals(
+                listOf(
+                    BackendStatus.SIGNED_IN(keyHeld = false),
+                    BackendStatus.SIGNED_IN(keyHeld = true),
+                ),
+                callbacks.toList(),
+            )
+            assertArrayEquals(originalKey, Base64.getDecoder().decode(settings.backendContentKey()))
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `waiting poll maps an unavailable refresh to OFFLINE and keeps waiting`() = runBlocking {
+        val originalKey = ByteArray(32) { index -> (index + 60).toByte() }
+        val wrapperPrivate = X25519Keys.generatePrivateKey()
+        val wrapperPublic = X25519Keys.publicKeyBytes(wrapperPrivate)
+        var recipientPublic: ByteArray? = null
+        val authHeaders = CopyOnWriteArrayList<String?>()
+        val getCalls = AtomicInteger()
+        val refreshCalls = AtomicInteger()
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.method == "POST" && request.path == "/v1/session/exchange") {
+                    val body = jsonBody(request)
+                    recipientPublic = Base64.getUrlDecoder().decode(body.string("publicKey")!!)
+                    return MockResponse().setResponseCode(200)
+                        .setBody(
+                            exchangeResponse(
+                                provisioned = false,
+                                keyState = "waiting",
+                                deviceId = "d-offline",
+                                groupId = "h1",
+                                suffix = "offline",
+                            ),
+                        )
+                }
+                if (request.method == "GET" && request.path == "/v1/personal-key-wraps") {
+                    authHeaders += request.getHeader("Authorization")
+                    return if (getCalls.incrementAndGet() == 1) {
+                        MockResponse().setResponseCode(401).setBody("""{"code":"E_AUTH"}""")
+                    } else {
+                        val wrapped = KeyWrap.wrapForDevice(originalKey, recipientPublic!!, wrapperPrivate)
+                        val body = """{"deviceId":"d-offline","wrappedKey":"${base64Url(wrapped)}",
+                            "wrappedAt":"2026-12-30T00:00:00Z",
+                            "wrapperPublicKey":"${base64Url(wrapperPublic)}"}""".trimIndent()
+                        MockResponse().setResponseCode(200).setBody(body)
+                    }
+                }
+                return MockResponse().setResponseCode(404)
+            }
+        }
+        server.start()
+        try {
+            val settings = SessionFixtures.FakeSettings()
+            val auth = auth(
+                settings,
+                refresh = {
+                    refreshCalls.incrementAndGet()
+                    TokenRefresh.Offline
+                },
+                pollIntervalMs = 20L,
+            )
+            auth.configure(
+                BackendConfig(
+                    baseUrl = server.url("/").toString(),
+                    assertions = AssertionProvider { "assertion-offline-refresh-secret" },
+                ),
+            )
+            val callbacks = CopyOnWriteArrayList<BackendStatus>()
+            auth.signIn { callbacks += it }
+            awaitCondition { callbacks.lastOrNull() == BackendStatus.SIGNED_IN(keyHeld = true) }
+            assertEquals(1, refreshCalls.get())
+            assertTrue(BackendStatus.OFFLINE in callbacks)
+            assertTrue(callbacks.none { it is BackendStatus.ERROR })
+            assertEquals(BackendStatus.SIGNED_IN(keyHeld = true), auth.status())
+            assertEquals("Bearer access-secret-token-offline", authHeaders.last())
+            assertArrayEquals(originalKey, Base64.getDecoder().decode(settings.backendContentKey()))
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `waiting poll refresh refusal maps to E_AUTH and stores no key`() = runBlocking {
+        val refreshCalls = AtomicInteger()
+        val getCalls = AtomicInteger()
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.method == "POST" && request.path == "/v1/session/exchange") {
+                    jsonBody(request)
+                    return MockResponse().setResponseCode(200)
+                        .setBody(
+                            exchangeResponse(
+                                provisioned = false,
+                                keyState = "waiting",
+                                deviceId = "d-refused",
+                                groupId = "h1",
+                                suffix = "refused",
+                            ),
+                        )
+                }
+                if (request.method == "GET" && request.path == "/v1/personal-key-wraps") {
+                    getCalls.incrementAndGet()
+                    return MockResponse().setResponseCode(401).setBody("""{"code":"E_AUTH"}""")
+                }
+                return MockResponse().setResponseCode(404)
+            }
+        }
+        server.start()
+        try {
+            val settings = SessionFixtures.FakeSettings()
+            val auth = auth(
+                settings,
+                refresh = {
+                    refreshCalls.incrementAndGet()
+                    TokenRefresh.Refused
+                },
+                pollIntervalMs = 20L,
+            )
+            auth.configure(
+                BackendConfig(
+                    baseUrl = server.url("/").toString(),
+                    assertions = AssertionProvider { "assertion-refused-refresh-secret" },
+                ),
+            )
+            val callbacks = CopyOnWriteArrayList<BackendStatus>()
+            auth.signIn { callbacks += it }
+            awaitCondition { callbacks.lastOrNull() == BackendStatus.ERROR("E_AUTH") }
+            assertEquals(1, refreshCalls.get())
+            assertEquals(1, getCalls.get())
+            assertEquals("", settings.backendContentKey())
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `sign-out during an in-flight refresh returns immediately and leaves no tokens persisted`() = runBlocking {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val refreshRequests = AtomicInteger()
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                jsonBody(request)
+                refreshRequests.incrementAndGet()
+                entered.countDown()
+                release.await(5, TimeUnit.SECONDS)
+                return MockResponse().setResponseCode(200).setBody(
+                    """{"accessToken":"a2","refreshToken":"r2","expiresAt":"2026-12-30T00:15:00Z"}""",
+                )
+            }
+        }
+        server.start()
+        try {
+            val settings = SessionFixtures.FakeSettings().paired(server.url("/v1/gateway").toString())
+            settings.setBackendContentKey(Base64.getEncoder().encodeToString(ByteArray(32) { 3 }))
+            val sharedGate = Mutex()
+            val identity = BackendIdentity(
+                settings = settings,
+                pairingFactory = { BackendPairing(it) },
+                credentialGate = sharedGate,
+            )
+            val signedOut = AtomicInteger()
+            val auth = auth(
+                settings,
+                onSignedOut = { signedOut.incrementAndGet() },
+                credentialGate = sharedGate,
+            )
+            awaitCondition { auth.status() == BackendStatus.SIGNED_IN(keyHeld = true) }
+            val refreshJob = async(Dispatchers.IO) { identity.refresh() }
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+
+            val out = async(Dispatchers.IO) { auth.signOut() }
+            withTimeout(5_000) { out.await() }
+            assertEquals(BackendStatus.SIGNED_OUT, auth.status())
+            assertEquals("", settings.backendAccessToken())
+            assertEquals("", settings.backendRefreshToken())
+            assertEquals("", settings.backendPrivateKey())
+            assertEquals("", settings.backendContentKey())
+            assertEquals("", settings.snapshot.backendDeviceId)
+            assertEquals("", settings.snapshot.backendGroupId)
+            assertEquals(1, signedOut.get())
+
+            release.countDown()
+            assertNull(refreshJob.await())
+            delay(50)
+            assertEquals("", settings.backendAccessToken())
+            assertEquals("", settings.backendRefreshToken())
+            assertEquals("", settings.snapshot.backendDeviceId)
+            assertEquals(1, refreshRequests.get())
+        } finally {
+            release.countDown()
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `a failing clear during sign-out does not crash and reports signed out`() = runBlocking {
+        val settings = SessionFixtures.FakeSettings().paired("ws://x/v1/gateway")
+        settings.setBackendContentKey(Base64.getEncoder().encodeToString(ByteArray(32) { 4 }))
+        settings.failClearBackend = true
+        val auth = auth(settings)
+        awaitCondition { auth.status() == BackendStatus.SIGNED_IN(keyHeld = true) }
+        val result = runCatching { auth.signOut() }
+        assertTrue(result.isSuccess)
+        assertEquals(BackendStatus.SIGNED_OUT, auth.status())
+        settings.failClearBackend = false
+        auth.signOut()
+        assertEquals("", settings.backendAccessToken())
+        assertEquals("", settings.backendContentKey())
+    }
+
+    @Test
+    fun `refusal echoing secrets keeps them out of statuses exception and logs`() = runBlocking {
+        val logger = Logger.getLogger("")
+        val records = CopyOnWriteArrayList<String>()
+        val handler = object : Handler() {
+            override fun publish(record: LogRecord) {
+                records += record.message.orEmpty()
+            }
+
+            override fun flush() = Unit
+
+            override fun close() = Unit
+        }
+        logger.addHandler(handler)
+        val assertion = "assertion-refusal-echo-secret"
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                jsonBody(request)
+                return MockResponse().setResponseCode(400).setBody(
+                    """{"code":"E_SCHEMA","message":"echo $assertion access-secret-echo"}""",
+                )
+            }
+        }
+        server.start()
+        try {
+            val settings = SessionFixtures.FakeSettings()
+            val auth = auth(settings)
+            auth.configure(
+                BackendConfig(
+                    baseUrl = server.url("/").toString(),
+                    assertions = AssertionProvider { assertion },
+                ),
+            )
+            val callbacks = CopyOnWriteArrayList<BackendStatus>()
+            auth.signIn { callbacks += it }
+            awaitCondition { callbacks.lastOrNull() == BackendStatus.ERROR("E_SCHEMA") }
+            val allText = (callbacks + auth.status()).joinToString { it.toString() }
+            assertFalse(allText.contains(assertion))
+            assertFalse(allText.contains("access-secret-echo"))
+            assertTrue(records.none { it.contains(assertion) || it.contains("access-secret-echo") })
+
+            val client = ExchangeClient(server.url("/").toString())
+            val thrown = try {
+                client.exchange(
+                    assertion = assertion,
+                    platform = "android",
+                    name = "Pixel 8",
+                    publicKey = base64Url(ByteArray(32)),
+                )
+                null
+            } catch (error: Exception) {
+                error
+            }
+            assertTrue(thrown != null)
+            assertFalse(thrown!!.message.orEmpty().contains(assertion))
+            assertFalse(thrown.toString().contains(assertion))
+        } finally {
+            logger.removeHandler(handler)
             server.shutdown()
         }
     }

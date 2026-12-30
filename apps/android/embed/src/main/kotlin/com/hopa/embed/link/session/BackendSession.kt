@@ -1,6 +1,7 @@
 package com.hopa.embed.link.session
 
 import com.hopa.backend.pairing.BackendCredentials
+import com.hopa.backend.pairing.BackendPairingFailure
 import com.hopa.backend.wire.BackendEnvelope
 import com.hopa.backend.link.BackendLink
 import com.hopa.backend.pairing.BackendPairing
@@ -17,11 +18,19 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+
+/** The result of rotating the stored access token for a waiting key poll. */
+internal sealed interface TokenRefresh {
+    data class Refreshed(val accessToken: String) : TokenRefresh
+    data object Refused : TokenRefresh
+    data object Offline : TokenRefresh
+}
 
 /**
  * Owns the app's one gateway link: pair once, connect while open, close 30 s
@@ -50,7 +59,11 @@ class BackendSession(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val gate = Mutex()
-    private val identity = BackendIdentity(settings, pairingFactory)
+    private val refreshGate = Mutex()
+
+    /** Shared with sign-in/sign-out so refresh, persist and clear never interleave. */
+    internal val credentialGate = Mutex()
+    private val identity = BackendIdentity(settings, refreshGate, credentialGate, pairingFactory)
     private val window = LinkWindow(scope, gate) { closeLink() }
 
     private val _state = MutableStateFlow<BackendState>(BackendState.Disconnected)
@@ -101,6 +114,13 @@ class BackendSession(
     private var waking = false
     @Volatile
     private var disconnectPending = false
+    @Volatile
+    private var reopenAfterRun = false
+
+    private val identityLock = Any()
+    private var observedDeviceId = ""
+    private var appliedDeviceId = ""
+    private var primed = false
 
     /** Deliveries run on their own coroutines, so the count must not be lost. */
     private val runs = AtomicInteger()
@@ -124,31 +144,38 @@ class BackendSession(
             // identity while the app was running, so open it now instead of
             // waiting for the next launch. Reacting to the stored value, rather
             // than to the sign-in call, cannot lose a race with the write.
-            var primed = false
-            var observed = ""
             settings.settings.collect { current ->
-                knownDeviceId = current.backendDeviceId
-                knownGatewayUrl = current.backendUrl
-                if (!primed) {
-                    primed = true
-                    observed = current.backendDeviceId
-                    // A sign-in can store the identity before this collector
-                    // starts. That value is then the first emission, not a
-                    // change, so open it here; connect is idempotent and the
-                    // onForeground call may already have run.
-                    if (observed.isNotBlank() && foreground) {
-                        connect()
-                    }
-                    return@collect
-                }
-                if (current.backendDeviceId != observed) {
-                    observed = current.backendDeviceId
-                    if (current.backendDeviceId.isNotBlank()) {
-                        disconnect()
-                        if (foreground) {
-                            connect()
+                var initialConnect = false
+                var replace = false
+                synchronized(identityLock) {
+                    knownDeviceId = current.backendDeviceId
+                    knownGatewayUrl = current.backendUrl
+                    if (!primed) {
+                        primed = true
+                        observedDeviceId = current.backendDeviceId
+                        appliedDeviceId = current.backendDeviceId
+                        // A sign-in can store the identity before this collector
+                        // starts. That value is then the first emission, not a
+                        // change, so open it here; connect is idempotent and the
+                        // onForeground call may already have run.
+                        initialConnect = current.backendDeviceId.isNotBlank() && foreground
+                    } else if (current.backendDeviceId != observedDeviceId) {
+                        val next = current.backendDeviceId
+                        observedDeviceId = next
+                        if (next.isBlank()) {
+                            appliedDeviceId = ""
+                            reopenAfterRun = false
+                        } else if (next != appliedDeviceId) {
+                            appliedDeviceId = next
+                            replace = true
                         }
                     }
+                }
+                if (initialConnect) {
+                    connect()
+                }
+                if (replace) {
+                    replaceIdentity()
                 }
             }
         }
@@ -172,22 +199,54 @@ class BackendSession(
 
     /**
      * A sign-in stored a new identity: drop any old socket and open the new
-     * one when the app is visible (the same follow-up [pair] does).
+     * one when the app is visible. The observer and this hook share
+     * [appliedDeviceId], so whichever runs first swaps the socket once.
      */
     internal suspend fun onSignedIn() {
+        val current = settings.settings.first()
+        var replace = false
+        synchronized(identityLock) {
+            knownDeviceId = current.backendDeviceId
+            knownGatewayUrl = current.backendUrl
+            primed = true
+            observedDeviceId = current.backendDeviceId
+            if (current.backendDeviceId.isBlank()) {
+                appliedDeviceId = ""
+                reopenAfterRun = false
+            } else if (current.backendDeviceId != appliedDeviceId) {
+                appliedDeviceId = current.backendDeviceId
+                replace = true
+            }
+        }
+        if (replace) {
+            replaceIdentity()
+        }
+    }
+
+    /** Rotate the stored access token through the session's serialized refresh path. */
+    internal suspend fun refreshAccessToken(): TokenRefresh = try {
+        val refreshed = identity.refresh()
+        if (refreshed != null) TokenRefresh.Refreshed(refreshed.accessToken) else TokenRefresh.Refused
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: BackendPairingFailure.Unavailable) {
+        TokenRefresh.Offline
+    } catch (_: Exception) {
+        TokenRefresh.Offline
+    }
+
+    private suspend fun replaceIdentity() {
+        if (runs.get() > 0) {
+            waking = false
+            window.cancel()
+            disconnectPending = true
+            reopenAfterRun = foreground
+            return
+        }
         disconnect()
         if (foreground) {
             connect()
         }
-    }
-
-    /** Rotate the stored access token through the session's refresh path. */
-    internal suspend fun refreshAccessToken(): String? = try {
-        identity.refresh()?.accessToken
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        null
     }
 
     /** The activity is visible: keep presence open until [onBackground]. */
@@ -231,6 +290,7 @@ class BackendSession(
     /** Forget the socket; the stored identity and tokens stay for the next run. */
     suspend fun disconnect() {
         waking = false
+        reopenAfterRun = false
         window.cancel()
         // A run in flight owns the socket and its claim. Closing here would
         // strand the claim and lose the terminal frame, so wait for taskFinished.
@@ -273,7 +333,14 @@ class BackendSession(
         _task.value = _task.value.copy(state = "finished")
         if (active == 0 && disconnectPending) {
             disconnectPending = false
-            scope.launch { disconnect() }
+            val reopen = reopenAfterRun
+            reopenAfterRun = false
+            scope.launch {
+                disconnect()
+                if (reopen && foreground) {
+                    connect()
+                }
+            }
             return
         }
         // A token from the run is applied now only when visible; otherwise the

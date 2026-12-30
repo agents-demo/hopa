@@ -48,9 +48,11 @@ class HopaEngine private constructor(
     fun backendStatus(): BackendStatus = backendAuthProvider().status()
 
     /**
-     * Signs in through DigitalMate. The callback receives the final status and,
-     * while signed in without the key, the later `SIGNED_IN(keyHeld = true)`
-     * transition once another device's wrap arrives.
+     * Signs in through DigitalMate. The callback runs on the backend auth
+     * dispatcher (not necessarily Android's main thread) and receives the final
+     * status and, while signed in without the key, the later
+     * `SIGNED_IN(keyHeld = true)` transition once another device's wrap arrives;
+     * waiting polls may also emit `OFFLINE` while they keep running.
      */
     fun signInWithDigitalMate(callback: (BackendStatus) -> Unit) {
         backendAuthProvider().signIn(callback)
