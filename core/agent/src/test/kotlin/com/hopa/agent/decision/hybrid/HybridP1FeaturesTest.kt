@@ -50,7 +50,7 @@ class HybridP1FeaturesTest {
                 handoffNote: String,
             ): VlmStepReply {
                 seenNote = handoffNote
-                return VlmStepReply.Done("2 events")
+                return VlmStepReply.Act(Action(kind = "ui.scroll", direction = "down"))
             }
             override fun release() = Unit
         }
@@ -177,6 +177,28 @@ class HybridP1FeaturesTest {
         // Right outside the far-left edge (x=20, 80px from edge, >450px from center).
         assertEquals("wide", HybridHelpers.findEditableAt(screen, 20, 460)?.ref)
         assertEquals("wide", HybridHelpers.singleFocusedEditable(screen)?.ref)
+    }
+
+    @Test
+    fun checkDoneClaim_blocks_prompt_echoes_and_premature_query_guesses() {
+        val qt = HybridProgressTracker(budget = HybridBudget())
+        qt.recordAction("ui.launch", "launch", "open app", countTowardStepLimit = false)
+        assertEquals(
+            HybridFailureReason.UNPROVEN_ANSWER,
+            qt.checkDoneClaim("How many events today?", "None", isQueryGoal = true),
+        )
+        assertEquals(
+            HybridFailureReason.UNPROVEN_ANSWER,
+            qt.checkDoneClaim("What events October 27?", "mmbert_miss", isQueryGoal = true),
+        )
+        qt.recordAction("ui.scroll", "scroll_down", "scroll")
+        assertEquals(
+            HybridFailureReason.UNPROVEN_ANSWER,
+            qt.checkDoneClaim("Do I have any events?", "None", isQueryGoal = true),
+        )
+        assertNull(qt.checkDoneClaim("How many tasks?", "3", isQueryGoal = true))
+        qt.recordAction("ui.tap", "tap_event", "open event")
+        assertNull(qt.checkDoneClaim("Do I have any events?", "None", isQueryGoal = true))
     }
 
     private fun obsWithChildren(children: List<ObservationNode>): Observation = Observation(

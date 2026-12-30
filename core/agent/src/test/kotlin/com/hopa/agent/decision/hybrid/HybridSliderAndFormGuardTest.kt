@@ -180,8 +180,8 @@ class HybridSliderAndFormGuardTest {
         val saveEv = notePolicy.evaluate(DecisionInput(TurnContext(goal = noteGoal, platform = "android"), noteObsFilled, step = 2))
         assertEquals("save", ((saveEv as HybridVlmDecisionPolicy.HybridEval.Outcome).value.decision as Decision.Act).action.ref)
         val doneEv = notePolicy.evaluate(DecisionInput(TurnContext(goal = noteGoal, platform = "android"), noteObsFilled, step = 3))
-        assertTrue(doneEv is HybridVlmDecisionPolicy.HybridEval.Outcome)
-        assertTrue((doneEv as HybridVlmDecisionPolicy.HybridEval.Outcome).value.decision is Decision.Say)
+        assertTrue(doneEv is HybridVlmDecisionPolicy.HybridEval.Escalate)
+        assertEquals(HybridFailureReason.PREMATURE_DONE, (doneEv as HybridVlmDecisionPolicy.HybridEval.Escalate).reason)
 
         // 2. Calendar regression: hallucinated `open com.simplecalendar` while already inside `com.simplemobiletools.calendar.pro` is blocked.
         val calGoal = "In Simple Calendar Pro, create an event tomorrow."

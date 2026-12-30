@@ -405,13 +405,10 @@ class HybridVlmDecisionPolicy(
                         )
                     }
                     if (saveNode != null && lastTapId == saveNode.ref) {
-                        onOutcome("vlm saved entry complete (skipped post-save dup type)")
-                        return HybridEval.Outcome(
-                            DecisionOutcome(
-                                decision = Decision.Say("Entered and saved the requested details."),
-                                policy = POLICY_VLM,
-                                why = "Save already tapped; skipped duplicate re-type of filled value.",
-                            ),
+                        onOutcome("vlm dup-type after save -> escalate (cannot verify saved state)")
+                        return HybridEval.Escalate(
+                            HybridFailureReason.PREMATURE_DONE,
+                            "Save button still visible after tap and VLM re-typed filled value '${reply.action.text?.take(32)}'",
                         )
                     }
                     dupActionHits++
@@ -466,6 +463,7 @@ class HybridVlmDecisionPolicy(
                     goal = input.context.goal,
                     answer = reply.answer,
                     hasUnsatisfiedFields = runCatching { hasUnsatisfiedFields(input) }.getOrDefault(false),
+                    isQueryGoal = isQuery,
                 )
                 if (falseDone != null) {
                     // When saving is allowed and a visible Save button exists, tap Save once instead of immediately escalating.

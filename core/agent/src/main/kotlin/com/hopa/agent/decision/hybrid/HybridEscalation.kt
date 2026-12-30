@@ -86,6 +86,10 @@ class HybridProgressTracker(
     var effectiveMutations: Int = 0
         private set
 
+    /** Actions executed inside an app (excludes ui.launch, ui.home, ui.wait, ui.observe). */
+    var inAppActions: Int = 0
+        private set
+
     fun startIfNeeded() {
         if (startedAtMs == 0L) startedAtMs = clock()
     }
@@ -179,6 +183,7 @@ class HybridProgressTracker(
     ) {
         startIfNeeded()
         if (countTowardStepLimit) stepsTaken++ else deterministicSteps++
+        if (kind !in NON_IN_APP_KINDS) inAppActions++
         if (kind == "ui.wait") {
             waitStreak++
             sameActionStreak = 0
@@ -212,11 +217,18 @@ class HybridProgressTracker(
         goal: String,
         answer: String,
         hasUnsatisfiedFields: Boolean = false,
+        isQueryGoal: Boolean = false,
     ): HybridFailureReason? {
         if (hasUnsatisfiedFields) return HybridFailureReason.UNSATISFIED_FIELDS
         val ansLow = answer.trim().lowercase()
         if (ansLow.isEmpty() || UNPROVEN_ANSWER_RE.containsMatchIn(ansLow)) {
             return HybridFailureReason.UNPROVEN_ANSWER
+        }
+        if (isQueryGoal) {
+            if (inAppActions == 0) return HybridFailureReason.UNPROVEN_ANSWER
+            if (inAppActions < 2 && LOW_EVIDENCE_QUERY_ANS_RE.matches(ansLow)) {
+                return HybridFailureReason.UNPROVEN_ANSWER
+            }
         }
         if (MUTATING_GOAL_RE.containsMatchIn(goal) && effectiveMutations == 0) {
             return HybridFailureReason.PREMATURE_DONE
@@ -230,9 +242,13 @@ class HybridProgressTracker(
 
     companion object {
         private val READ_ONLY_KINDS = setOf("ui.observe", "ui.wait")
+        private val NON_IN_APP_KINDS = setOf("ui.observe", "ui.wait", "ui.launch", "ui.home")
         private val MUTATION_KINDS = setOf("ui.tap", "ui.click", "ui.type", "ui.long_press", "ui.scroll", "ui.swipe", "ui.back", "ui.launch", "ui.key")
         private val UNPROVEN_ANSWER_RE = Regex(
-            """\b(?:don'?t know|cannot find|can'?t find|not visible|unable to|unclear|not sure|couldn'?t find)\b|^final answer$""",
+            """\b(?:don'?t know|cannot find|can'?t find|not visible|unable to|unclear|not sure|couldn'?t find|mmbert_miss|query_mode|seen_text|hybrid_summary)\b|^final answer$|^n/?a$""",
+        )
+        private val LOW_EVIDENCE_QUERY_ANS_RE = Regex(
+            """^(?:none|no|0|false|true|nothing|no events|no upcoming events)\.?$""",
         )
         private val MUTATING_GOAL_RE = Regex(
             """(?i)^\s*(?:create|add|delete|remove|send|set|adjust|increase|decrease|maximize|minimize|turn\s+(?:on|off)|turn\s+[\w\s-]{1,30}\s+(?:on|off|to|up|down|max|min)|switch\s+(?:on|off)|switch\s+[\w\s-]{1,30}\s+(?:on|off|to)|enable|disable|toggle|move|copy|rename|save|reply|forward|schedule|log|record|edit|update|draw)\b""",
