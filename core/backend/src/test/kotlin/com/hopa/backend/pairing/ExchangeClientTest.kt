@@ -8,10 +8,13 @@ import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.IOException
 import java.util.Base64
 
 /**
@@ -51,7 +54,14 @@ class ExchangeClientTest {
             assertEquals(KeyState.HELD, result.keyState)
             assertEquals(60, selfWrap.size)
             assertEquals(32, publicKeyBytes.size)
-            assertEquals(32, KeyWrap.unwrapByDevice(selfWrap, publicKeyBytes, privateKey).size)
+            assertArrayEquals(contentKey, KeyWrap.unwrapByDevice(selfWrap, publicKeyBytes, privateKey))
+            val signedIn = result.signedIn()
+            assertEquals(result.accountId, signedIn.accountId)
+            assertEquals(result.deviceId, signedIn.deviceId)
+            assertEquals(result.groupId, signedIn.groupId)
+            assertEquals(result.accessToken, signedIn.accessToken)
+            assertEquals(result.refreshToken, signedIn.refreshToken)
+            assertEquals(result.expiresAt, signedIn.expiresAt)
             assertTrue(result.toString().contains("accessToken=<redacted>"))
             assertTrue(result.toString().contains("refreshToken=<redacted>"))
             assertFalse(result.toString().contains("access-token-secret"))
@@ -225,21 +235,151 @@ class ExchangeClientTest {
     }
 
     @Test
-    fun `a non-JSON error body is a generic schema failure`() = runBlocking {
-        withServer(
-            MockResponse().setResponseCode(400).setBody("plain failure $assertion raw-body-secret"),
-        ) { server ->
+    fun `a non-JSON error body falls back by status`() = runBlocking {
+        val cases = listOf(
+            Triple(400, "E_SCHEMA", false),
+            Triple(401, "E_AUTH", false),
+            Triple(404, "E_AUTH_MODE", false),
+            Triple(409, "E_FIRST_DEVICE", false),
+            Triple(413, "E_SCHEMA", false),
+            Triple(418, "E_SCHEMA", false),
+            Triple(429, "E_RATE", true),
+            Triple(503, "E_UNAVAILABLE", true),
+        )
+        val server = MockWebServer()
+        cases.forEach { case ->
+            server.enqueue(
+                MockResponse().setResponseCode(case.first)
+                    .setBody("plain failure $assertion raw-body-secret"),
+            )
+        }
+        server.start()
+        try {
+            cases.forEach { case ->
+                val failure = exchangeFailure {
+                    client(server).exchange(
+                        assertion = assertion,
+                        platform = "android",
+                        name = "Pixel 8",
+                        publicKey = publicKey,
+                        selfWrappedKey = selfWrappedKey,
+                    )
+                }
+                val message = failure.message.orEmpty()
+
+                assertEquals(case.second, failure.code, "code for ${case.first}")
+                assertEquals(case.first, failure.status, "status for ${case.first}")
+                assertEquals(case.third, failure.retryable, "retryable for ${case.first}")
+                assertEquals("exchange refused: ${case.second}", message)
+                assertFalse(message.contains("raw-body-secret"))
+                assertFalse(message.contains("plain failure"))
+                assertFalse(message.contains(assertion))
+            }
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `a non-JSON 503 is unavailable and retryable`() = runBlocking {
+        withServer(MockResponse().setResponseCode(503).setBody("plain failure")) { server ->
             val failure = exchangeFailure {
                 client(server).exchange(assertion, "android", "Pixel 8", publicKey, selfWrappedKey = selfWrappedKey)
             }
-            val message = failure.message.orEmpty()
 
-            assertEquals("E_SCHEMA", failure.code)
-            assertEquals(400, failure.status)
-            assertFalse(failure.retryable)
-            assertFalse(message.contains("raw-body-secret"))
-            assertFalse(message.contains("plain failure"))
-            assertFalse(message.contains(assertion))
+            assertEquals("E_UNAVAILABLE", failure.code)
+            assertEquals(503, failure.status)
+            assertTrue(failure.retryable)
+            assertEquals("exchange refused: E_UNAVAILABLE", failure.message)
+        }
+    }
+
+    @Test
+    fun `invalid or blank server codes fall back by status`() = runBlocking {
+        val cases = listOf(
+            Case(400, """{"code":"","message":"bad"}""", "E_SCHEMA", false),
+            Case(409, """{"code":"e_first_device","message":"bad"}""", "E_FIRST_DEVICE", false),
+            Case(503, """{"code":"bad-code","message":"bad"}""", "E_UNAVAILABLE", true),
+            Case(503, """{"code":"E${"A".repeat(64)}","message":"bad"}""", "E_UNAVAILABLE", true),
+        )
+        val server = MockWebServer()
+        cases.forEach { server.enqueue(MockResponse().setResponseCode(it.status).setBody(it.body)) }
+        server.start()
+        try {
+            cases.forEach { case ->
+                val failure = exchangeFailure {
+                    client(server).exchange(assertion, "android", "Pixel 8", publicKey, selfWrappedKey = selfWrappedKey)
+                }
+                assertEquals(case.code, failure.code, "code for status ${case.status}")
+                assertEquals(case.status, failure.status)
+                assertEquals(case.retryable, failure.retryable)
+                assertEquals("exchange refused: ${case.code}", failure.message)
+            }
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `server retryable false overrides the 429 and 5xx default`() = runBlocking {
+        val cases = listOf(
+            Case(429, """{"code":"E_RATE","message":"slow down","retryable":false}""", "E_RATE", false),
+            Case(503, """{"code":"E_UNAVAILABLE","message":"down","retryable":false}""", "E_UNAVAILABLE", false),
+        )
+        val server = MockWebServer()
+        cases.forEach { server.enqueue(MockResponse().setResponseCode(it.status).setBody(it.body)) }
+        server.start()
+        try {
+            cases.forEach { case ->
+                val failure = exchangeFailure {
+                    client(server).exchange(assertion, "android", "Pixel 8", publicKey, selfWrappedKey = selfWrappedKey)
+                }
+                assertEquals(case.code, failure.code)
+                assertFalse(failure.retryable, "retryable for ${case.status}")
+            }
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `scrubbing replaces the longest secret first and ignores blank secrets`() = runBlocking {
+        val longSecret = "longer-secret-value"
+        val shortSecret = "longer"
+        withServer(
+            MockResponse().setResponseCode(400)
+                .setBody("""{"code":"E_SCHEMA","message":"echo $longSecret and value"}"""),
+        ) { server ->
+            val failure = exchangeFailure {
+                client(server).exchange(
+                    assertion = shortSecret,
+                    platform = "android",
+                    name = "Pixel 8",
+                    publicKey = longSecret,
+                )
+            }
+
+            assertEquals("exchange refused: E_SCHEMA echo <redacted> and value", failure.message)
+            assertFalse(failure.message.orEmpty().contains(longSecret))
+            assertFalse(failure.message.orEmpty().contains(shortSecret))
+        }
+        withServer(
+            MockResponse().setResponseCode(400)
+                .setBody("""{"code":"E_SCHEMA","message":"bad value"}"""),
+        ) { server ->
+            val failure = exchangeFailure {
+                client(server).exchange(
+                    assertion = "",
+                    platform = "android",
+                    name = "Pixel 8",
+                    publicKey = "",
+                    selfWrappedKey = "",
+                    pushToken = "",
+                )
+            }
+
+            assertEquals("exchange refused: E_SCHEMA bad value", failure.message)
+            assertFalse(failure.message.orEmpty().contains("<redacted>"))
         }
     }
 
@@ -263,8 +403,11 @@ class ExchangeClientTest {
         assertEquals("E_UNAVAILABLE", failure.code)
         assertEquals(0, failure.status)
         assertTrue(failure.retryable)
+        assertNotNull(failure.cause)
+        assertTrue(failure.cause is IOException)
         listOf(assertion, selfWrappedKey, publicKey).forEach { secret ->
             assertFalse(message.contains(secret))
+            assertFalse(failure.cause?.message.orEmpty().contains(secret))
         }
     }
 

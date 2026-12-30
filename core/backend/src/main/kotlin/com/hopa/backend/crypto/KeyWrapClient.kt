@@ -30,10 +30,32 @@ data class PersonalKeyWrap(
     val wrapperDeviceId: String?,
     val wrapperPublicKey: ByteArray?,
 ) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is PersonalKeyWrap) return false
+        return deviceId == other.deviceId &&
+            wrappedKey.contentEquals(other.wrappedKey) &&
+            wrappedAt == other.wrappedAt &&
+            wrapperDeviceId == other.wrapperDeviceId &&
+            wrapperPublicKey.sameBytesAs(other.wrapperPublicKey)
+    }
+
+    override fun hashCode(): Int {
+        var result = deviceId.hashCode()
+        result = 31 * result + wrappedKey.contentHashCode()
+        result = 31 * result + wrappedAt.hashCode()
+        result = 31 * result + (wrapperDeviceId?.hashCode() ?: 0)
+        result = 31 * result + (wrapperPublicKey?.contentHashCode() ?: 0)
+        return result
+    }
+
     override fun toString(): String = "PersonalKeyWrap(deviceId=$deviceId, wrappedKey=<redacted>, " +
         "wrappedAt=$wrappedAt, wrapperDeviceId=$wrapperDeviceId, " +
         "wrapperPublicKey=${if (wrapperPublicKey == null) "null" else "<redacted>"})"
 }
+
+private fun ByteArray?.sameBytesAs(other: ByteArray?): Boolean =
+    if (this == null) other == null else other != null && contentEquals(other)
 
 /** The backend's answer to storing a wrap; the stored ciphertext is never echoed back. */
 data class StoredPersonalKeyWrap(
@@ -49,7 +71,8 @@ class KeyWrapException(
     val status: Int,
     val retryable: Boolean = false,
     message: String = code,
-) : Exception(message)
+    cause: Throwable? = null,
+) : Exception(message, cause)
 
 /**
  * `GET`/`POST /v1/personal-key-wraps` with the caller's bearer. A device with
@@ -107,13 +130,13 @@ class KeyWrapClient(
             .newCall(request)
             .execute()
     } catch (error: IOException) {
-        throw unavailable()
+        throw unavailable(error)
     }
 
     private fun readBody(answer: Response): String = try {
         answer.body?.string().orEmpty()
     } catch (error: IOException) {
-        throw unavailable()
+        throw unavailable(error)
     }
 
     private fun refusal(status: Int, text: String, secrets: List<String>): KeyWrapException {
@@ -187,7 +210,8 @@ class KeyWrapClient(
         val retryable = (payload["retryable"] as? JsonPrimitive)
             ?.takeIf { it !is JsonNull && !it.isString }
             ?.booleanOrNull
-        return ServerError(payload.stringOrNull("code"), payload.stringOrNull("message"), retryable)
+        val code = payload.stringOrNull("code")?.takeIf { CODE.matches(it) }
+        return ServerError(code, payload.stringOrNull("message"), retryable)
     }
 
     private fun JsonObject.requiredString(key: String): String? = stringOrNull(key)?.takeIf { it.isNotBlank() }
@@ -214,8 +238,8 @@ class KeyWrapClient(
     private fun schemaFailure(status: Int): KeyWrapException =
         KeyWrapException("E_SCHEMA", status, false, "key wrap failed: E_SCHEMA")
 
-    private fun unavailable(): KeyWrapException =
-        KeyWrapException("E_UNAVAILABLE", 0, true, "key wrap failed: E_UNAVAILABLE")
+    private fun unavailable(cause: Throwable? = null): KeyWrapException =
+        KeyWrapException("E_UNAVAILABLE", 0, true, "key wrap failed: E_UNAVAILABLE", cause)
 
     /** A refusal may echo the bearer or any encoding of the wrap; none may leave here. */
     private fun scrub(message: String, secrets: List<String>): String = secrets.filter { it.isNotBlank() }
@@ -226,6 +250,7 @@ class KeyWrapClient(
 
     private companion object {
         val JSON = "application/json; charset=utf-8".toMediaType()
+        val CODE = Regex("[A-Z][A-Z0-9_]{0,63}")
         const val TIMEOUT_SECONDS = 20L
         const val WRAP_BYTES = 60
         const val X25519_BYTES = 32

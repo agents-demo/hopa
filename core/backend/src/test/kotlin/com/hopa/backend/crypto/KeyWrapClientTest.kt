@@ -11,10 +11,12 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.IOException
 import java.util.Base64
 
 /**
@@ -78,8 +80,18 @@ class KeyWrapClientTest {
 
     @Test
     fun `read decodes a standard base64 value with plus and slash`() = runBlocking {
-        val bytes = ByteArray(60) { 0xFF.toByte() }
-        val body = """{"deviceId":"device-1","wrappedKey":"${Base64.getEncoder().encodeToString(bytes)}",""" +
+        val bytes = ByteArray(60) { index ->
+            when (index % 6) {
+                0 -> 0xFB.toByte()
+                1 -> 0xEF.toByte()
+                2 -> 0xBE.toByte()
+                else -> 0xFF.toByte()
+            }
+        }
+        val encoded = Base64.getEncoder().encodeToString(bytes)
+        assertTrue(encoded.contains('+'))
+        assertTrue(encoded.contains('/'))
+        val body = """{"deviceId":"device-1","wrappedKey":"$encoded",""" +
             """"wrappedAt":"2026-12-30T10:00:00Z","wrapperPublicKey":"""" +
             Base64.getEncoder().encodeToString(ByteArray(32) { 0xFF.toByte() }) + """"}"""
         withServer(MockResponse().setResponseCode(200).setBody(body)) { server ->
@@ -88,6 +100,126 @@ class KeyWrapClientTest {
             assertNotNull(wrap)
             assertArrayEquals(bytes, wrap!!.wrappedKey)
             assertArrayEquals(ByteArray(32) { 0xFF.toByte() }, wrap.wrapperPublicKey)
+        }
+    }
+
+    @Test
+    fun `parsed wraps compare by value and differ by key bytes`() = runBlocking {
+        val body = """{"deviceId":"device-1","wrappedKey":"$wrappedUrl",""" +
+            """"wrappedAt":"2026-12-30T10:00:00Z","wrapperDeviceId":"sender-1",""" +
+            """"wrapperPublicKey":"$senderPublicUrl"}"""
+        val flipped = wrapped.copyOf().also { it[0] = (it[0].toInt() xor 1).toByte() }
+        val flippedBody = """{"deviceId":"device-1","wrappedKey":"${base64Url(flipped)}",""" +
+            """"wrappedAt":"2026-12-30T10:00:00Z","wrapperDeviceId":"sender-1",""" +
+            """"wrapperPublicKey":"$senderPublicUrl"}"""
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setResponseCode(200).setBody(body))
+        server.enqueue(MockResponse().setResponseCode(200).setBody(body))
+        server.enqueue(MockResponse().setResponseCode(200).setBody(flippedBody))
+        server.start()
+        try {
+            val first = client(server).read(token)
+            val second = client(server).read(token)
+            val third = client(server).read(token)
+
+            assertNotNull(first)
+            assertEquals(first, second)
+            assertEquals(first.hashCode(), second.hashCode())
+            assertNotEquals(first, third)
+            assertNotEquals(first, first!!.copy(wrapperPublicKey = null))
+            assertEquals(first, first.copy(wrappedKey = wrapped.copyOf()))
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `read throws when E_KEY comes with a non-404 status`() = runBlocking {
+        withServer(
+            MockResponse().setResponseCode(400)
+                .setBody("""{"code":"E_KEY","message":"this device holds no personal key wrap"}"""),
+        ) { server ->
+            val failure = readFailure(server, token)
+
+            assertEquals("E_KEY", failure.code)
+            assertEquals(400, failure.status)
+            assertFalse(failure.retryable)
+        }
+    }
+
+    @Test
+    fun `invalid or blank server codes fall back by status`() = runBlocking {
+        val cases = listOf(
+            Case(401, """{"code":"","message":"bad"}""", "E_AUTH", false),
+            Case(503, """{"code":"E-bad","message":"bad"}""", "E_UNAVAILABLE", true),
+            Case(400, """{"code":"E${"A".repeat(64)}","message":"bad"}""", "E_SCHEMA", false),
+        )
+        val server = MockWebServer()
+        cases.forEach { server.enqueue(MockResponse().setResponseCode(it.status).setBody(it.body)) }
+        server.start()
+        try {
+            cases.forEach { case ->
+                val failure = readFailure(server, token)
+                assertEquals(case.code, failure.code, "code for status ${case.status}")
+                assertEquals(case.status, failure.status)
+                assertEquals(case.retryable, failure.retryable)
+                assertEquals("key wrap refused: ${case.code}", failure.message)
+            }
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `invalid server code falls back on store too`() = runBlocking {
+        withServer(
+            MockResponse().setResponseCode(409).setBody("""{"code":"bad code","message":"bad"}"""),
+        ) { server ->
+            val failure = storeFailure(server, "target-device", wrapped)
+
+            assertEquals("E_SCHEMA", failure.code)
+            assertEquals(409, failure.status)
+            assertFalse(failure.retryable)
+            assertEquals("key wrap refused: E_SCHEMA", failure.message)
+        }
+    }
+
+    @Test
+    fun `server retryable false overrides the 429 and 5xx default in read and store`() = runBlocking {
+        val server = MockWebServer()
+        server.enqueue(
+            MockResponse().setResponseCode(429)
+                .setBody("""{"code":"E_RATE","message":"slow down","retryable":false}"""),
+        )
+        server.enqueue(
+            MockResponse().setResponseCode(503)
+                .setBody("""{"code":"E_UNAVAILABLE","message":"down","retryable":false}"""),
+        )
+        server.enqueue(
+            MockResponse().setResponseCode(429)
+                .setBody("""{"code":"E_RATE","message":"slow down","retryable":false}"""),
+        )
+        server.enqueue(
+            MockResponse().setResponseCode(503)
+                .setBody("""{"code":"E_UNAVAILABLE","message":"down","retryable":false}"""),
+        )
+        server.start()
+        try {
+            val readRate = readFailure(server, token)
+            val readDown = readFailure(server, token)
+            val storeRate = storeFailure(server, "target-device", wrapped)
+            val storeDown = storeFailure(server, "target-device", wrapped)
+
+            assertEquals("E_RATE", readRate.code)
+            assertFalse(readRate.retryable)
+            assertEquals("E_UNAVAILABLE", readDown.code)
+            assertFalse(readDown.retryable)
+            assertEquals("E_RATE", storeRate.code)
+            assertFalse(storeRate.retryable)
+            assertEquals("E_UNAVAILABLE", storeDown.code)
+            assertFalse(storeDown.retryable)
+        } finally {
+            server.shutdown()
         }
     }
 
@@ -207,7 +339,10 @@ class KeyWrapClientTest {
         assertEquals("E_UNAVAILABLE", failure.code)
         assertEquals(0, failure.status)
         assertTrue(failure.retryable)
+        assertNotNull(failure.cause)
+        assertTrue(failure.cause is IOException)
         assertFalse(failure.message.orEmpty().contains(token))
+        assertFalse(failure.cause?.message.orEmpty().contains(token))
     }
 
     @Test
@@ -380,8 +515,12 @@ class KeyWrapClientTest {
         assertEquals("E_UNAVAILABLE", failure.code)
         assertEquals(0, failure.status)
         assertTrue(failure.retryable)
+        assertNotNull(failure.cause)
+        assertTrue(failure.cause is IOException)
         assertFalse(failure.message.orEmpty().contains(token))
         assertFalse(failure.message.orEmpty().contains(wrappedUrl))
+        assertFalse(failure.cause?.message.orEmpty().contains(token))
+        assertFalse(failure.cause?.message.orEmpty().contains(wrappedUrl))
     }
 
     private fun client(server: MockWebServer) = client(serverUrl(server))

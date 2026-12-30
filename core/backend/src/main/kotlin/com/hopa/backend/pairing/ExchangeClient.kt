@@ -37,6 +37,16 @@ data class ExchangedAccount(
     val provisioned: Boolean,
     val keyState: KeyState,
 ) {
+    /** The signed-in account fields, for callers that store a [SignedInAccount]. */
+    fun signedIn(): SignedInAccount = SignedInAccount(
+        accountId = accountId,
+        deviceId = deviceId,
+        groupId = groupId,
+        accessToken = accessToken,
+        refreshToken = refreshToken,
+        expiresAt = expiresAt,
+    )
+
     override fun toString(): String = "ExchangedAccount(accountId=$accountId, deviceId=$deviceId, " +
         "groupId=$groupId, accessToken=<redacted>, refreshToken=<redacted>, " +
         "expiresAt=$expiresAt, provisioned=$provisioned, keyState=$keyState)"
@@ -48,7 +58,8 @@ class ExchangeException(
     val status: Int,
     val retryable: Boolean = false,
     message: String = code,
-) : Exception(message)
+    cause: Throwable? = null,
+) : Exception(message, cause)
 
 /**
  * `POST /v1/session/exchange`: trade a DigitalMate identity assertion for HOPA
@@ -90,13 +101,13 @@ class ExchangeClient(
             val response = try {
                 client.newCall(request).execute()
             } catch (error: IOException) {
-                throw unavailable()
+                throw unavailable(error)
             }
             response.use { answer ->
                 val text = try {
                     answer.body?.string().orEmpty()
                 } catch (error: IOException) {
-                    throw unavailable()
+                    throw unavailable(error)
                 }
                 if (!answer.isSuccessful) throw refusal(answer.code, text, secrets)
                 parse(text, answer.code)
@@ -107,13 +118,22 @@ class ExchangeClient(
     private fun refusal(status: Int, text: String, secrets: List<String>): ExchangeException {
         val error = errorOf(text)
         val retryable = error.retryable ?: (status == 429 || status >= 500)
-        val code = error.code ?: "E_SCHEMA"
+        val code = error.code ?: fallbackCode(status)
         val message = if (error.code != null) {
             "exchange refused: $code ${scrub(error.message.orEmpty(), secrets)}".trim()
         } else {
             "exchange refused: $code"
         }
         return ExchangeException(code, status, retryable, message)
+    }
+
+    private fun fallbackCode(status: Int): String = when (status) {
+        401 -> "E_AUTH"
+        404 -> "E_AUTH_MODE"
+        409 -> "E_FIRST_DEVICE"
+        429 -> "E_RATE"
+        in 500..599 -> "E_UNAVAILABLE"
+        else -> "E_SCHEMA"
     }
 
     private fun parse(text: String, status: Int): ExchangedAccount {
@@ -152,7 +172,8 @@ class ExchangeClient(
         val retryable = (payload["retryable"] as? JsonPrimitive)
             ?.takeIf { it !is JsonNull && !it.isString }
             ?.booleanOrNull
-        return ServerError(payload.stringOrNull("code"), payload.stringOrNull("message"), retryable)
+        val code = payload.stringOrNull("code")?.takeIf { CODE.matches(it) }
+        return ServerError(code, payload.stringOrNull("message"), retryable)
     }
 
     private fun JsonObject.requiredString(key: String): String? = stringOrNull(key)?.takeIf { it.isNotBlank() }
@@ -166,8 +187,8 @@ class ExchangeClient(
     private fun schemaFailure(status: Int): ExchangeException =
         ExchangeException("E_SCHEMA", status, false, "exchange failed: E_SCHEMA")
 
-    private fun unavailable(): ExchangeException =
-        ExchangeException("E_UNAVAILABLE", 0, true, "exchange failed: E_UNAVAILABLE")
+    private fun unavailable(cause: Throwable? = null): ExchangeException =
+        ExchangeException("E_UNAVAILABLE", 0, true, "exchange failed: E_UNAVAILABLE", cause)
 
     /** A refusal may echo any caller secret; none may leave here. */
     private fun scrub(message: String, secrets: List<String>): String = secrets.filter { it.isNotBlank() }
@@ -178,6 +199,7 @@ class ExchangeClient(
 
     private companion object {
         val JSON = "application/json; charset=utf-8".toMediaType()
+        val CODE = Regex("[A-Z][A-Z0-9_]{0,63}")
         const val TIMEOUT_SECONDS = 20L
     }
 }
