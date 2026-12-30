@@ -24,6 +24,7 @@ class HopaEngine private constructor(
     private val serviceStarter: () -> Unit,
     private val floating: FloatingEntry?,
     private val backendLinkProvider: (() -> EmbeddedBackendLink)? = null,
+    private val backendAuthProvider: () -> BackendAuth = { UnavailableBackendAuth() },
 ) {
     /** The floating entry facade (v1 contract); one per process. */
     fun floatingEntry(): FloatingEntry =
@@ -37,6 +38,28 @@ class HopaEngine private constructor(
     fun backendLink(): EmbeddedBackendLink =
         backendLinkProvider?.invoke()
             ?: error("backend link is only available on the Android engine")
+
+    /** Stores the backend origin and its assertion issuer for the next sign-in. */
+    fun configureBackend(config: BackendConfig) {
+        backendAuthProvider().configure(config)
+    }
+
+    /** The latest sign-in status; synchronous and free of tokens and keys. */
+    fun backendStatus(): BackendStatus = backendAuthProvider().status()
+
+    /**
+     * Signs in through DigitalMate. The callback receives the final status and,
+     * while signed in without the key, the later `SIGNED_IN(keyHeld = true)`
+     * transition once another device's wrap arrives.
+     */
+    fun signInWithDigitalMate(callback: (BackendStatus) -> Unit) {
+        backendAuthProvider().signIn(callback)
+    }
+
+    /** Cancels sign-in/polling and forgets the backend identity, tokens and keys. */
+    fun signOut() {
+        backendAuthProvider().signOut()
+    }
 
     /** Synchronous and network-free; hiddenScreen answers a health ping only. */
     fun status(): EngineStatus = EngineStatus(
@@ -131,6 +154,7 @@ class HopaEngine private constructor(
                 serviceStarter = { EmbeddedRunService.start(context) },
                 floating = FloatingEntry(runtime, store),
                 backendLinkProvider = { runtime.link },
+                backendAuthProvider = { runtime.link.auth },
             )
         }
 
@@ -140,6 +164,17 @@ class HopaEngine private constructor(
             serviceStarter: () -> Unit = {},
             floating: FloatingEntry? = null,
             backendLinkProvider: (() -> EmbeddedBackendLink)? = null,
-        ): HopaEngine = HopaEngine(host, statusSource, serviceStarter, floating, backendLinkProvider)
+            backendAuth: BackendAuth? = null,
+        ): HopaEngine {
+            val auth = backendAuth ?: UnavailableBackendAuth()
+            return HopaEngine(
+                host,
+                statusSource,
+                serviceStarter,
+                floating,
+                backendLinkProvider,
+                backendAuthProvider = { auth },
+            )
+        }
     }
 }

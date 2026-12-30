@@ -1,12 +1,14 @@
 package com.hopa.embed.link
 
 import com.hopa.approval.UiApprovalGateway
+import com.hopa.backend.crypto.KeyWrapClient
 import com.hopa.backend.link.BackendClient
 import com.hopa.backend.link.BackendLink
 import com.hopa.backend.link.FileFields
 import com.hopa.backend.link.ProcessedTaskLog
 import com.hopa.backend.pairing.BackendCredentials
 import com.hopa.backend.pairing.BackendPairing
+import com.hopa.backend.pairing.ExchangeClient
 import com.hopa.contracts.turn.TurnResult
 import com.hopa.embed.link.remote.ApprovalSigner
 import com.hopa.embed.link.remote.RemoteApprovalRunner
@@ -18,6 +20,8 @@ import com.hopa.embed.link.session.BackendSession
 import com.hopa.runtime.RunGate
 import com.hopa.stores.AppSettings
 import com.hopa.stores.SettingsRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 
 /**
  * The embedded engine's one backend link path: the gateway session, the
@@ -54,6 +58,10 @@ class EmbeddedBackendLink internal constructor(
             appVersion = version,
         )
     },
+    exchangeFactory: (String) -> ExchangeClient = { ExchangeClient(it) },
+    keyWrapFactory: (String) -> KeyWrapClient = { KeyWrapClient(it) },
+    authDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    authPollIntervalMs: Long = 5_000L,
 ) {
     /** This phone's approval signing key (ADR-0032), created on first use. */
     val approvalSigner = ApprovalSigner(settings)
@@ -66,6 +74,20 @@ class EmbeddedBackendLink internal constructor(
         appVersion = appVersion,
         pushTokenSource = ports.pushToken,
         pushTokenFetch = ports.pushTokenFetch,
+    )
+
+    /** DigitalMate sign-in above the same settings, session and host ports. */
+    internal val auth = BackendSignIn(
+        settings = settings,
+        onSignedIn = { session.onSignedIn() },
+        onSignedOut = { session.disconnect() },
+        deviceName = deviceName,
+        pushToken = { ports.pushToken.current() },
+        refreshAccessToken = { session.refreshAccessToken() },
+        exchangeFactory = exchangeFactory,
+        keyWrapFactory = keyWrapFactory,
+        dispatcher = authDispatcher,
+        pollIntervalMs = authPollIntervalMs,
     )
 
     /** One composer send: seal a goal, send it, show the peer's answer. */

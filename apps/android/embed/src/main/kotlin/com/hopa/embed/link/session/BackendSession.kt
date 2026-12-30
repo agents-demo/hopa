@@ -170,6 +170,26 @@ class BackendSession(
         Result.failure(error)
     }
 
+    /**
+     * A sign-in stored a new identity: drop any old socket and open the new
+     * one when the app is visible (the same follow-up [pair] does).
+     */
+    internal suspend fun onSignedIn() {
+        disconnect()
+        if (foreground) {
+            connect()
+        }
+    }
+
+    /** Rotate the stored access token through the session's refresh path. */
+    internal suspend fun refreshAccessToken(): String? = try {
+        identity.refresh()?.accessToken
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
+    }
+
     /** The activity is visible: keep presence open until [onBackground]. */
     fun onForeground() {
         foreground = true

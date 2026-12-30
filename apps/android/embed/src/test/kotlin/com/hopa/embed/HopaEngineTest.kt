@@ -259,6 +259,7 @@ class HopaEngineTest {
         device: FakeDevice? = null,
         policy: () -> ApprovalPolicy = { ApprovalPolicy() },
         system: SystemPort? = null,
+        backendAuth: BackendAuth? = null,
     ): Fixture {
         val clock = FakeClock()
         val recorder = InMemoryRunRecorder()
@@ -321,6 +322,7 @@ class HopaEngineTest {
         val engine = HopaEngine.create(
             statusSource = status,
             host = host,
+            backendAuth = backendAuth,
         )
         return Fixture(engine, host, gate, fakeDevice, recorder, status, gateway)
     }
@@ -1097,5 +1099,58 @@ class HopaEngineTest {
         val names = types.flatMap { type -> type.memberProperties.map { it.name } }
         assertTrue(names.none { it in forbidden })
         assertNotNull(EngineStatus(ModelState.MISSING, false, false, false))
+    }
+
+    @Test
+    fun `HopaEngine delegates backend auth methods to its auth seam`() = runTest {
+        var configured: BackendConfig? = null
+        val callbacks = mutableListOf<(BackendStatus) -> Unit>()
+        var signOuts = 0
+        var status: BackendStatus = BackendStatus.SIGNED_OUT
+        val auth = object : BackendAuth {
+            override fun configure(config: BackendConfig) {
+                configured = config
+            }
+
+            override fun status(): BackendStatus = status
+
+            override fun signIn(callback: (BackendStatus) -> Unit) {
+                callbacks += callback
+                status = BackendStatus.SIGNING_IN
+            }
+
+            override fun signOut() {
+                signOuts += 1
+                status = BackendStatus.SIGNED_OUT
+            }
+        }
+        val fixture = fixture(backendAuth = auth)
+        val provider = AssertionProvider { "assertion" }
+        fixture.engine.configureBackend(BackendConfig("http://10.0.2.2:8081", provider))
+        assertEquals("http://10.0.2.2:8081", configured?.baseUrl)
+        assertEquals(provider, configured?.assertions)
+        assertEquals(BackendStatus.SIGNED_OUT, fixture.engine.backendStatus())
+
+        val observed = mutableListOf<BackendStatus>()
+        fixture.engine.signInWithDigitalMate { observed += it }
+        assertEquals(BackendStatus.SIGNING_IN, fixture.engine.backendStatus())
+        assertEquals(1, callbacks.size)
+        callbacks.single().invoke(BackendStatus.SIGNED_IN(keyHeld = true))
+        assertEquals(listOf(BackendStatus.SIGNED_IN(keyHeld = true)), observed)
+
+        fixture.engine.signOut()
+        assertEquals(1, signOuts)
+        assertEquals(BackendStatus.SIGNED_OUT, fixture.engine.backendStatus())
+    }
+
+    @Test
+    fun `HopaEngine without a backend auth answers NO_ISSUER on sign in`() = runTest {
+        val fixture = fixture()
+        val callbacks = mutableListOf<BackendStatus>()
+        fixture.engine.signInWithDigitalMate { callbacks += it }
+        assertEquals(BackendStatus.ERROR("NO_ISSUER"), fixture.engine.backendStatus())
+        assertEquals(listOf(BackendStatus.ERROR("NO_ISSUER")), callbacks)
+        fixture.engine.signOut()
+        assertEquals(BackendStatus.SIGNED_OUT, fixture.engine.backendStatus())
     }
 }
