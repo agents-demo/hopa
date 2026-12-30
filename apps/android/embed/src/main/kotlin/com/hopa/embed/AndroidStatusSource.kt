@@ -13,12 +13,18 @@ internal class AndroidStatusSource(
     private val context: Context,
     private val settings: SettingsRepository,
     private val health: HiddenScreenHealth,
+    private val localModels: EmbeddedLocalModels,
 ) : EngineStatusSource {
     override fun model(): ModelState = bounded(ModelState.MISSING) {
         val current = settings.settings.first()
         val keySaved = settings.hasModelKey()
         val key = settings.modelKey()
-        ModelStatus.resolve(current, key, keySaved)
+        ModelStatus.resolve(
+            settings = current,
+            key = key,
+            keySaved = keySaved,
+            localModelReady = localModels.activeFile(current.activeModelId) != null,
+        )
     }
 
     override fun screenAccess(): Boolean = bounded(false) {

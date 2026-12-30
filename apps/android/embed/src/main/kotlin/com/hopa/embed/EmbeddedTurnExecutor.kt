@@ -1,5 +1,6 @@
 package com.hopa.embed
 
+import com.hopa.agent.turn.TextOnlyGoal
 import com.hopa.agent.turn.TurnOutcome
 
 /**
@@ -20,6 +21,7 @@ internal class EmbeddedTurnExecutor(
         isCancelled: () -> Boolean,
     ): TurnOutcome {
         val current = context()
+        val compact = current.settings.provider.trim().equals("on-device", ignoreCase = true)
         val request = container.request(
             goal = goal,
             device = current.device,
@@ -27,14 +29,17 @@ internal class EmbeddedTurnExecutor(
             traceId = turnId,
         ).copy(
             onProgress = onProgress,
+            compactPrompt = compact,
+            directChat = compact && TextOnlyGoal.matches(goal),
             replay = current.settings.replaySkills,
             instantCommands = current.settings.instantCommands,
             useGraphs = current.settings.stepSource != "model",
             graphFallback = current.settings.stepSource != "graph",
+            scenarioPlans = current.settings.stepSource != "model",
             cloudFallback = config.cloudFallback,
             planFirst = false,
             planApproved = false,
-            vision = false,
+            vision = current.settings.vision,
             phoneAccess = current.screenAccess,
             surfaceName = current.surfaceName,
             surfaceAvailable = true,

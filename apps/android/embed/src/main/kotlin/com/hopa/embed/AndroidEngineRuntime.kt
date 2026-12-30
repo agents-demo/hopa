@@ -38,6 +38,8 @@ import com.hopa.decision.graph.GraphCatalog
 import com.hopa.decision.graph.HandGraphSource
 import com.hopa.decision.laix.LaixDecisionLayer
 import com.hopa.decision.rules.RulesDecisionLayer
+import com.hopa.engine.litertlm.LiteRtLmEngine
+import com.hopa.engine.llama.LlamaEngine
 import com.hopa.inference.choice.ProviderChoiceRules
 import com.hopa.inference.client.ModelFactory
 import com.hopa.runlog.record.RunRecordFactory
@@ -77,7 +79,21 @@ internal class AndroidEngineRuntime(
     internal val recorder = DbRunRecorder(database.runRecordDao())
     internal val decisionTrail = DbDecisionTrail(database.decisionTrailDao(), clock)
     private val factory = RunRecordFactory(clock)
-    private val modelFactory = ModelFactory()
+    internal val localModels = EmbeddedLocalModels(context)
+    private val llamaEngine = LlamaEngine(
+        pathProvider = { localModels.activeFile(currentSettings.activeModelId)?.absolutePath },
+        thermalStatus = { localModels.thermalStatus() },
+    )
+    private val litertEngine = LiteRtLmEngine(
+        pathProvider = { localModels.activeFile(currentSettings.activeModelId)?.absolutePath },
+        cacheDirProvider = { context.cacheDir.absolutePath },
+    )
+    private val localEngine = EmbeddedLocalEngine(
+        llama = llamaEngine,
+        litert = litertEngine,
+        fileProvider = { localModels.activeFile(currentSettings.activeModelId) },
+    )
+    private val modelFactory = ModelFactory(localEngine = localEngine)
     internal val model = EmbeddedModelPort(settings, modelFactory, ProviderChoiceRules())
     internal val cloudModel = EmbeddedCloudModelPort(settings, modelFactory)
     private val comparisons = ComparisonStore(File(context.filesDir, "comparisons.json"))
@@ -113,7 +129,7 @@ internal class AndroidEngineRuntime(
     )
     private val health = HiddenScreenHealth(supervisor)
 
-    val statusSource: EngineStatusSource = AndroidStatusSource(context, settings, health)
+    val statusSource: EngineStatusSource = AndroidStatusSource(context, settings, health, localModels)
 
     internal val container = EngineContainer(
         model = model,
@@ -166,6 +182,11 @@ internal class AndroidEngineRuntime(
 
     internal fun device(): DevicePort = deviceFor(currentSettings)
 
+    internal suspend fun onDeviceModelName(): String {
+        val current = loadSettings()
+        return localModels.modelName(current.activeModelId)
+    }
+
     val host = EmbeddedTurnHost(
         scope = EmbeddedRunService.turnScope,
         dispatch = { task -> mainHandler.post(task) },
@@ -175,6 +196,7 @@ internal class AndroidEngineRuntime(
         gateway = gateway,
         executor = executor,
         runGate = runGate,
+        stopEngine = { localEngine.cancel() },
     )
 
     private companion object {

@@ -120,7 +120,7 @@ class ModelStatusTest {
     }
 
     @Test
-    fun `an on-device provider is invalid in the embedded engine`() {
+    fun `an on-device provider is ready when a model file is installed`() {
         val settings = AppSettings(
             provider = "on-device",
             endpoint = "https://api.example.com/v1",
@@ -128,12 +128,50 @@ class ModelStatusTest {
         )
 
         assertEquals(
-            ModelState.INVALID,
-            ModelStatus.resolve(settings, key = "sk-test", keySaved = true),
+            ModelState.READY,
+            ModelStatus.resolve(
+                settings,
+                key = "",
+                keySaved = false,
+                localModelReady = true,
+            ),
         )
         assertEquals(
-            ModelState.INVALID,
-            ModelStatus.resolve(settings, key = "", keySaved = false),
+            ModelState.READY,
+            ModelStatus.resolve(
+                settings,
+                key = "sk-test",
+                keySaved = true,
+                localModelReady = true,
+            ),
+        )
+    }
+
+    @Test
+    fun `an on-device provider without a model file is missing`() {
+        val settings = AppSettings(
+            provider = "on-device",
+            endpoint = "https://api.example.com/v1",
+            model = "test-model",
+        )
+
+        assertEquals(
+            ModelState.MISSING,
+            ModelStatus.resolve(
+                settings,
+                key = "sk-test",
+                keySaved = true,
+                localModelReady = false,
+            ),
+        )
+        assertEquals(
+            ModelState.MISSING,
+            ModelStatus.resolve(
+                settings,
+                key = "",
+                keySaved = false,
+                localModelReady = false,
+            ),
         )
     }
 }

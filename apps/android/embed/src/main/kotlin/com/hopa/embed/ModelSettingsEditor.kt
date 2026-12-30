@@ -18,6 +18,8 @@ internal class ModelSettingsEditor(
         val endpoint: String,
         val model: String,
         val keySaved: Boolean,
+        val activeModelId: String = "",
+        val acceptedLicences: Set<String> = emptySet(),
     )
 
     suspend fun snapshot(): Snapshot {
@@ -27,7 +29,19 @@ internal class ModelSettingsEditor(
             endpoint = current.endpoint,
             model = current.model,
             keySaved = settings.hasModelKey(),
+            activeModelId = current.activeModelId,
+            acceptedLicences = current.acceptedModelLicences,
         )
+    }
+
+    /** Pick the installed file that answers on-device turns. */
+    suspend fun useLocalModel(id: String) {
+        settings.update { it.copy(provider = "on-device", activeModelId = id) }
+    }
+
+    /** Remember the licence for this exact file hash. */
+    suspend fun acceptLicence(key: String) {
+        settings.update { it.copy(acceptedModelLicences = it.acceptedModelLicences + key) }
     }
 
     suspend fun save(provider: String, endpoint: String, model: String, key: String): String? {

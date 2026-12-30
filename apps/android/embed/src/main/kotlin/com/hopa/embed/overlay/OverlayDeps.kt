@@ -3,6 +3,7 @@ package com.hopa.embed.overlay
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import com.hopa.agent.turn.TextOnlyGoal
 import com.hopa.agent.turn.TurnOutcome
 import com.hopa.agent.turn.TurnRequest
 import com.hopa.approval.ApprovalQuestion
@@ -126,6 +127,11 @@ class OverlayDeps(
                     ).copy(
                         memory = extraMemory,
                         vision = settings.vision,
+                        compactPrompt = settings.provider.trim()
+                            .equals("on-device", ignoreCase = true),
+                        directChat = settings.provider.trim()
+                            .equals("on-device", ignoreCase = true) &&
+                            TextOnlyGoal.matches(goal),
                         phoneAccess = phoneAccess,
                         onProgress = onProgress,
                         replay = settings.replaySkills,
@@ -160,7 +166,7 @@ class OverlayDeps(
                 },
                 openChat = { id -> ports.openChat(id) },
                 speak = { text -> ports.speak(text) },
-                onDeviceModelName = { "on-device" },
+                onDeviceModelName = { runtime.onDeviceModelName() },
                 device = { runtime.device() },
                 targetPackage = { HopaAccessibilityService.foregroundPackage() },
                 appLabel = { packageName ->

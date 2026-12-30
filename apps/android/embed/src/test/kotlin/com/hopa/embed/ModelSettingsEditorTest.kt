@@ -158,4 +158,36 @@ class ModelSettingsEditorTest {
         assertEquals("stub", snapshot.provider)
         assertFalse(snapshot.toString().contains("sk-secret-value"))
     }
+
+    @Test
+    fun `selecting a local model keeps the on-device provider and model id`() {
+        runBlocking { editor.useLocalModel("gemma4-e2b") }
+
+        assertEquals("on-device", settings.current().provider)
+        assertEquals("gemma4-e2b", settings.current().activeModelId)
+        assertEquals("on-device", runBlocking { editor.snapshot() }.provider)
+    }
+
+    @Test
+    fun `saving on-device settings does not turn them into a key provider`() {
+        val notice = save(
+            provider = "on-device",
+            endpoint = "https://api.example.com/v1",
+            model = "test-model",
+            key = "",
+        )
+
+        assertEquals("on-device", settings.current().provider)
+        assertEquals(null, notice)
+    }
+
+    @Test
+    fun `accepting a licence stores the exact id and hash key`() {
+        runBlocking { editor.acceptLicence("gemma4-e2b:abc123") }
+
+        assertEquals(
+            setOf("gemma4-e2b:abc123"),
+            runBlocking { editor.snapshot() }.acceptedLicences,
+        )
+    }
 }

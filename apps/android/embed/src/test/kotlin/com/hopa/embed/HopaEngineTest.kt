@@ -483,7 +483,7 @@ class HopaEngineTest {
 
         assertTrue(fixture.device.taps.isEmpty())
         assertEquals(Triple("t1", approval.requestId, "expired"), listener.closed.single())
-        assertNull(summary.error)
+        assertEquals(ErrorCodes.REFUSED, summary.error?.code)
         val record = fixture.recorder.records("t1").single()
         assertFalse(record.executed)
         assertEquals(false, record.approved)
@@ -1002,7 +1002,7 @@ class HopaEngineTest {
 
         assertTrue(fixture.device.taps.isEmpty())
         assertEquals(Triple("t1", approval.requestId, "expired"), listener.closed.single())
-        assertNull(summary.error)
+        assertEquals(ErrorCodes.REFUSED, summary.error?.code)
         val record = fixture.recorder.records("t1").single()
         assertFalse(record.executed)
         assertEquals(false, record.approved)

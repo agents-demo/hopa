@@ -29,6 +29,8 @@ internal class EmbeddedTurnHost(
     gateway: UiApprovalGateway,
     private val executor: EmbeddedTurnExecutor,
     private val runGate: RunGate,
+    /** Reaches a running native decode; cancellation alone cannot interrupt it. */
+    private val stopEngine: () -> Unit = {},
 ) {
     private sealed interface Event {
         data class Progress(val line: String) : Event
@@ -142,6 +144,7 @@ internal class EmbeddedTurnHost(
             }
         }
         jobToCancel?.cancel()
+        if (jobToCancel != null) runCatching { stopEngine() }
         val queued = queuedToStop
         if (queued != null) {
             finishRecord(queued, TurnOutcomeMapper.stopped(turnId))
@@ -163,6 +166,7 @@ internal class EmbeddedTurnHost(
             }
         }
         activeJob?.cancel()
+        if (activeJob != null) runCatching { stopEngine() }
         queuedToStop.forEach { finishRecord(it, TurnOutcomeMapper.stopped(it.turnId)) }
     }
 

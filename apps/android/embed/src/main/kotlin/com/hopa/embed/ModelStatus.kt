@@ -14,9 +14,14 @@ import java.net.URI
 internal object ModelStatus {
     private val resolver = ProviderStateResolver()
 
-    fun resolve(settings: AppSettings, key: String, keySaved: Boolean): ModelState {
+    fun resolve(
+        settings: AppSettings,
+        key: String,
+        keySaved: Boolean,
+        localModelReady: Boolean = false,
+    ): ModelState {
         if (settings.provider.trim().equals("on-device", ignoreCase = true)) {
-            return ModelState.INVALID
+            return if (localModelReady) ModelState.READY else ModelState.MISSING
         }
         if (key.isBlank()) {
             return if (keySaved) ModelState.INVALID else ModelState.MISSING
@@ -24,7 +29,7 @@ internal object ModelStatus {
         val state = resolver.resolve(settings.provider, settings.endpoint, key)
         return when (state) {
             ProviderState.DEMO, ProviderState.NO_MODEL -> ModelState.MISSING
-            ProviderState.ON_DEVICE -> ModelState.INVALID
+            ProviderState.ON_DEVICE -> if (localModelReady) ModelState.READY else ModelState.MISSING
             ProviderState.CLOUD, ProviderState.LAN -> {
                 val valid = settings.provider.isNotBlank() &&
                     settings.model.isNotBlank() &&
