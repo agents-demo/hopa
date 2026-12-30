@@ -7,7 +7,7 @@ import sys
 
 from .keys import init_issuer_dir, load_issuer_key
 from .server import DEFAULT_PORT, LOOPBACK_HOST, create_server
-from .tokens import DEFAULT_AUDIENCE, issue_assertion
+from .tokens import issue_assertion
 
 DEFAULT_ISSUER = "http://127.0.0.1:18094"
 
@@ -26,7 +26,6 @@ def build_parser() -> argparse.ArgumentParser:
     sign_parser.add_argument("--dir", required=True, help="issuer key directory")
     sign_parser.add_argument("--subject", required=True, help="fixed DigitalMate subject")
     sign_parser.add_argument("--issuer", default=DEFAULT_ISSUER, help="issuer claim value")
-    sign_parser.add_argument("--audience", default=DEFAULT_AUDIENCE, help="audience claim value")
 
     serve_parser = sub.add_parser(
         "serve", help="serve JWKS and assertion endpoints on loopback 127.0.0.1"
@@ -63,7 +62,6 @@ def main(argv: list[str] | None = None) -> int:
                 key,
                 subject=args.subject,
                 issuer=args.issuer,
-                audience=args.audience,
             )
         except (OSError, ValueError) as exc:
             return _fail(str(exc))

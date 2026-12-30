@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import socket
 import stat
 import subprocess
 import sys
@@ -185,6 +186,63 @@ def test_sign_produces_compact_assertion_with_300s_lifetime(tmp_path: Path) -> N
     assert re.fullmatch(r"[A-Za-z0-9_-]+", claims["jti"])
 
 
+def test_sign_refuses_missing_key_file(tmp_path: Path) -> None:
+    directory = tmp_path / "issuer"
+
+    result = run_cli("sign", "--dir", str(directory), "--subject", SUBJECT)
+
+    assert result.returncode != 0
+    assert result.stdout.strip() == ""
+    assert "not found" in result.stderr.lower()
+
+    from dm_hopa.dev_issuer.keys import load_issuer_key
+
+    with pytest.raises(FileNotFoundError):
+        load_issuer_key(directory)
+
+
+def test_load_issuer_key_rejects_jwks_mismatch(tmp_path: Path) -> None:
+    directory = make_issuer_dir(tmp_path)
+    jwks_path = directory / "jwks.json"
+    jwks = json.loads(jwks_path.read_text(encoding="utf-8"))
+    kid = jwks["keys"][0]["kid"]
+    jwks["keys"][0]["kid"] = ("0" if kid[0] != "0" else "1") + kid[1:]
+    jwks_path.write_text(json.dumps(jwks), encoding="utf-8")
+
+    from dm_hopa.dev_issuer.keys import load_issuer_key
+
+    with pytest.raises(ValueError, match="does not match"):
+        load_issuer_key(directory)
+
+
+def test_sign_does_not_accept_audience_option(tmp_path: Path) -> None:
+    directory = make_issuer_dir(tmp_path)
+
+    result = run_cli(
+        "sign",
+        "--dir",
+        str(directory),
+        "--subject",
+        SUBJECT,
+        "--audience",
+        "hopa",
+    )
+
+    assert result.returncode != 0
+    assert result.stdout.strip() == ""
+    assert "unrecognized arguments" in result.stderr.lower()
+
+
+def test_init_creates_nested_parents_with_private_permissions(tmp_path: Path) -> None:
+    directory = tmp_path / "outer" / "middle" / "issuer"
+
+    result = run_cli("init", "--dir", str(directory))
+
+    assert result.returncode == 0, result.stderr
+    for path in (directory, directory.parent, directory.parent.parent):
+        assert stat.S_IMODE(path.stat().st_mode) == 0o700
+
+
 def test_sign_uses_explicit_issuer_option(tmp_path: Path) -> None:
     directory = make_issuer_dir(tmp_path)
 
@@ -352,6 +410,49 @@ def test_http_rejects_invalid_audience(tmp_path: Path, payload: object) -> None:
             assert "assertion" not in body
         finally:
             error.close()
+
+
+def test_http_rejects_oversized_content_length(tmp_path: Path) -> None:
+    directory = make_issuer_dir(tmp_path)
+
+    with running_server(directory) as (server, _):
+        host, port = server.server_address[:2]
+        with socket.create_connection((host, port), timeout=5) as sock:
+            sock.sendall(
+                b"POST /assertion HTTP/1.0\r\n"
+                b"Host: 127.0.0.1\r\n"
+                b"Content-Type: application/json\r\n"
+                b"Content-Length: 65537\r\n\r\n"
+            )
+            response = sock.recv(4096)
+
+    assert b" 400 " in response.split(b"\r\n", 1)[0]
+
+
+def test_http_times_out_trickled_request_body(tmp_path: Path) -> None:
+    directory = make_issuer_dir(tmp_path)
+
+    with running_server(directory) as (server, _):
+        server.request_timeout = 0.2
+        host, port = server.server_address[:2]
+        started = time.monotonic()
+        with socket.create_connection((host, port), timeout=2.0) as sock:
+            sock.sendall(
+                b"POST /assertion HTTP/1.0\r\n"
+                b"Host: 127.0.0.1\r\n"
+                b"Content-Type: application/json\r\n"
+                b"Content-Length: 100\r\n\r\n"
+                b"{"
+            )
+            try:
+                response = sock.recv(4096)
+            except TimeoutError:
+                response = b""
+            elapsed = time.monotonic() - started
+
+    assert response, "server should answer before the client timeout"
+    assert elapsed < 1.5
+    assert b" 408 " in response.split(b"\r\n", 1)[0]
 
 
 def test_http_rejects_malformed_json(tmp_path: Path) -> None:

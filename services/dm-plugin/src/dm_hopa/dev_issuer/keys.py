@@ -91,10 +91,19 @@ def init_issuer_dir(directory: str | Path) -> InitResult:
     directory = Path(directory).expanduser()
     if directory.exists() and not directory.is_dir():
         raise NotADirectoryError(f"issuer path is not a directory: {directory}")
-    created = not directory.exists()
-    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-    if created:
-        os.chmod(directory, 0o700)
+    missing: list[Path] = []
+    cursor = directory
+    while not cursor.exists():
+        missing.append(cursor)
+        parent = cursor.parent
+        if parent == cursor:
+            break
+        cursor = parent
+    if cursor.exists() and not cursor.is_dir():
+        raise NotADirectoryError(f"issuer parent is not a directory: {cursor}")
+    for path in reversed(missing):
+        path.mkdir(mode=0o700)
+        os.chmod(path, 0o700)
 
     key_path = directory / KEY_FILE_NAME
     jwks_path = directory / JWKS_FILE_NAME

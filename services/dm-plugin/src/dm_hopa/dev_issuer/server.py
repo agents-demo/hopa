@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import socket
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -19,6 +20,7 @@ from .tokens import (
 LOOPBACK_HOST = "127.0.0.1"
 DEFAULT_PORT = 18094
 MAX_REQUEST_BODY = 65536
+DEFAULT_REQUEST_TIMEOUT_SECONDS = 5.0
 
 
 class UnsafeBindError(ValueError):
@@ -61,12 +63,17 @@ class IssuerHTTPServer(ThreadingHTTPServer):
         self.subject = subject
         self.issuer = issuer
         self.jwks_bytes = key.jwks_bytes
+        self.request_timeout = DEFAULT_REQUEST_TIMEOUT_SECONDS
         super().__init__(server_address, handler)
 
 
 class AssertionHandler(BaseHTTPRequestHandler):
     server: IssuerHTTPServer
     server_version = "dm-hopa-dev-issuer"
+
+    def setup(self) -> None:
+        self.timeout = float(self.server.request_timeout)
+        super().setup()
 
     def _send_json(self, status: int, payload: dict | bytes) -> None:
         if isinstance(payload, bytes):
@@ -77,10 +84,27 @@ class AssertionHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def _send_error_json(self, status: int, code: str, message: str) -> None:
         self._send_json(status, {"code": code, "error": message})
+
+    def _read_body(self, length: int) -> bytes:
+        deadline = time.monotonic() + float(self.server.request_timeout)
+        data = bytearray()
+        while len(data) < length:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("request body timed out")
+            self.connection.settimeout(remaining)
+            chunk = self.rfile.read1(length - len(data))
+            if not chunk:
+                raise EOFError("client closed before request body completed")
+            data.extend(chunk)
+        return bytes(data)
 
     def do_GET(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler interface
         if urlsplit(self.path).path == "/.well-known/jwks.json":
@@ -107,7 +131,17 @@ class AssertionHandler(BaseHTTPRequestHandler):
             return
 
         try:
-            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            body = self._read_body(length)
+        except TimeoutError:
+            self.close_connection = True
+            self._send_error_json(408, "E_TIMEOUT", "request body timed out")
+            return
+        except (EOFError, ConnectionError, OSError):
+            self.close_connection = True
+            self._send_error_json(400, "E_SCHEMA", "incomplete request body")
+            return
+        try:
+            payload = json.loads(body.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
             self._send_error_json(400, "E_SCHEMA", "request body must be valid JSON")
             return
