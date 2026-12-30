@@ -216,6 +216,7 @@ def main() -> None:
     ap.add_argument("--no-vlm", action="store_true", help="Disable local VLM sub-tier inside Hybrid (mmBERT only)")
     ap.add_argument("--no-planner-first", action="store_true")
     ap.add_argument("--no-vision", action="store_true", help="Disable screenshot vision for remote Tier 3")
+    ap.add_argument("--no-benchmark-approval", action="store_true", help="Disable auto-approval (benchmarkApproval=true and Anchor 'Yes, go ahead' continuation)")
     ap.add_argument("--out", default="build/hopa_cuda_aw.results.jsonl")
     args = ap.parse_args()
 
@@ -341,33 +342,55 @@ def main() -> None:
 
             goal = str(task.goal)
             print(f"Goal: {goal}", flush=True)
-            ext_path = f"/sdcard/Android/data/com.hopa.android/files/eval/result-{task_name}.json"
-            adb_cmd(args.adb, serial, "shell", f"rm -f {ext_path}")
-            adb_cmd(args.adb, serial, "shell", f"run-as com.hopa.android rm -f files/eval/result-{task_name}.json")
             adb_cmd(args.adb, serial, "logcat", "-c")
 
-            goal_b64 = base64.b64encode(goal.encode("utf-8")).decode("ascii")
-            t0 = time.time()
-            adb_cmd(
-                args.adb, serial,
-                "shell", "am", "broadcast", "--receiver-foreground",
-                "-a", "com.hopa.debug.START_GOAL",
-                "-n", "com.hopa.android/com.hopa.app.debug.DebugGoal",
-                "--es", "id", task_name,
-                "--es", "goal_b64", goal_b64,
-                "--ei", "maxSteps", str(args.max_steps),
-                "--ei", "maxTokensPerTurn", str(args.max_tokens),
-                "--el", "budgetMillis", str(args.budget_ms),
-                timeout=120,
-            )
+            benchmark_approval = not args.no_benchmark_approval
 
-            hopa_res = None
-            while time.time() - t0 < args.poll_timeout_s:
-                raw, _, rc = adb_cmd(args.adb, serial, "shell", f"cat {ext_path}")
-                if rc == 0 and raw.strip().startswith("{"):
-                    hopa_res = json.loads(raw)
+            def run_hopa_turn(turn_id: str, turn_goal: str) -> dict | None:
+                ext_path = f"/sdcard/Android/data/com.hopa.android/files/eval/result-{turn_id}.json"
+                adb_cmd(args.adb, serial, "shell", f"rm -f {ext_path}")
+                adb_cmd(args.adb, serial, "shell", f"run-as com.hopa.android rm -f files/eval/result-{turn_id}.json")
+                goal_b64 = base64.b64encode(turn_goal.encode("utf-8")).decode("ascii")
+                broadcast = [
+                    "shell", "am", "broadcast", "--receiver-foreground",
+                    "-a", "com.hopa.debug.START_GOAL",
+                    "-n", "com.hopa.android/com.hopa.app.debug.DebugGoal",
+                    "--es", "id", turn_id,
+                    "--es", "goal_b64", goal_b64,
+                    "--ei", "maxSteps", str(args.max_steps),
+                    "--ei", "maxTokensPerTurn", str(args.max_tokens),
+                    "--el", "budgetMillis", str(args.budget_ms),
+                ]
+                if benchmark_approval:
+                    broadcast += ["--ez", "benchmarkApproval", "true"]
+                adb_cmd(args.adb, serial, *broadcast, timeout=120)
+                turn_t0 = time.time()
+                while time.time() - turn_t0 < args.poll_timeout_s:
+                    raw, _, rc = adb_cmd(args.adb, serial, "shell", f"cat {ext_path}")
+                    if rc == 0 and raw.strip().startswith("{"):
+                        return json.loads(raw)
+                    time.sleep(2.0)
+                return None
+
+            def anchor_approval_reply(ans: str | None) -> str | None:
+                txt = (ans or "").strip()
+                if not txt.endswith("Nothing was done yet. Go ahead?"):
+                    return None
+                return "Yes, send it" if "send the email" in txt.lower() else "Yes, go ahead"
+
+            t0 = time.time()
+            hopa_res = run_hopa_turn(task_name, goal)
+            turns: list[dict | None] = [hopa_res]
+            for cont_idx in range(1, 6):
+                if not benchmark_approval or hopa_res is None:
                     break
-                time.sleep(2.0)
+                reply = anchor_approval_reply(hopa_res.get("answer"))
+                if not reply:
+                    break
+                print(f"APPROVAL CONTINUATION {cont_idx}: {reply!r}", flush=True)
+                cont_res = run_hopa_turn(f"{task_name}-c{cont_idx}", reply)
+                turns.append(cont_res)
+                hopa_res = cont_res
             wall_s = round(time.time() - t0, 2)
 
             logs_raw, _, _ = adb_cmd(
@@ -389,7 +412,29 @@ def main() -> None:
                 aw_score = 0.0
                 print(f"is_successful error: {exc}", flush=True)
 
-            step_sources = (hopa_res or {}).get("stepSources", {})
+            step_sources: dict[str, str] = {}
+            handoffs: dict[str, list[str]] = {}
+            usage_sum = {"prompt": 0, "completion": 0, "total": 0}
+            executed_sum = 0
+            verified_sum = 0
+            run_ms_sum = 0
+            step_offset = 0
+            for t in turns:
+                if not t:
+                    continue
+                executed_sum += int(t.get("executed", 0))
+                verified_sum += int(t.get("verified", 0))
+                run_ms_sum += int(t.get("runMillis") or 0)
+                u = t.get("usage") or {}
+                for uk in ("prompt", "completion", "total"):
+                    usage_sum[uk] += int(u.get(uk, 0))
+                ts = t.get("stepSources") or {}
+                for k, v in sorted(ts.items(), key=lambda kv: int(kv[0]) if str(kv[0]).isdigit() else 9999):
+                    step_sources[str(step_offset + int(k)) if str(k).isdigit() else f"{step_offset}_{k}"] = v
+                for k, v in (t.get("handoffs") or {}).items():
+                    handoffs[str(step_offset + int(k)) if str(k).isdigit() else f"{step_offset}_{k}"] = v
+                step_offset += max((int(k) + 1 for k in ts if str(k).isdigit()), default=0)
+
             tier_counts = {"anchors": 0, "mmbert": 0, "vlm": 0, "hybrid-det": 0, "hybrid-esc": 0, "hybrid": 0, "model": 0, "other": 0}
             for v in step_sources.values():
                 tier_counts[v if v in tier_counts else "other"] += 1
@@ -405,13 +450,13 @@ def main() -> None:
                 "errorCode": (hopa_res or {}).get("errorCode"),
                 "errorMessage": (hopa_res or {}).get("errorMessage"),
                 "wall_s": wall_s,
-                "run_ms": (hopa_res or {}).get("runMillis"),
-                "executed": (hopa_res or {}).get("executed", 0),
-                "verified": (hopa_res or {}).get("verified", 0),
+                "run_ms": run_ms_sum if any(turns) else None,
+                "executed": executed_sum,
+                "verified": verified_sum,
                 "tier_counts": tier_counts,
                 "stepSources": step_sources,
-                "handoffs": (hopa_res or {}).get("handoffs", {}),
-                "usage": (hopa_res or {}).get("usage", {}),
+                "handoffs": handoffs,
+                "usage": usage_sum,
                 "hybrid_logs": hybrid_logs[-40:],
                 "timeout": hopa_res is None,
             }
