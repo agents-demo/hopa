@@ -153,7 +153,7 @@ class HybridP1FeaturesTest {
         assertEquals(HybridFailureReason.NO_PROGRESS_LOOP, sameTracker.checkActionLoop())
 
         val toggleTracker = HybridProgressTracker(budget = HybridBudget())
-        repeat(3) { i ->
+        repeat(2) { i ->
             toggleTracker.observeBeforeAction("tick_${i * 2}")
             toggleTracker.recordAction("ui.tap", "btn_start", "Start")
             assertNull(toggleTracker.checkActionLoop())

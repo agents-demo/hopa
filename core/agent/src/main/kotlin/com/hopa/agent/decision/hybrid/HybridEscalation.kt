@@ -42,12 +42,12 @@ data class HybridBudget(
     val maxSameActionStreak: Int = DEFAULT_MAX_SAME_ACTION_STREAK,
 ) {
     companion object {
-        const val DEFAULT_MAX_STEPS = 20
+        const val DEFAULT_MAX_STEPS = 10
         const val DEFAULT_BUDGET_MS = 360_000L
         /** Strictly below AgentLoop's 3-repeat skip/stop guard so Hybrid escalates cleanly to Tier 3. */
         const val DEFAULT_MAX_NOOP_STREAK = 2
         const val DEFAULT_MAX_SCROLL_STALLS = 3
-        const val DEFAULT_MAX_CYCLE_HITS = 3
+        const val DEFAULT_MAX_CYCLE_HITS = 2
         /** Stop repeated ui.wait spam before burning the 20-step Hybrid budget. */
         const val DEFAULT_MAX_WAIT_STREAK = 2
         /** Cap identical repeated action signatures (>5 so 5-click tasks like BrowserMultiply pass). */
@@ -116,12 +116,10 @@ class HybridProgressTracker(
 
     private fun isAlternatingActionCycle(): Boolean {
         val n = recentActionSigs.size
-        if (n < 6) return false
-        val a = recentActionSigs[n - 6]
-        val b = recentActionSigs[n - 5]
+        if (n < 4) return false
+        val a = recentActionSigs[n - 4]
+        val b = recentActionSigs[n - 3]
         return a != b &&
-            recentActionSigs[n - 4] == a &&
-            recentActionSigs[n - 3] == b &&
             recentActionSigs[n - 2] == a &&
             recentActionSigs[n - 1] == b
     }

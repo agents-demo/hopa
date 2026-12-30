@@ -34,7 +34,7 @@ class HybridVlmDecisionPolicy(
     private val scoreWithHistory: (suspend (goal: String, history: String, screen: String, candidates: List<String>) -> FloatArray)? = null,
     private val vlm: HybridVlmPort? = null,
     private val budget: HybridBudget = HybridBudget(),
-    private val minProbability: Double = 0.30,
+    private val minProbability: Double = 0.55,
     private val minMargin: Double = 0.10,
     /** Raw-logit OOD floor matching hopa's benchmark guard; prevents softmax over weak negative logits. */
     private val minTopLogit: Double = DEFAULT_MIN_TOP_LOGIT,

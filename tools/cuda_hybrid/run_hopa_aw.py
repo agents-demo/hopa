@@ -200,7 +200,7 @@ def main() -> None:
     ap.add_argument("--shard", default="0/1", help="Shard index/total, e.g. 0/4")
     ap.add_argument("--seed", type=int, default=30)
     ap.add_argument("--max-steps", type=int, default=25)
-    ap.add_argument("--max-tokens", type=int, default=200_000)
+    ap.add_argument("--max-tokens", type=int, default=400_000)
     ap.add_argument("--budget-ms", type=int, default=360_000)
     ap.add_argument("--poll-timeout-s", type=int, default=420)
     ap.add_argument("--mmbert-url", default="", help="Defaults to HOPA_HYBRID_MMBERT_URL from env/.env")
