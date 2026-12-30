@@ -4,6 +4,53 @@ package com.hopa.decision.anchor
 data class DatesSpec(val fields: List<String>)
 
 /**
+ * Config-driven relative UI date labels (`date_labels` in app.json):
+ * how the app renders a date relative to the device date. The engine fills
+ * configured label variables, interval label regexes and current-week label
+ * regexes without app-specific Kotlin logic.
+ */
+data class DateLabelsSpec(
+    val today: String = "Today",
+    val yesterday: String = "Yesterday",
+    /** Empty means future dates use the weekday rule (OpenTracks' formatter). */
+    val tomorrow: String = "",
+    val relativeDays: Int = 7,
+    /** Future weekday window; null keeps the legacy weekday-for-all-future behavior. */
+    val futureDays: Int? = null,
+    /** Template for a relative weekday; `{weekday}` is full and `{wd}` is three letters. */
+    val weekday: String = "{weekday}",
+    val sameYear: String = "{d} {mon}",
+    val otherYear: String = "{d} {mon} {yyyy}",
+    /** Optional group-header formatting for date-grouped lists (Tasks.org). */
+    val header: DateHeaderSpec? = null,
+    /** Date mission field -> graph variable that receives its UI label. */
+    val fields: Map<String, String> = emptyMap(),
+    /** Graph variable -> start/end date mission fields whose label set it receives. */
+    val ranges: Map<String, DateRangeSpec> = emptyMap(),
+    /** Graph variable -> current-week label set rule. */
+    val weeks: Map<String, WeekLabelSpec> = emptyMap(),
+)
+
+data class DateHeaderSpec(
+    val today: String = "Today",
+    val yesterday: String = "Yesterday",
+    val tomorrow: String = "Tomorrow",
+    val weekday: String = "{weekday}",
+    val sameYear: String = "{weekday}, {month} {d}",
+    val otherYear: String = "{weekday}, {month} {d}, {yyyy}",
+)
+
+data class DateRangeSpec(val start: String, val end: String)
+
+data class WeekLabelSpec(
+    val start: String = "monday",
+    /** Whole-week offset from the current week (1 = next week). */
+    val offset: Int = 0,
+    /** Match date-group header labels instead of row date labels. */
+    val header: Boolean = false,
+)
+
+/**
  * The send proof (app.json `verify_send`): before the draft is written and
  * again after Send, the matching rows are fingerprinted and a Send is proven
  * only when the rows changed. Two ways to reach the rows, both by buttons:

@@ -41,6 +41,7 @@ object AnchorCatalog {
         "simplesms",
         "tasks",
         "chrome",
+        "opentracks",
     )
 
     /**

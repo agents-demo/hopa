@@ -99,6 +99,13 @@ data class AnchorApp(
      * mission dates, same as `mission_dates` in the Python prototype.
      */
     val dates: DatesSpec? = null,
+    /**
+     * Relative UI date labels (OpenTracks): mission date fields are parsed and
+     * rendered the way the app shows them relative to the device date, filling
+     * the configured graph variables (date label, interval label regex, week
+     * label regex).
+     */
+    val dateLabels: DateLabelsSpec? = null,
     /** How an outward Send is proven afterwards (Gmail): search Sent, compare rows. */
     val verifySend: SendVerify? = null,
     /**
@@ -172,6 +179,8 @@ data class MissionSpec(
     val derive: Map<String, DeriveSpec> = emptyMap(),
     /** The task template the rules see verbatim; when absent the policy masks the mission. */
     val engineTask: String? = null,
+    /** Original prompt group name -> Java-safe regex group name when they differ (underscores). */
+    val groupMap: Map<String, String> = emptyMap(),
 )
 
 data class AnchorRule(

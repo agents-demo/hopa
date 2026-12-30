@@ -47,3 +47,10 @@ def test_manifest_has_clean_mission_shapes_and_no_regexes() -> None:
     assert camera_video["params"]["seconds"]["default"] == "30"
     maps = {mission["kind"]: mission for mission in apps["maps"]["missions"]}
     assert maps["navigate"]["templates"] == ["navigate from {src} to {dst}"]
+    osmand = {mission["kind"]: mission for mission in apps["osmand"]["missions"]}
+    assert all(mission["choices"] == {} for mission in osmand.values())
+    assert all(mission["fields"] == {"location": "text"} for mission in osmand.values())
+    tasks = {mission["kind"]: mission for mission in apps["tasks"]["missions"]}
+    assert all(mission["choices"] == {} for mission in tasks.values())
+    assert tasks["tasks_due_on_date"]["fields"] == {"date": "date"}
+    assert tasks["tasks_completed_for_date"]["fields"] == {"date": "date"}

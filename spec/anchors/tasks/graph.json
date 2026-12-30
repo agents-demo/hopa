@@ -67,7 +67,7 @@
           "value": "org.tasks:id/title",
           "match": "exact",
           "preceding_id": "org.tasks:id/header",
-          "preceding_text_regex": "(?i)^due (?:tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday, october 22)$",
+          "preceding_text_regex": "(?i)^due (?:${next_week_regex})$",
           "count": true,
           "unique": true,
           "overwrite": true

@@ -127,6 +127,66 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `AndroidWorld OpenTracks goals route to the OpenTracks anchor`() {
+        assertEquals(
+            "OpenTracks",
+            AnchorCatalog.target(
+                apps,
+                "Show activities on December 20 2026",
+            )?.name,
+        )
+        assertEquals(
+            "OpenTracks",
+            AnchorCatalog.target(
+                apps,
+                "Show duration of skiing on December 31 2026",
+            )?.name,
+        )
+        assertEquals(
+            "OpenTracks",
+            AnchorCatalog.target(
+                apps,
+                "Show number of activity running this week",
+            )?.name,
+        )
+        assertEquals(
+            "OpenTracks",
+            AnchorCatalog.target(
+                apps,
+                "Show longest distance in mountain biking this week",
+            )?.name,
+        )
+        assertEquals(
+            "OpenTracks",
+            AnchorCatalog.target(
+                apps,
+                "Show total duration of running this week",
+            )?.name,
+        )
+        assertEquals(
+            "OpenTracks",
+            AnchorCatalog.target(
+                apps,
+                "Show total distance covered for kayaking from December 28 2026 to December 29 2026",
+            )?.name,
+        )
+        assertEquals(
+            "OpenTracks",
+            AnchorCatalog.target(
+                apps,
+                "Show duration of skiing on October 12 2023",
+            )?.name,
+        )
+        assertEquals(
+            "OpenTracks",
+            AnchorCatalog.target(
+                apps,
+                "Show activities on October 1 2023",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `a contact draft goal routes to the contacts anchor`() {
         assertEquals(
             "Contacts",

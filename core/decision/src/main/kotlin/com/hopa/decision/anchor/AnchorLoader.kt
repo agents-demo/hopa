@@ -24,6 +24,8 @@ object AnchorLoader {
     // groups only allow [A-Za-z][A-Za-z0-9]* (no underscores). Keep that in
     // mind when extending app.json mission patterns.
     private val group = Regex("""\(\?P?<([A-Za-z][A-Za-z0-9_]*)>""")
+    private val groupPattern = Regex("""\(\?P?<([A-Za-z][A-Za-z0-9_]*)>""")
+    private val JAVA_GROUP = Regex("""^[A-Za-z][A-Za-z0-9]*$""")
 
     fun load(appJson: String, graphJson: String, rulesJson: String, packageName: String? = null): AnchorApp {
         val app = json.parseToJsonElement(appJson).jsonObject
@@ -77,6 +79,41 @@ object AnchorLoader {
             timeWords = app.array("time_words").map { it.text() }.toSet(),
             maskVars = app.array("mask_vars").map { it.text() },
             dates = (app["dates"] as? JsonObject)?.let { DatesSpec(fields = it.array("fields").map { f -> f.text() }) },
+            dateLabels = (app["date_labels"] as? JsonObject)?.let { spec ->
+                DateLabelsSpec(
+                    today = spec.string("today", "Today"),
+                    yesterday = spec.string("yesterday", "Yesterday"),
+                    tomorrow = spec.string("tomorrow", ""),
+                    relativeDays = (spec["relative_days"] as? JsonPrimitive)?.intOrNull ?: 7,
+                    futureDays = (spec["future_days"] as? JsonPrimitive)?.intOrNull,
+                    weekday = spec.string("weekday", "{weekday}"),
+                    sameYear = spec.string("same_year", "{d} {mon}"),
+                    otherYear = spec.string("other_year", "{d} {mon} {yyyy}"),
+                    header = (spec["header"] as? JsonObject)?.let { h ->
+                        DateHeaderSpec(
+                            today = h.string("today", "Today"),
+                            yesterday = h.string("yesterday", "Yesterday"),
+                            tomorrow = h.string("tomorrow", "Tomorrow"),
+                            weekday = h.string("weekday", "{weekday}"),
+                            sameYear = h.string("same_year", "{weekday}, {month} {d}"),
+                            otherYear = h.string("other_year", "{weekday}, {month} {d}, {yyyy}"),
+                        )
+                    },
+                    fields = spec.obj("fields").mapValues { it.value.text() },
+                    ranges = spec.obj("ranges").mapValues { (_, v) ->
+                        val o = v as? JsonObject ?: error("anchor data: bad date_labels.ranges entry")
+                        DateRangeSpec(start = o.string("start"), end = o.string("end"))
+                    },
+                    weeks = spec.obj("weeks").mapValues { (_, v) ->
+                        val o = v as? JsonObject ?: error("anchor data: bad date_labels.weeks entry")
+                        WeekLabelSpec(
+                            start = o.string("start", "monday"),
+                            offset = (o["offset"] as? JsonPrimitive)?.intOrNull ?: 0,
+                            header = o.bool("header"),
+                        )
+                    },
+                )
+            },
             verifySend = (app["verify_send"] as? JsonObject)?.let { verify ->
                 val folder = verify["folder"]?.text()?.takeIf { it.isNotBlank() }
                 SendVerify(
@@ -129,10 +166,31 @@ object AnchorLoader {
 
     private fun mission(obj: JsonObject): MissionSpec {
         val raw = obj.string("pattern")
+        val originalGroups = group.findAll(raw).map { it.groupValues[1] }.toList()
+        // Java named groups only allow [A-Za-z][A-Za-z0-9]*; app.json keeps
+        // Python-style names (e.g. start_date) and the loader maps them to
+        // Java-safe names while MissionParser restores the original keys.
+        val used = originalGroups.filter { JAVA_GROUP.matches(it) }.toMutableSet()
+        val groupMap = LinkedHashMap<String, String>()
+        var nextSafe = 0
+        val javaPattern = groupPattern.replace(raw) { match ->
+            val original = match.groupValues[1]
+            val safe = if (JAVA_GROUP.matches(original)) {
+                original
+            } else {
+                var candidate = "g${nextSafe++}"
+                while (candidate in used) candidate = "g${nextSafe++}"
+                used += candidate
+                groupMap[original] = candidate
+                candidate
+            }
+            "(?<$safe>"
+        }
         return MissionSpec(
             kind = obj.string("kind", "mission"),
-            pattern = Regex(raw.replace("(?P<", "(?<"), RegexOption.IGNORE_CASE),
-            groups = group.findAll(raw).map { it.groupValues[1] }.toList(),
+            pattern = Regex(javaPattern, RegexOption.IGNORE_CASE),
+            groups = originalGroups,
+            groupMap = groupMap,
             uniqueWords = obj.array("unique_words").map { it.text() },
             fields = obj.obj("fields").mapValues { it.value.text() },
             choices = obj.obj("choices").mapValues { (_, v) ->

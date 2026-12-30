@@ -1,0 +1,180 @@
+{
+  "name": "OpenTracks",
+  "package": "de.dennisguse.opentracks",
+  "home_state": "sList",
+  "home_states": [
+    "sList",
+    "sOnboard"
+  ],
+  "strip_app_prefix": [
+    "open opentracks and",
+    "open the opentracks app and"
+  ],
+  "strip_app_suffix": [
+    "in opentracks",
+    "in the opentracks app"
+  ],
+  "missions": [
+    {
+      "kind": "activity_duration",
+      "pattern": "^show\\s+duration\\s+of\\s+(?P<category>.+?)\\s+on\\s+(?P<date>.+?)\\s*[?.]?$",
+      "fields": {
+        "category": "text",
+        "date": "date"
+      },
+      "engine_task": "activity duration in minutes"
+    },
+    {
+      "kind": "activities_count",
+      "pattern": "^show\\s+number\\s+of\\s+activit(?:y|ies)\\s+(?P<category>.+?)\\s+this\\s+week\\s*[?.]?$",
+      "fields": {
+        "category": "text"
+      },
+      "engine_task": "count category activities this week"
+    },
+    {
+      "kind": "longest_distance",
+      "pattern": "^show\\s+longest\\s+distance\\s+in\\s+(?P<category>.+?)\\s+this\\s+week\\s*[?.]?$",
+      "fields": {
+        "category": "text"
+      },
+      "engine_task": "longest distance this week in meters"
+    },
+    {
+      "kind": "total_duration_week",
+      "pattern": "^show\\s+total\\s+duration\\s+of\\s+(?P<category>.+?)\\s+this\\s+week\\s*[?.]?$",
+      "fields": {
+        "category": "text"
+      },
+      "engine_task": "total duration this week in minutes"
+    },
+    {
+      "kind": "total_distance_interval",
+      "pattern": "^show\\s+total\\s+distance\\s+covered\\s+for\\s+(?P<category>.+?)\\s+from\\s+(?P<start_date>.+?)\\s+to\\s+(?P<end_date>.+?)\\s*[?.]?$",
+      "fields": {
+        "category": "text",
+        "start_date": "date",
+        "end_date": "date"
+      },
+      "engine_task": "total distance over date interval in meters"
+    },
+    {
+      "kind": "activities_on_date",
+      "pattern": "^show\\s+activities\\s+on\\s+(?P<date>.+?)\\s*[?.]?$",
+      "fields": {
+        "date": "date"
+      },
+      "engine_task": "activity types on date"
+    }
+  ],
+  "mask_vars": [
+    "category",
+    "date",
+    "start_date",
+    "end_date"
+  ],
+  "task_mask": true,
+  "label_cues": {
+    "activity_duration": [
+      "activity",
+      "duration",
+      "opentracks"
+    ],
+    "activities_count": [
+      "how",
+      "many",
+      "activities",
+      "week",
+      "opentracks"
+    ],
+    "longest_distance": [
+      "longest",
+      "distance",
+      "activity",
+      "opentracks"
+    ],
+    "total_duration_week": [
+      "total",
+      "duration",
+      "activities",
+      "week",
+      "opentracks"
+    ],
+    "total_distance_interval": [
+      "total",
+      "distance",
+      "activities",
+      "interval",
+      "opentracks"
+    ],
+    "activities_on_date": [
+      "activities",
+      "date",
+      "type",
+      "opentracks"
+    ]
+  },
+  "kind_terminals": {
+    "activity_duration": [
+      "sResults"
+    ],
+    "activities_count": [
+      "sResults"
+    ],
+    "longest_distance": [
+      "sResults"
+    ],
+    "total_duration_week": [
+      "sResults"
+    ],
+    "total_distance_interval": [
+      "sResults"
+    ],
+    "activities_on_date": [
+      "sList"
+    ]
+  },
+  "finish_states": [
+    "sList",
+    "sResults"
+  ],
+  "outcomes": {
+    "sResults": "=${minutes}",
+    "sResults:activities_count": "=${week_count}",
+    "sResults:longest_distance": "=${longest_m}",
+    "sResults:total_duration_week": "=${sum_minutes}",
+    "sResults:total_distance_interval": "=${interval_sum_m}",
+    "sList:activities_on_date": "=${c1}, ${c2}"
+  },
+  "out_of_scope_vars": {
+    "activity_duration": "Searches the activity category, submits the search, matches the row date label, and converts its displayed duration to minutes.",
+    "activities_count": "Searches the category and counts result rows whose date label is within the current Monday-Sunday week.",
+    "longest_distance": "Searches the category and takes the maximum distance in meters among result rows whose date label is in the current Monday-Sunday week.",
+    "total_duration_week": "Searches the category and sums durations of result rows whose date labels are in the current Monday-Sunday week.",
+    "total_distance_interval": "Searches the category and sums distances of rows whose date labels fall between the mapped start and end dates.",
+    "activities_on_date": "Opens the first two activity rows matching the prompt date, reads each Activity type from Edit track, and answers both types."
+  },
+  "error_texts": [],
+  "evidence_prefix": "opentracks",
+  "date_labels": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "relative_days": 7,
+    "same_year": "{d} {mon}",
+    "other_year": "{d} {mon} {yyyy}",
+    "fields": {
+      "date": "date_label"
+    },
+    "ranges": {
+      "range_regex": {
+        "start": "start_date",
+        "end": "end_date"
+      }
+    },
+    "weeks": {
+      "week_regex": {
+        "start": "monday"
+      }
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "name": "OpenTracks - prompt parsing cases",
+  "provenance": "Approved Show ... prompt templates with generic date validation, checked offline by test_anchor_replay.py and AnchorFixturesTest.",
+  "prompts": [
+    {
+      "prompt": "Show activities on December 20 2026",
+      "status": "OK",
+      "kind": "activities_on_date",
+      "vars": {
+        "date": "December 20 2026"
+      }
+    },
+    {
+      "prompt": "Show duration of skiing on December 31 2026",
+      "status": "OK",
+      "kind": "activity_duration",
+      "vars": {
+        "category": "skiing",
+        "date": "December 31 2026"
+      }
+    },
+    {
+      "prompt": "Show number of activity running this week",
+      "status": "OK",
+      "kind": "activities_count",
+      "vars": {
+        "category": "running"
+      }
+    },
+    {
+      "prompt": "Show longest distance in mountain biking this week",
+      "status": "OK",
+      "kind": "longest_distance",
+      "vars": {
+        "category": "mountain biking"
+      }
+    },
+    {
+      "prompt": "Show total duration of running this week",
+      "status": "OK",
+      "kind": "total_duration_week",
+      "vars": {
+        "category": "running"
+      }
+    },
+    {
+      "prompt": "Show total distance covered for kayaking from December 28 2026 to December 29 2026",
+      "status": "OK",
+      "kind": "total_distance_interval",
+      "vars": {
+        "category": "kayaking",
+        "start_date": "December 28 2026",
+        "end_date": "December 29 2026"
+      }
+    },
+    {
+      "prompt": "Show activities on October 1 2023",
+      "status": "OK",
+      "kind": "activities_on_date",
+      "vars": {
+        "date": "October 1 2023"
+      }
+    },
+    {
+      "prompt": "Show duration of skiing on October 12 2023",
+      "status": "OK",
+      "kind": "activity_duration",
+      "vars": {
+        "category": "skiing",
+        "date": "October 12 2023"
+      }
+    },
+    {
+      "prompt": "Open the app.",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Show duration of skiing on March 32 2026",
+      "status": "NEEDS_USER"
+    }
+  ]
+}

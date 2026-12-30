@@ -848,6 +848,18 @@ class AnchorDecisionPolicy(
                 return
             }
         }
+        val dateLabels = candidate.dateLabels
+        if (dateLabels != null) {
+            // Relative UI date labels (OpenTracks): derive the app's displayed
+            // date labels, interval label set and current-week label set from
+            // the device date rather than from fixed choices.
+            val problems = AnchorDates.applyDateLabels(dateLabels, variables, now)
+            if (problems.isNotEmpty()) {
+                app = null
+                lastReason = "unusable dates: ${problems.joinToString("; ")}"
+                return
+            }
+        }
         mode = deriveMode(candidate, mission, variables)
         task = parsed.spec?.engineTask?.let { ScreenMatcher.fill(it, variables) }
             ?: maskTask(candidate, mission)

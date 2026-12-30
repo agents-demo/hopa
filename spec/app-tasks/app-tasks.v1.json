@@ -3547,6 +3547,144 @@
           }
         }
       ]
+    },
+    {
+      "id": "opentracks",
+      "name": "OpenTracks",
+      "package": "de.dennisguse.opentracks",
+      "anchor": "opentracks",
+      "tasks": [
+        {
+          "id": "activity_duration",
+          "description": "Answer the duration in minutes of a category activity on a date.",
+          "params": {
+            "category": {
+              "type": "text",
+              "required": true,
+              "description": "Activity category.",
+              "example": "skiing"
+            },
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Activity date.",
+              "example": "December 31 2026"
+            }
+          },
+          "anchor": {
+            "kind": "activity_duration",
+            "mission": "Show duration of {category} on {date}"
+          }
+        },
+        {
+          "id": "activities_count",
+          "description": "Count category activities done this week.",
+          "params": {
+            "category": {
+              "type": "text",
+              "required": true,
+              "description": "Activity category.",
+              "example": "running"
+            }
+          },
+          "anchor": {
+            "kind": "activities_count",
+            "mission": "Show number of activity {category} this week"
+          }
+        },
+        {
+          "id": "longest_distance",
+          "description": "Answer with the longest distance in meters for a category activity this week.",
+          "params": {
+            "category": {
+              "type": "text",
+              "required": true,
+              "description": "Activity category.",
+              "example": "mountain biking"
+            }
+          },
+          "anchor": {
+            "kind": "longest_distance",
+            "mission": "Show longest distance in {category} this week"
+          }
+        },
+        {
+          "id": "total_duration_week",
+          "description": "Answer with total duration in minutes for category activities this week.",
+          "params": {
+            "category": {
+              "type": "text",
+              "required": true,
+              "description": "Activity category.",
+              "example": "running"
+            }
+          },
+          "anchor": {
+            "kind": "total_duration_week",
+            "mission": "Show total duration of {category} this week"
+          }
+        },
+        {
+          "id": "total_distance_interval",
+          "description": "Answer with total distance in meters for category activities over a date interval.",
+          "params": {
+            "category": {
+              "type": "text",
+              "required": true,
+              "description": "Activity category.",
+              "example": "kayaking"
+            },
+            "start_date": {
+              "type": "text",
+              "required": true,
+              "description": "Start date.",
+              "example": "December 28 2026"
+            },
+            "end_date": {
+              "type": "text",
+              "required": true,
+              "description": "End date.",
+              "example": "December 29 2026"
+            }
+          },
+          "anchor": {
+            "kind": "total_distance_interval",
+            "mission": "Show total distance covered for {category} from {start_date} to {end_date}"
+          }
+        },
+        {
+          "id": "activities_on_date",
+          "description": "Answer with activity types done on a date.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Activity date.",
+              "example": "December 20 2026"
+            }
+          },
+          "anchor": {
+            "kind": "activities_on_date",
+            "mission": "Show activities on {date}"
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

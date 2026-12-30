@@ -36,6 +36,12 @@ object MissionParser {
         if (kind == "url" && !url.matches(value)) {
             return "$field '$value' is not an https URL"
         }
+        if (kind == "date") {
+            if (!AnchorDates.isRecognizableMissionDate(value)) {
+                return "$field '$value' is not a recognizable date"
+            }
+            return null
+        }
         if ('"' in value) return "$field contains a double quote"
         if (kind in setOf("text", "email", "recipient", "username")) {
             if (!typableLatin.matches(value)) return "$field has characters that cannot be typed"
@@ -83,7 +89,8 @@ object MissionParser {
             }
             val variables = LinkedHashMap<String, String>()
             for (group in spec.groups) {
-                match.groups[group]?.value?.let { variables[group] = it.trim() }
+                val regexGroup = spec.groupMap[group] ?: group
+                match.groups[regexGroup]?.value?.let { variables[group] = it.trim() }
             }
             // "fill": copy one captured field into others (a search query fills
             // BOTH ${src} and ${dst}, so the shared templated landmarks and

@@ -13,7 +13,7 @@
       "status": "OK",
       "kind": "tasks_high_priority_due_on_date",
       "vars": {
-        "date": "Oct 24"
+        "date": "October 24 2023"
       }
     },
     {
@@ -27,7 +27,7 @@
       "status": "OK",
       "kind": "tasks_due_on_date",
       "vars": {
-        "date": "Oct 24"
+        "date": "October 24 2023"
       }
     },
     {
@@ -35,7 +35,7 @@
       "status": "OK",
       "kind": "tasks_due_on_date",
       "vars": {
-        "date": "Today"
+        "date": "today"
       }
     },
     {
@@ -43,7 +43,7 @@
       "status": "OK",
       "kind": "tasks_due_on_date",
       "vars": {
-        "date": "Today"
+        "date": "today"
       }
     },
     {
@@ -51,7 +51,7 @@
       "status": "OK",
       "kind": "tasks_due_on_date",
       "vars": {
-        "date": "Oct 24"
+        "date": "the tuesday after next"
       }
     },
     {
@@ -63,7 +63,7 @@
       "status": "OK",
       "kind": "tasks_completed_for_date",
       "vars": {
-        "date": "Tmrw"
+        "date": "October 16 2023"
       }
     },
     {
@@ -71,7 +71,7 @@
       "status": "OK",
       "kind": "tasks_completed_for_date",
       "vars": {
-        "date": "Tue"
+        "date": "Tuesday"
       }
     },
     {
@@ -79,7 +79,7 @@
       "status": "OK",
       "kind": "tasks_completed_for_date",
       "vars": {
-        "date": "Yest"
+        "date": "October 14 2023"
       }
     }
   ]

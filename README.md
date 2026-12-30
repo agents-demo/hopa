@@ -270,8 +270,20 @@ address in one tap.
 - Tasks.org has an anchor for showing tasks: My Tasks grouped by due date,
   high-priority tasks through the built-in High priority filter, and completed
   tasks through the Complete filter. The app has no exact calendar-date filter,
-  so date prompts validate the date and open the matching due-date-grouped
-  lists.
+  so date prompts validate the date generically and open the matching
+  due-date-grouped lists; relative due-date labels and next-week headers are
+  derived from the device date instead of fixed dataset dates.
+- On Android, **OpenTracks** is covered by an anchor for activity questions: it
+  advances the onboarding pages, searches the requested activity category,
+  submits the search, and reads the filtered track list for row durations and
+  distances (count, largest distance converted to meters, total duration in
+  minutes, and date-interval distance sums through `range_regex`), or opens the
+  two rows matching a date and reads each Activity type from the edit screen.
+  Dates are parsed generically and mapped to the app's relative date labels
+  (Today, Yesterday, weekday, `d MMM`, `d MMM y`) from the device date, with
+  dynamic interval and current-week label sets. OpenTracks has no App Links or
+  deep links; its Public API recording and file
+  import components are not HOPA channels, so the UI anchor is the entry path.
 - Chrome has an anchor for opening a website ("Open site google.com") and for
   opening a local file from storage ("Open Downloads/task.html") in Chrome. The
   file flow clears Chrome's first-run onboarding first, then opens the file from

@@ -90,7 +90,51 @@ object AnchorDates {
     private val slash = Regex("""^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})$""")
     private val monthFirst = Regex("""^([A-Za-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$""")
     private val dayFirst = Regex("""^(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\.?,?\s+(\d{4})$""")
+    private val monthDay = Regex("""^([A-Za-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?$""")
+    private val dayMonth = Regex("""^(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\.?$""")
     private val iso = Regex("""^(\d{4})-(\d{2})-(\d{2})$""")
+    private val weekdayAfterNext = Regex("""^the\s+([a-z]+)\s+after\s+next$""")
+    private val weekdayQualified = Regex("""^(?:this|next)\s+([a-z]+)$""")
+    private val weekdayBare = Regex("""^([a-z]+)$""")
+
+    private fun monthIndex(name: String): Int? {
+        val lowered = name.lowercase()
+        if (lowered.length < 3) return null
+        return MONTHS.indexOfFirst { it.lowercase().startsWith(lowered) }.takeIf { it >= 0 }?.plus(1)
+    }
+
+    private fun weekdayIndex(name: String): Int? {
+        val lowered = name.lowercase()
+        if (lowered.length < 3) return null
+        return WEEKDAYS.indexOfFirst { it.lowercase().startsWith(lowered) }.takeIf { it >= 0 }?.plus(1)
+    }
+
+    private fun parseMonthDay(raw: String, year: Int): LocalDate? {
+        monthDay.matchEntire(raw)?.let { m ->
+            val month = monthIndex(m.groupValues[1]) ?: return null
+            val day = m.groupValues[2].toIntOrNull() ?: return null
+            return runCatching { LocalDate.of(year, month, day) }.getOrNull()
+        }
+        dayMonth.matchEntire(raw)?.let { m ->
+            val day = m.groupValues[1].toIntOrNull() ?: return null
+            val month = monthIndex(m.groupValues[2]) ?: return null
+            return runCatching { LocalDate.of(year, month, day) }.getOrNull()
+        }
+        return null
+    }
+
+    private fun relativeWeekday(norm: String): Pair<Int, Int>? {
+        weekdayAfterNext.matchEntire(norm)?.let { m ->
+            weekdayIndex(m.groupValues[1])?.let { return it to 1 }
+        }
+        weekdayQualified.matchEntire(norm)?.let { m ->
+            weekdayIndex(m.groupValues[1])?.let { return it to 0 }
+        }
+        weekdayBare.matchEntire(norm)?.let { m ->
+            weekdayIndex(m.groupValues[1])?.let { return it to 0 }
+        }
+        return null
+    }
 
     /**
      * A mission date into a [LocalDate], or null. Formats: M/D/Y or M-D-Y
@@ -100,11 +144,6 @@ object AnchorDates {
      * `parse_date` in `anchor/anchor_replay.py`.
      */
     fun parseMissionDate(value: String): LocalDate? {
-        fun monthIndex(name: String): Int? {
-            val lowered = name.lowercase()
-            if (lowered.length < 3) return null
-            return MONTHS.indexOfFirst { it.lowercase().startsWith(lowered) }.takeIf { it >= 0 }?.plus(1)
-        }
         val raw = (value).trim()
         slash.matchEntire(raw)?.let { m ->
             var month = m.groupValues[1].toIntOrNull() ?: return null
@@ -140,6 +179,169 @@ object AnchorDates {
             }.getOrNull()
         }
         return null
+    }
+
+    /** True when [value] has a recognisable date or relative-date form. */
+    fun isRecognizableMissionDate(value: String): Boolean {
+        val raw = value.trim()
+        val norm = raw.lowercase().replace(Regex("\\s+"), " ")
+        if (norm in setOf("today", "yesterday", "tomorrow")) return true
+        if (relativeWeekday(norm) != null) return true
+        if (parseMissionDate(raw) != null) return true
+        return parseMonthDay(raw, 2000) != null
+    }
+
+    /**
+     * A mission date into a [LocalDate], resolving the relative words the
+     * prompts use (today / yesterday / tomorrow / weekdays / "the X after
+     * next") against [today], plus month-day dates without a year.
+     */
+    fun resolveMissionDate(value: String, today: LocalDate): LocalDate? {
+        val raw = value.trim()
+        val norm = raw.lowercase().replace(Regex("\\s+"), " ")
+        when (norm) {
+            "today" -> return today
+            "yesterday" -> return today.minusDays(1)
+            "tomorrow" -> return today.plusDays(1)
+        }
+        relativeWeekday(norm)?.let { (target, extraWeeks) ->
+            var ahead = (target - today.dayOfWeek.value + 7) % 7
+            if (ahead == 0) ahead = 7
+            return today.plusDays((ahead + extraWeeks * 7).toLong())
+        }
+        parseMissionDate(raw)?.let { return it }
+        return parseMonthDay(raw, today.year)
+    }
+
+    private fun renderLabel(template: String, date: LocalDate): String {
+        val weekday = WEEKDAYS[date.dayOfWeek.value - 1]
+        return template
+            .replace("{weekday}", weekday)
+            .replace("{wd}", weekday.take(3))
+            .replace("{month}", MONTHS[date.monthValue - 1])
+            .replace("{mon}", MONTHS[date.monthValue - 1].take(3))
+            .replace("{yyyy}", date.year.toString())
+            .replace("{yy}", "%02d".format(date.year % 100))
+            .replace("{dd}", "%02d".format(date.dayOfMonth))
+            .replace("{d}", date.dayOfMonth.toString())
+    }
+
+    /** The label the app displays for [date] when the device date is [today]. */
+    fun uiDateLabel(date: LocalDate, today: LocalDate, spec: DateLabelsSpec): String {
+        val daysBetween = java.time.temporal.ChronoUnit.DAYS.between(date, today)
+        val template = when {
+            daysBetween == 0L -> spec.today
+            daysBetween == 1L -> spec.yesterday
+            daysBetween == -1L && spec.tomorrow.isNotEmpty() -> spec.tomorrow
+            daysBetween > 1L && daysBetween < spec.relativeDays -> spec.weekday
+            daysBetween < 0L -> {
+                val ahead = -daysBetween
+                val inFutureWindow = spec.futureDays?.let { ahead < it } ?: true
+                if (inFutureWindow) {
+                    spec.weekday
+                } else {
+                    if (date.year == today.year) spec.sameYear else spec.otherYear
+                }
+            }
+            date.year == today.year -> spec.sameYear
+            else -> spec.otherYear
+        }
+        return renderLabel(template, date)
+    }
+
+    private fun headerLabels(date: LocalDate, today: LocalDate, spec: DateLabelsSpec): List<String> {
+        val header = spec.header ?: DateHeaderSpec()
+        val daysBetween = java.time.temporal.ChronoUnit.DAYS.between(date, today)
+        val templates = when {
+            daysBetween == 0L -> listOf(header.today)
+            daysBetween == 1L -> listOf(header.yesterday)
+            daysBetween == -1L -> listOf(header.tomorrow, header.weekday)
+            daysBetween < 0L -> {
+                val ahead = -daysBetween
+                val inFutureWindow = spec.futureDays?.let { ahead < it } ?: (ahead < spec.relativeDays)
+                if (inFutureWindow) {
+                    listOf(header.weekday)
+                } else {
+                    listOf(if (date.year == today.year) header.sameYear else header.otherYear)
+                }
+            }
+            daysBetween < spec.relativeDays -> listOf(header.weekday)
+            else -> listOf(if (date.year == today.year) header.sameYear else header.otherYear)
+        }
+        return templates.map { renderLabel(it, date) }.distinct()
+    }
+
+    /**
+     * Fill the relative-label variables an app configures in `date_labels`
+     * from the parsed mission dates and the device date [today]. A date that
+     * cannot be parsed, or an interval whose start is after its end, is a
+     * problem: the caller hands the turn to the model instead of guessing.
+     */
+    fun applyDateLabels(spec: DateLabelsSpec, variables: MutableMap<String, String>, today: LocalDate): List<String> {
+        val problems = ArrayList<String>()
+        val parsed = HashMap<String, LocalDate>()
+        for ((field, target) in spec.fields) {
+            val raw = variables[field] ?: continue
+            val date = resolveMissionDate(raw, today)
+            if (date == null) {
+                problems += "$field '$raw' is not a recognizable date"
+                continue
+            }
+            parsed[field] = date
+            variables[target] = uiDateLabel(date, today, spec)
+        }
+        for ((token, range) in spec.ranges) {
+            val startRaw = variables[range.start]
+            val endRaw = variables[range.end]
+            if (startRaw == null || endRaw == null) continue
+            val start = parsed[range.start] ?: resolveMissionDate(startRaw, today)
+            val end = parsed[range.end] ?: resolveMissionDate(endRaw, today)
+            if (start == null) {
+                if (spec.fields[range.start] == null) problems += "${range.start} '$startRaw' is not a recognizable date"
+                continue
+            }
+            if (end == null) {
+                if (spec.fields[range.end] == null) problems += "${range.end} '$endRaw' is not a recognizable date"
+                continue
+            }
+            val startDate: LocalDate = start
+            val endDate: LocalDate = end
+            parsed[range.start] = startDate
+            parsed[range.end] = endDate
+            if (startDate.isAfter(endDate)) {
+                problems += "$token: start date $startRaw is after end date $endRaw"
+                continue
+            }
+            val labels = LinkedHashSet<String>()
+            var day = startDate
+            while (!day.isAfter(endDate)) {
+                labels += uiDateLabel(day, today, spec)
+                day = day.plusDays(1)
+            }
+            if (labels.isEmpty()) problems += "$token: no date labels in range" else variables[token] = labels.joinToString("|")
+        }
+        for ((token, week) in spec.weeks) {
+            val base = when (week.start.lowercase()) {
+                "sunday" -> today.minusDays((today.dayOfWeek.value % 7).toLong())
+                "monday" -> today.minusDays((today.dayOfWeek.value - 1).toLong())
+                else -> {
+                    problems += "$token: unsupported week start '${week.start}'"
+                    continue
+                }
+            }
+            val first = base.plusWeeks(week.offset.toLong())
+            val labels = LinkedHashSet<String>()
+            for (offset in 0L..6L) {
+                val day = first.plusDays(offset)
+                if (week.header) {
+                    labels += headerLabels(day, today, spec)
+                } else {
+                    labels += uiDateLabel(day, today, spec)
+                }
+            }
+            if (labels.isEmpty()) problems += "$token: no week labels" else variables[token] = labels.joinToString("|")
+        }
+        return problems
     }
 
     /**

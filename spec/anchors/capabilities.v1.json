@@ -3211,6 +3211,220 @@
       ]
     },
     {
+      "id": "opentracks",
+      "name": "OpenTracks",
+      "package": "de.dennisguse.opentracks",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "activities_count",
+          "description": "Count category activities done this week.",
+          "fields": {
+            "category": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Show number of activity {category} this week"
+          ],
+          "examples": [
+            "Show number of activity running this week"
+          ]
+        },
+        {
+          "kind": "activities_on_date",
+          "description": "Answer with activity types done on a date.",
+          "fields": {
+            "date": "date"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Show activities on {date}"
+          ],
+          "examples": [
+            "Show activities on December 20 2026",
+            "Show activities on October 1 2023"
+          ]
+        },
+        {
+          "kind": "activity_duration",
+          "description": "Answer the duration in minutes of a category activity on a date.",
+          "fields": {
+            "category": "text",
+            "date": "date"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Show duration of {category} on {date}"
+          ],
+          "examples": [
+            "Show duration of skiing on December 31 2026",
+            "Show duration of skiing on October 12 2023"
+          ]
+        },
+        {
+          "kind": "longest_distance",
+          "description": "Answer with the longest distance in meters for a category activity this week.",
+          "fields": {
+            "category": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Show longest distance in {category} this week"
+          ],
+          "examples": [
+            "Show longest distance in mountain biking this week"
+          ]
+        },
+        {
+          "kind": "total_distance_interval",
+          "description": "Answer with total distance in meters for category activities over a date interval.",
+          "fields": {
+            "category": "text",
+            "start_date": "date",
+            "end_date": "date"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Show total distance covered for {category} from {start_date} to {end_date}"
+          ],
+          "examples": [
+            "Show total distance covered for kayaking from December 28 2026 to December 29 2026"
+          ]
+        },
+        {
+          "kind": "total_duration_week",
+          "description": "Answer with total duration in minutes for category activities this week.",
+          "fields": {
+            "category": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Show total duration of {category} this week"
+          ],
+          "examples": [
+            "Show total duration of running this week"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "activity_duration",
+          "description": "Answer the duration in minutes of a category activity on a date.",
+          "params": {
+            "category": {
+              "type": "text",
+              "required": true,
+              "description": "Activity category.",
+              "values": [],
+              "default": "",
+              "example": "skiing"
+            },
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Activity date.",
+              "values": [],
+              "default": "",
+              "example": "December 31 2026"
+            }
+          }
+        },
+        {
+          "id": "activities_count",
+          "description": "Count category activities done this week.",
+          "params": {
+            "category": {
+              "type": "text",
+              "required": true,
+              "description": "Activity category.",
+              "values": [],
+              "default": "",
+              "example": "running"
+            }
+          }
+        },
+        {
+          "id": "longest_distance",
+          "description": "Answer with the longest distance in meters for a category activity this week.",
+          "params": {
+            "category": {
+              "type": "text",
+              "required": true,
+              "description": "Activity category.",
+              "values": [],
+              "default": "",
+              "example": "mountain biking"
+            }
+          }
+        },
+        {
+          "id": "total_duration_week",
+          "description": "Answer with total duration in minutes for category activities this week.",
+          "params": {
+            "category": {
+              "type": "text",
+              "required": true,
+              "description": "Activity category.",
+              "values": [],
+              "default": "",
+              "example": "running"
+            }
+          }
+        },
+        {
+          "id": "total_distance_interval",
+          "description": "Answer with total distance in meters for category activities over a date interval.",
+          "params": {
+            "category": {
+              "type": "text",
+              "required": true,
+              "description": "Activity category.",
+              "values": [],
+              "default": "",
+              "example": "kayaking"
+            },
+            "start_date": {
+              "type": "text",
+              "required": true,
+              "description": "Start date.",
+              "values": [],
+              "default": "",
+              "example": "December 28 2026"
+            },
+            "end_date": {
+              "type": "text",
+              "required": true,
+              "description": "End date.",
+              "values": [],
+              "default": "",
+              "example": "December 29 2026"
+            }
+          }
+        },
+        {
+          "id": "activities_on_date",
+          "description": "Answer with activity types done on a date.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Activity date.",
+              "values": [],
+              "default": "",
+              "example": "December 20 2026"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "osmand",
       "name": "OsmAnd",
       "package": "net.osmand",
@@ -3239,22 +3453,7 @@
           "fields": {
             "location": "text"
           },
-          "choices": {
-            "location": [
-              "balzers, liechtenstein",
-              "bendern, liechtenstein",
-              "malbun, liechtenstein",
-              "nendeln, liechtenstein",
-              "oberplanken, liechtenstein",
-              "planken, liechtenstein",
-              "rotenboden, liechtenstein",
-              "ruggell, liechtenstein",
-              "schaan, liechtenstein",
-              "schaanwald, liechtenstein",
-              "schönberg, liechtenstein",
-              "triesen, liechtenstein"
-            ]
-          },
+          "choices": {},
           "defaults": {},
           "templates": [
             "Add a location marker for {location}"
@@ -4507,49 +4706,9 @@
           "kind": "tasks_completed_for_date",
           "description": "Answer with tasks completed for a date.",
           "fields": {
-            "date": "text"
+            "date": "date"
           },
-          "choices": {
-            "date": [
-              "friday",
-              "monday",
-              "october 10",
-              "october 10 2023",
-              "october 11",
-              "october 11 2023",
-              "october 12",
-              "october 12 2023",
-              "october 13",
-              "october 13 2023",
-              "october 14",
-              "october 14 2023",
-              "october 15",
-              "october 15 2023",
-              "october 16",
-              "october 16 2023",
-              "october 17",
-              "october 17 2023",
-              "october 18",
-              "october 18 2023",
-              "october 19",
-              "october 19 2023",
-              "october 20",
-              "october 20 2023",
-              "saturday",
-              "sunday",
-              "this friday",
-              "this monday",
-              "this saturday",
-              "this thursday",
-              "this tuesday",
-              "this wednesday",
-              "thursday",
-              "today",
-              "tomorrow",
-              "tuesday",
-              "wednesday"
-            ]
-          },
+          "choices": {},
           "defaults": {},
           "templates": [
             "Which tasks have I completed for {date} in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list."
@@ -4576,65 +4735,9 @@
           "kind": "tasks_due_on_date",
           "description": "Answer with tasks due on a date.",
           "fields": {
-            "date": "text"
+            "date": "date"
           },
-          "choices": {
-            "date": [
-              "friday",
-              "monday",
-              "october 15",
-              "october 15 2023",
-              "october 16",
-              "october 16 2023",
-              "october 17",
-              "october 17 2023",
-              "october 18",
-              "october 18 2023",
-              "october 19",
-              "october 19 2023",
-              "october 20",
-              "october 20 2023",
-              "october 21",
-              "october 21 2023",
-              "october 22",
-              "october 22 2023",
-              "october 23",
-              "october 23 2023",
-              "october 24",
-              "october 24 2023",
-              "october 25",
-              "october 25 2023",
-              "october 26",
-              "october 26 2023",
-              "october 27",
-              "october 27 2023",
-              "october 28",
-              "october 28 2023",
-              "october 29",
-              "october 29 2023",
-              "saturday",
-              "sunday",
-              "the friday after next",
-              "the monday after next",
-              "the saturday after next",
-              "the sunday after next",
-              "the thursday after next",
-              "the tuesday after next",
-              "the wednesday after next",
-              "this friday",
-              "this monday",
-              "this saturday",
-              "this sunday",
-              "this thursday",
-              "this tuesday",
-              "this wednesday",
-              "thursday",
-              "today",
-              "tomorrow",
-              "tuesday",
-              "wednesday"
-            ]
-          },
+          "choices": {},
           "defaults": {},
           "templates": [
             "What tasks do I have due {date} in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
@@ -4662,65 +4765,9 @@
           "kind": "tasks_high_priority_due_on_date",
           "description": "Answer with high-priority task titles due on a date.",
           "fields": {
-            "date": "text"
+            "date": "date"
           },
-          "choices": {
-            "date": [
-              "friday",
-              "monday",
-              "october 15",
-              "october 15 2023",
-              "october 16",
-              "october 16 2023",
-              "october 17",
-              "october 17 2023",
-              "october 18",
-              "october 18 2023",
-              "october 19",
-              "october 19 2023",
-              "october 20",
-              "october 20 2023",
-              "october 21",
-              "october 21 2023",
-              "october 22",
-              "october 22 2023",
-              "october 23",
-              "october 23 2023",
-              "october 24",
-              "october 24 2023",
-              "october 25",
-              "october 25 2023",
-              "october 26",
-              "october 26 2023",
-              "october 27",
-              "october 27 2023",
-              "october 28",
-              "october 28 2023",
-              "october 29",
-              "october 29 2023",
-              "saturday",
-              "sunday",
-              "the friday after next",
-              "the monday after next",
-              "the saturday after next",
-              "the sunday after next",
-              "the thursday after next",
-              "the tuesday after next",
-              "the wednesday after next",
-              "this friday",
-              "this monday",
-              "this saturday",
-              "this sunday",
-              "this thursday",
-              "this tuesday",
-              "this wednesday",
-              "thursday",
-              "today",
-              "tomorrow",
-              "tuesday",
-              "wednesday"
-            ]
-          },
+          "choices": {},
           "defaults": {},
           "templates": [
             "Which tasks with high priority are due {date} in the Tasks app? Answer with the title only. If there are multiples titles, format your answer in a comma separated list."

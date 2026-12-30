@@ -6,6 +6,22 @@
   network at all (both Wi-Fi and mobile data unavailable), and restores an
   `auto` + planner-first configuration as soon as any internet-capable network
   returns.
+- **Tasks anchor date handling**: the date field is validated generically and
+  the app's due-date labels (Today, Yest, Tmrw, weekday, month-day) plus the
+  next-week group-header regex are derived from the device date. The fixed
+  October 2023 date choice maps are removed, and `capabilities.v1.json` is
+  regenerated without dataset-specific date choices.
+- **OpenTracks anchor** (`spec/anchors/opentracks`, `de.dennisguse.opentracks`)
+  covers the six AndroidWorld SportsTracker information-retrieval prompts via
+  the UI anchor: activity types on a date (track detail → Edit → Activity type),
+  activity duration on a date, category activity count for the week, longest
+  distance this week, total duration this week, and total distance over a date
+  interval. No App Links/deep links or HOPA API channels exist for OpenTracks,
+  so the task catalog has UI fallback tasks only. Date fields are validated
+  generically and mapped to the app's relative UI date labels (Today, Yesterday,
+  weekday, d MMM, d MMM y) from the device date; interval and current-week label
+  sets are derived dynamically, with no fixed date choices in the capability
+  manifest. `spec/anchors/capabilities.v1.json` is regenerated.
 - The Google Calendar and Google Maps anchors now cover the AitW app prompts
   with verified entry channels first and UI fallback only where no reliable
   entry exists. Calendar adds open, month grid (`calendar.google.com/calendar/r/month/...`

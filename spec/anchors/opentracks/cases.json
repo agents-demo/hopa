@@ -1,0 +1,222 @@
+{
+  "name": "OpenTracks - cases",
+  "provenance": "Cases for OpenTracks activity query flows.",
+  "cases": [
+    {
+      "id": "ot1-onboard",
+      "task": "How long was my skiing activity October 12 2023 in the OpenTracks app? Express your answer in minutes as a single integer.",
+      "kind": "activity_duration",
+      "question": "",
+      "calls": [
+        "sOnboard"
+      ],
+      "options": [
+        "sOnboard",
+        "finish"
+      ],
+      "expected": "sOnboard"
+    },
+    {
+      "id": "ot2-search",
+      "task": "How long was my skiing activity October 12 2023 in the OpenTracks app? Express your answer in minutes as a single integer.",
+      "kind": "activity_duration",
+      "question": "",
+      "calls": [
+        "sList"
+      ],
+      "options": [
+        "sSearch",
+        "finish"
+      ],
+      "expected": "sSearch"
+    },
+    {
+      "id": "ot3-finish",
+      "task": "How long was my skiing activity October 12 2023 in the OpenTracks app? Express your answer in minutes as a single integer.",
+      "kind": "activity_duration",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSearch",
+        "sQuery",
+        "sResults"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "ot4-count",
+      "task": "How many skiing activities did I do this week in the OpenTracks app? Assume the week starts from Monday. Express your answer as a single integer.",
+      "kind": "activities_count",
+      "question": "",
+      "calls": [
+        "sList"
+      ],
+      "options": [
+        "sSearch",
+        "finish"
+      ],
+      "expected": "sSearch"
+    },
+    {
+      "id": "ot5-count-finish",
+      "task": "How many skiing activities did I do this week in the OpenTracks app? Assume the week starts from Monday. Express your answer as a single integer.",
+      "kind": "activities_count",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSearch",
+        "sQuery",
+        "sResults"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "ot6-longest",
+      "task": "What was the longest distance covered in a skiing activity in the OpenTracks app this week? Assume the week starts from Monday. Express your answer as a single number in meters rounded to the nearest integer.",
+      "kind": "longest_distance",
+      "question": "",
+      "calls": [
+        "sList"
+      ],
+      "options": [
+        "sSearch",
+        "finish"
+      ],
+      "expected": "sSearch"
+    },
+    {
+      "id": "ot7-longest-finish",
+      "task": "What was the longest distance covered in a skiing activity in the OpenTracks app this week? Assume the week starts from Monday. Express your answer as a single number in meters rounded to the nearest integer.",
+      "kind": "longest_distance",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSearch",
+        "sQuery",
+        "sResults"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "ot8-totaldur",
+      "task": "What was the total duration of skiing activities in the OpenTracks app this week? Assume the week starts from Monday. Express your answer in minutes as a single integer.",
+      "kind": "total_duration_week",
+      "question": "",
+      "calls": [
+        "sList"
+      ],
+      "options": [
+        "sSearch",
+        "finish"
+      ],
+      "expected": "sSearch"
+    },
+    {
+      "id": "ot9-totaldur-finish",
+      "task": "What was the total duration of skiing activities in the OpenTracks app this week? Assume the week starts from Monday. Express your answer in minutes as a single integer.",
+      "kind": "total_duration_week",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSearch",
+        "sQuery",
+        "sResults"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "ot10-interval",
+      "task": "What was the total distance covered for skiing activities in the OpenTracks app from October 1 2023 to October 15 2023? Express your answer as a single number in meters rounded to the nearest integer.",
+      "kind": "total_distance_interval",
+      "question": "",
+      "calls": [
+        "sList"
+      ],
+      "options": [
+        "sSearch",
+        "finish"
+      ],
+      "expected": "sSearch"
+    },
+    {
+      "id": "ot11-interval-finish",
+      "task": "What was the total distance covered for skiing activities in the OpenTracks app from October 1 2023 to October 15 2023? Express your answer as a single number in meters rounded to the nearest integer.",
+      "kind": "total_distance_interval",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSearch",
+        "sQuery",
+        "sResults"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "odate-open1",
+      "task": "What activities did I do October 1 2023 in the OpenTracks app? Answer with the activity type only. If there are multiple types, format your answer as a comma separated list.",
+      "kind": "activities_on_date",
+      "question": "",
+      "calls": [
+        "sList"
+      ],
+      "options": [
+        "sStatsFirst",
+        "finish"
+      ],
+      "expected": "sStatsFirst"
+    },
+    {
+      "id": "odate-edit1",
+      "task": "What activities did I do October 1 2023 in the OpenTracks app? Answer with the activity type only. If there are multiple types, format your answer as a comma separated list.",
+      "kind": "activities_on_date",
+      "question": "",
+      "calls": [
+        "sList",
+        "sStatsFirst",
+        "sMenuFirst"
+      ],
+      "options": [
+        "sEditFirst"
+      ],
+      "expected": "sEditFirst"
+    },
+    {
+      "id": "odate-finish",
+      "task": "What activities did I do October 1 2023 in the OpenTracks app? Answer with the activity type only. If there are multiple types, format your answer as a comma separated list.",
+      "kind": "activities_on_date",
+      "question": "",
+      "calls": [
+        "sList",
+        "sStatsFirst",
+        "sMenuFirst",
+        "sEditFirst",
+        "sStatsAfterFirst",
+        "sList",
+        "sStatsSecond",
+        "sMenuSecond",
+        "sEditSecond",
+        "sStatsAfterSecond",
+        "sList"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    }
+  ]
+}
