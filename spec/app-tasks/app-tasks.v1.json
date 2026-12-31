@@ -844,22 +844,6 @@
           }
         },
         {
-          "id": "delete_recipes_with_constraint",
-          "description": "Delete recipes that use an ingredient in directions.",
-          "params": {
-            "ingredient": {
-              "type": "text",
-              "required": true,
-              "description": "Ingredient name.",
-              "example": "black garlic"
-            }
-          },
-          "anchor": {
-            "kind": "delete_recipes_with_constraint",
-            "mission": "Delete the recipes from Broccoli app that use {ingredient} in the directions."
-          }
-        },
-        {
           "id": "add_recipes_from_markor",
           "description": "Add the recipes from recipes.txt in Markor to Broccoli.",
           "params": {},
@@ -882,15 +866,6 @@
           "anchor": {
             "kind": "add_recipes_from_markor_prep",
             "mission": "Add the recipes from recipes.txt in Markor that take {prep} to prepare into the Broccoli recipe app."
-          }
-        },
-        {
-          "id": "add_recipes_from_image",
-          "description": "Add the recipes from recipes.jpg in Simple Gallery Pro to Broccoli.",
-          "params": {},
-          "anchor": {
-            "kind": "add_recipes_from_image",
-            "mission": "Add the recipes from recipes.jpg in Simple Gallery Pro to the Broccoli recipe app."
           }
         },
         {

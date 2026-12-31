@@ -220,19 +220,6 @@
           ]
         },
         {
-          "kind": "add_recipes_from_image",
-          "description": "Add the recipes from recipes.jpg in Simple Gallery Pro to Broccoli.",
-          "fields": {},
-          "choices": {},
-          "defaults": {},
-          "templates": [
-            "Add the recipes from recipes.jpg in Simple Gallery Pro to the Broccoli recipe app."
-          ],
-          "examples": [
-            "Add the recipes from recipes.jpg in Simple Gallery Pro to the Broccoli recipe app."
-          ]
-        },
-        {
           "kind": "add_recipes_from_markor",
           "description": "Add the recipes from recipes.txt in Markor to Broccoli.",
           "fields": {},
@@ -305,21 +292,6 @@
           ],
           "examples": [
             "Delete the following recipes from Broccoli app: Thai Peanut Noodle Salad, Lentil Soup, Greek Salad Pita Pockets."
-          ]
-        },
-        {
-          "kind": "delete_recipes_with_constraint",
-          "description": "Delete recipes that use an ingredient in directions.",
-          "fields": {
-            "ingredient": "text"
-          },
-          "choices": {},
-          "defaults": {},
-          "templates": [
-            "Delete the recipes from Broccoli app that use {ingredient} in the directions."
-          ],
-          "examples": [
-            "Delete the recipes from Broccoli app that use black garlic in the directions."
           ]
         }
       ],
@@ -728,20 +700,6 @@
           "params": {}
         },
         {
-          "id": "delete_recipes_with_constraint",
-          "description": "Delete recipes that use an ingredient in directions.",
-          "params": {
-            "ingredient": {
-              "type": "text",
-              "required": true,
-              "description": "Ingredient name.",
-              "values": [],
-              "default": "",
-              "example": "black garlic"
-            }
-          }
-        },
-        {
           "id": "add_recipes_from_markor",
           "description": "Add the recipes from recipes.txt in Markor to Broccoli.",
           "params": {}
@@ -759,11 +717,6 @@
               "example": "20 mins"
             }
           }
-        },
-        {
-          "id": "add_recipes_from_image",
-          "description": "Add the recipes from recipes.jpg in Simple Gallery Pro to Broccoli.",
-          "params": {}
         }
       ]
     },

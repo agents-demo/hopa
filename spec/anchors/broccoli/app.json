@@ -125,14 +125,6 @@
       "engine_task": "delete duplicate recipes"
     },
     {
-      "kind": "delete_recipes_with_constraint",
-      "pattern": "^delete\\s+the\\s+recipes\\s+from\\s+broccoli\\s+app\\s+that\\s+use\\s+(?P<ingredient>.+?)\\s+in\\s+the\\s+directions\\.?$",
-      "fields": {
-        "ingredient": "text"
-      },
-      "engine_task": "delete recipes using ingredient in directions"
-    },
-    {
       "kind": "add_recipes_from_markor_prep",
       "pattern": "^(?:please\\s+)?add\\s+the\\s+recipes\\s+from\\s+recipes\\.txt\\s+in\\s+markor\\s+that\\s+take\\s+(?P<prep>[A-Za-z0-9 ]+?)\\s+to\\s+prepare\\s+into\\s+the\\s+broccoli\\s+recipe\\s+app\\.?$",
       "fields": {
@@ -148,12 +140,6 @@
         "prep": "[^\\r\\n|]+"
       },
       "engine_task": "add recipes from Markor"
-    },
-    {
-      "kind": "add_recipes_from_image",
-      "pattern": "^(?:please\\s+)?add\\s+the\\s+recipes\\s+from\\s+recipes\\.jpg\\s+in\\s+simple\\s+gallery\\s+pro\\s+to\\s+the\\s+broccoli\\s+recipe\\s+app\\.?$",
-      "fields": {},
-      "engine_task": "add recipes from Simple Gallery image"
     }
   ],
   "mask_vars": [
@@ -168,7 +154,6 @@
     "i1",
     "i2",
     "i3",
-    "ingredient",
     "ingredients",
     "p1",
     "p2",
@@ -209,12 +194,6 @@
       "duplicates",
       "recipe"
     ],
-    "delete_recipes_with_constraint": [
-      "delete",
-      "recipes",
-      "ingredient",
-      "directions"
-    ],
     "add_recipes_from_markor": [
       "add",
       "recipes",
@@ -227,12 +206,6 @@
       "markor",
       "broccoli",
       "prep"
-    ],
-    "add_recipes_from_image": [
-      "recipes.jpg",
-      "simple gallery",
-      "broccoli",
-      "recipes"
     ]
   },
   "finish_states": [
@@ -244,18 +217,13 @@
     "add_recipe": "Adds one recipe through the New Recipe form: fills title, description, servings, preparation time, ingredients and directions then taps SAVE (then).",
     "add_recipe_three": "Adds three recipes from a multiline text-block or CSV goal sequentially through New Recipe forms and SAVE.",
     "delete_duplicate_recipes": "Finds the second recipe card whose title and card description match another visible card, opens detail, deletes it and confirms with approval.",
-    "delete_recipes_with_constraint": "When the recipe list has no recipe mentioning the ingredient in its directions, finishes without changes.",
     "add_recipes_from_markor": "Reads recipes.txt from Markor, captures all three recipes (text-block or CSV), then fills and saves all three in Broccoli.",
-    "add_recipes_from_markor_prep": "Reads recipes.txt from Markor, filters recipes whose preparationTime matches the requested time, captures the three matches (text-block or CSV), and saves them in Broccoli.",
-    "add_recipes_from_image": "Opens recipes.jpg in Simple Gallery Pro, reads OCR text into three recipe records, then fills and saves them in Broccoli."
+    "add_recipes_from_markor_prep": "Reads recipes.txt from Markor, filters recipes whose preparationTime matches the requested time, captures the three matches (text-block or CSV), and saves them in Broccoli."
   },
   "error_texts": [],
   "evidence_prefix": "broccoli",
-  "outcomes": {
-    "sDupList:delete_recipes_with_constraint": "No matching recipes."
-  },
+  "outcomes": {},
   "ui_packages": [
-    "com.simplemobiletools.gallery.pro",
     "net.gsantner.markor"
   ]
 }
