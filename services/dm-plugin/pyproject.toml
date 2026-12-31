@@ -11,6 +11,9 @@ license = "Apache-2.0"
 authors = [{ name = "The HOPA Authors" }]
 dependencies = ["cryptography>=41"]
 
+[project.entry-points."digitalmate.plugins"]
+hopa = "dm_hopa.plugin:contributor"
+
 [project.optional-dependencies]
 test = ["pytest>=8.0"]
 
