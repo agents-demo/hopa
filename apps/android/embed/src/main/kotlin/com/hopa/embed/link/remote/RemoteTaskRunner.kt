@@ -9,6 +9,9 @@ import com.hopa.backend.wire.BackendReplies
 import com.hopa.contracts.error.ErrorCodes
 import com.hopa.contracts.error.HopaError
 import com.hopa.contracts.turn.TurnResult
+import com.hopa.embed.DeviceView
+import com.hopa.embed.RemoteRunContext
+import com.hopa.embed.RemoteTaskEvents
 import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.runtime.RunGate
 import com.hopa.runtime.RunSource
@@ -59,6 +62,8 @@ class RemoteTaskRunner(
     },
     private val taskStarted: () -> Unit = {},
     private val taskFinished: () -> Unit = {},
+    private val events: RemoteTaskEvents = RemoteTaskEvents(listener = { null }),
+    private val runContext: RemoteRunContext = RemoteRunContext(),
     private val runTimeoutMs: Long = DEFAULT_TIMEOUT_MS,
     private val surfaceTimeoutMs: Long = DEFAULT_SURFACE_TIMEOUT_MS,
     private val gateWaitTimeoutMs: Long = DEFAULT_GATE_WAIT_TIMEOUT_MS,
@@ -89,6 +94,7 @@ class RemoteTaskRunner(
         if (processed.seen(id)) {
             return
         }
+        val from = events.begin(id, task.from)
         // Bracket the accepted delivery from acceptance, not just from the
         // claim: while it waits on the gate the session must keep the wake
         // socket open, and every exit (refusal, timeout, cancellation) must
@@ -103,7 +109,7 @@ class RemoteTaskRunner(
                 handleFile(live, task, id, goal, file)
                 return
             }
-            handleTurn(live, task, id, goal)
+            handleTurn(live, task, id, goal, from)
         } catch (cancelled: CancellationException) {
             // A cancelled waiter/run leaves no terminal frame; tell the sender
             // so it can retry instead of holding an acked task with no answer.
@@ -111,6 +117,7 @@ class RemoteTaskRunner(
                 runCatching {
                     live.send(BackendReplies.error(task, deviceId(), "E_DEVICE", CANCELLED, true))
                 }
+                runCatching { events.failed(id, CANCELLED) }
             }
             throw cancelled
         } finally {
@@ -123,12 +130,14 @@ class RemoteTaskRunner(
         task: BackendEnvelope,
         id: String,
         goal: String,
+        from: DeviceView,
     ) {
         // A chat turn, an overlay or an earlier delivery holds the phone: wait
         // for the shared gate instead of starting a second loop over the same
         // screen or refusing a task the sender already handed over.
         if (!awaitGate(goal)) {
             sendBusy(live, task)
+            events.failed(id, GATE_TIMEOUT)
             return
         }
         var claimed = false
@@ -150,6 +159,7 @@ class RemoteTaskRunner(
                 throw cancelled
             } catch (error: Exception) {
                 live.send(BackendReplies.error(task, deviceId(), "E_DEVICE", NO_SCREEN, true))
+                events.failed(id, NO_SCREEN)
                 return
             }
             if (step == null) {
@@ -158,12 +168,14 @@ class RemoteTaskRunner(
                 // resend the message asks for is never blocked by a claim.
                 live.send(BackendReplies.error(task, deviceId(), "E_DEVICE", SURFACE_TIMEOUT, true))
                 processed.release(id)
+                events.failed(id, SURFACE_TIMEOUT)
                 return
             }
             val surface = step.surface
             val plan = step.plan
             if (plan is RemoteRunPlan.Refuse) {
                 sendRefusal(live, task, plan)
+                events.failed(id, plan.message)
                 return
             }
             gate.withLock {
@@ -182,10 +194,11 @@ class RemoteTaskRunner(
                 }
                 val budget = RunBudget.remaining(runTimeoutMs, now() - startedAt)
                 val failed = try {
-                    runTurn(live, task, id, goal, surface, current, budget)
+                    runTurn(live, task, id, goal, surface, current, budget, from)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
+                    events.failed(id, TURN_FAILED)
                     true
                 }
                 if (failed) {
@@ -276,6 +289,7 @@ class RemoteTaskRunner(
     ) {
         if (!awaitGate(goal)) {
             sendBusy(live, task)
+            events.failed(id, GATE_TIMEOUT)
             return
         }
         var claimed = false
@@ -296,8 +310,10 @@ class RemoteTaskRunner(
                     RemoteFileOutcome.Failed("E_DEVICE", true, "the file could not be received")
                 }
                 when (outcome) {
-                    is RemoteFileOutcome.Saved ->
+                    is RemoteFileOutcome.Saved -> {
                         live.send(BackendReplies.result(task, deviceId(), SAVED))
+                        events.done(id, SAVED)
+                    }
 
                     is RemoteFileOutcome.Failed -> {
                         live.send(
@@ -309,6 +325,7 @@ class RemoteTaskRunner(
                                 outcome.retryable,
                             ),
                         )
+                        events.failed(id, outcome.message)
                         if (outcome.retryable) {
                             processed.release(id)
                             claimed = false
@@ -356,13 +373,15 @@ class RemoteTaskRunner(
         surface: ScreenSourceDevice,
         current: AppSettings,
         budgetMs: Long,
+        from: DeviceView,
     ): Boolean {
+        events.running(id)
         // A server-authored `admin.action` answers status-only, so it never
         // posts a progress note that `relay()` would persist.
         if (!task.isAdminAction()) {
             live.send(BackendReplies.progress(task, deviceId(), "Reading the screen"))
         }
-        val result = attempt(task, id, goal, surface, current, budgetMs)
+        val result = attempt(task, id, goal, surface, current, budgetMs, from)
         return sendResult(live, task, result)
     }
 
@@ -373,22 +392,31 @@ class RemoteTaskRunner(
         surface: ScreenSourceDevice,
         current: AppSettings,
         budgetMs: Long,
+        from: DeviceView,
     ): TurnResult? {
         if (budgetMs <= 0) {
             return null
         }
+        val active = RemoteRunContext.Active(
+            taskId = id,
+            senderName = from.name,
+            onWaitingApproval = { events.waitingApproval(id) },
+        )
         return try {
             withTimeoutOrNull(budgetMs) {
-                run(
-                    RemoteRunRequest(
-                        goal = goal,
-                        device = surface,
-                        settings = current,
-                        runId = "run-$id",
-                        traceId = task.trace ?: id,
-                        isCancelled = { runGate.isCancelled() },
-                    ),
-                )
+                runContext.withActive(active) {
+                    run(
+                        RemoteRunRequest(
+                            goal = goal,
+                            device = surface,
+                            settings = current,
+                            runId = "run-$id",
+                            traceId = task.trace ?: id,
+                            isCancelled = { runGate.isCancelled() },
+                            from = from,
+                        ),
+                    )
+                }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -407,8 +435,10 @@ class RemoteTaskRunner(
         result: TurnResult?,
     ): Boolean {
         val device = deviceId()
+        val id = task.task.orEmpty().trim()
         if (result == null) {
             live.send(BackendReplies.error(task, device, "E_BUDGET", TIMEOUT, false))
+            events.failed(id, TIMEOUT)
             return true
         }
         val failure = result.error
@@ -419,12 +449,18 @@ class RemoteTaskRunner(
             // `failure.message`, which `relay()` would persist as device output.
             val message = if (task.isAdminAction()) code else result.answer.ifBlank { failure.message }.take(200)
             live.send(BackendReplies.error(task, device, code, message, retryable))
+            if (failure.code == ErrorCodes.REFUSED) {
+                events.denied(id, APPROVAL_REFUSED)
+            } else {
+                events.failed(id, TURN_FAILED)
+            }
             return true
         }
         // A refusal ends the turn without an error code: a no is a decision,
         // not a failure. The records are the evidence that a step was not done.
         if (result.records.any { it.approved == false }) {
             live.send(BackendReplies.error(task, device, "E_POLICY", APPROVAL_REFUSED, false))
+            events.denied(id, APPROVAL_REFUSED)
             return true
         }
         // A server-authored `admin.action` is status-only: the answer stays in
@@ -435,6 +471,7 @@ class RemoteTaskRunner(
         } else {
             live.send(BackendReplies.result(task, device, result.answer))
         }
+        events.done(id, result.answer)
         return false
     }
 
@@ -484,6 +521,7 @@ class RemoteTaskRunner(
         const val APPROVAL_REFUSED = "a step needed your approval and was refused"
         const val GATE_TIMEOUT = "the phone is busy with another task; send it again in a moment"
         const val CANCELLED = "the task was stopped; send it again"
+        const val TURN_FAILED = "The task failed."
         const val NO_SCREEN =
             "I cannot reach your apps: open Running apps, turn on screen access, " +
                 "start the hidden screen, or pair your computer."

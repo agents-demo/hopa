@@ -12,6 +12,8 @@ import com.hopa.backend.pairing.BackendCredentials
 import com.hopa.backend.pairing.BackendPairing
 import com.hopa.backend.pairing.ExchangeClient
 import com.hopa.contracts.turn.TurnResult
+import com.hopa.embed.RemoteRunContext
+import com.hopa.embed.RemoteTaskEvents
 import com.hopa.embed.link.remote.ApprovalSigner
 import com.hopa.embed.link.remote.RemoteApprovalRunner
 import com.hopa.embed.link.remote.RemoteFileOutcome
@@ -66,6 +68,7 @@ class EmbeddedBackendLink internal constructor(
     deviceListFactory: (String) -> DeviceListClient = { DeviceListClient() },
     authDispatcher: CoroutineDispatcher = Dispatchers.IO,
     authPollIntervalMs: Long = 5_000L,
+    runContext: RemoteRunContext = RemoteRunContext(),
 ) {
     /** This phone's approval signing key (ADR-0032), created on first use. */
     val approvalSigner = ApprovalSigner(settings)
@@ -111,6 +114,12 @@ class EmbeddedBackendLink internal constructor(
         pollIntervalMs = authPollIntervalMs,
     )
 
+    /** Remote-task lifecycle events share the listener installed through [deviceApprovals]. */
+    private val taskEvents = RemoteTaskEvents(
+        listener = { deviceApprovals.listenerOrNull() },
+        senderView = { from -> deviceApprovals.senderView(from) },
+    )
+
     /** One composer send: seal a goal, send it, show the peer's answer. */
     val sentTasks = RemoteTaskSender(
         deviceId = { session.deviceId },
@@ -143,6 +152,8 @@ class EmbeddedBackendLink internal constructor(
         receiveFile = receiveFile,
         taskStarted = { session.taskStarted() },
         taskFinished = { session.taskFinished() },
+        events = taskEvents,
+        runContext = runContext,
     )
 
     /** Another device's approval question: show it and send the answer back. */

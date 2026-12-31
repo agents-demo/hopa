@@ -8,6 +8,7 @@ import com.hopa.backend.devices.GroupDevice
 import com.hopa.embed.BackendDevices
 import com.hopa.embed.BackendListener
 import com.hopa.embed.DeviceView
+import com.hopa.embed.remoteSenderFallbackView
 import com.hopa.stores.SettingsRepository
 import java.util.Base64
 import kotlinx.coroutines.CancellationException
@@ -63,6 +64,9 @@ internal class DeviceApprovals(
     private val denied = mutableSetOf<String>()
 
     @Volatile
+    private var knownDevices: List<GroupDevice> = emptyList()
+
+    @Volatile
     private var listener: BackendListener? = initialListener
 
     init {
@@ -111,8 +115,49 @@ internal class DeviceApprovals(
         if (listener != null) triggerCheck()
     }
 
+    /** The listener installed through [setListener], shared with the remote-task event stream. */
+    fun listenerOrNull(): BackendListener? = listener
+
+    /**
+     * Resolves a remote task sender's [DeviceView] from the device list when it
+     * is known or reachable, falling back to safe id-derived fields otherwise.
+     * Carries no tokens, keys or wrapped key material.
+     */
+    internal suspend fun senderView(senderId: String): DeviceView {
+        val id = senderId.trim()
+        val snapshot = snapshot()
+        val online = runCatching { onlinePeers() }.getOrDefault(emptySet())
+        val wrappedSet = snapshot
+            ?.let { runCatching { wrapped.list(it.accountKey) }.getOrDefault(emptySet()) }
+            .orEmpty()
+        val device = knownDevices.firstOrNull { it.id == id }
+            ?: if (snapshot != null && id.isNotBlank()) lookupSender(snapshot, id) else null
+        val fallback = remoteSenderFallbackView(id)
+        return DeviceView(
+            deviceId = id,
+            name = device?.name?.trim()?.takeIf { it.isNotBlank() } ?: fallback.name,
+            platform = device?.platform?.trim()?.takeIf { it.isNotBlank() } ?: fallback.platform,
+            thisDevice = false,
+            hasKey = snapshot != null && id in wrappedSet,
+            reachable = id in online,
+        )
+    }
+
+    private suspend fun lookupSender(snapshot: Snapshot, id: String): GroupDevice? = try {
+        val devices = deviceListFactory(snapshot.gatewayUrl).list(snapshot.gatewayUrl, snapshot.accessToken)
+        knownDevices = devices
+        devices.firstOrNull { it.id == id }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
+    }
+
     /** A sign-in succeeded: look for devices this phone has not wrapped yet. */
-    fun onSignedIn() = triggerCheck()
+    fun onSignedIn() {
+        knownDevices = emptyList()
+        triggerCheck()
+    }
 
     /** The gateway reported a roster change (hello ack or presence). */
     fun onGatewayDevicesChanged() = triggerCheck()
@@ -144,6 +189,7 @@ internal class DeviceApprovals(
         } catch (_: Exception) {
             return
         }
+        knownDevices = devices
         val wrappedSet = wrapped.list(snapshot.accountKey)
         val deniedNow = synchronized(stateLock) { denied.toSet() }
         val online = runCatching { onlinePeers() }.getOrDefault(emptySet())
@@ -159,6 +205,7 @@ internal class DeviceApprovals(
     private suspend fun listViews(): List<DeviceView> {
         val snapshot = snapshot() ?: return emptyList()
         val devices = deviceListFactory(snapshot.gatewayUrl).list(snapshot.gatewayUrl, snapshot.accessToken)
+        knownDevices = devices
         val wrappedSet = wrapped.list(snapshot.accountKey)
         val deniedNow = synchronized(stateLock) { denied.toSet() }
         val online = runCatching { onlinePeers() }.getOrDefault(emptySet())

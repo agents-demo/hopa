@@ -143,6 +143,9 @@ internal class AndroidEngineRuntime(
 
     val statusSource: EngineStatusSource = AndroidStatusSource(context, settings, health)
 
+    /** Labels the one remote run's approvals and reports its waiting state. */
+    private val remoteRunContext = RemoteRunContext()
+
     internal val container = EngineContainer(
         model = model,
         fallbackModel = cloudModel,
@@ -150,7 +153,7 @@ internal class AndroidEngineRuntime(
         system = AndroidSystemPort(context),
         comparisons = comparisonPort,
         policy = { ApprovalPolicy(trustedApps = currentSettings.trustedApps) },
-        approval = gateway,
+        approval = RemoteTaskApprovalGateway(gateway, remoteRunContext),
         recorder = recorder,
         factory = factory,
         clock = clock,
@@ -229,6 +232,7 @@ internal class AndroidEngineRuntime(
             deviceName = linkPorts.deviceName.ifBlank { Build.MODEL ?: "HOPA" },
             appVersion = linkPorts.appVersion,
             wrappedDevices = wrappedDevices,
+            runContext = remoteRunContext,
         )
     }
 
