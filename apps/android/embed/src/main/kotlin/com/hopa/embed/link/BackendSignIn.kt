@@ -86,6 +86,7 @@ internal class BackendSignIn(
     private val pushToken: () -> String?,
     private val refreshAccessToken: suspend () -> TokenRefresh = { TokenRefresh.Refused },
     private val credentialGate: Mutex = Mutex(),
+    private val clearWrappedDevices: suspend () -> Unit = {},
     private val exchangeFactory: (String) -> ExchangeClient = { ExchangeClient(it) },
     private val keyWrapFactory: (String) -> KeyWrapClient = { KeyWrapClient(it) },
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -521,6 +522,12 @@ internal class BackendSignIn(
         contentKey: ByteArray?,
         clearContentKey: Boolean,
     ) {
+        // Another account must never inherit the wrapped-device record; the
+        // record is also keyed by account, so this is an extra clear.
+        val previousGroup = settings.settings.first().backendGroupId
+        if (previousGroup.isNotBlank() && previousGroup != account.groupId) {
+            runCatching { clearWrappedDevices() }
+        }
         // Tokens first: the identity write wakes the session, so it must land
         // with a complete credential (same order as BackendIdentity.persist).
         settings.setBackendAccessToken(account.accessToken)
@@ -575,6 +582,9 @@ internal class BackendSignIn(
         settings.setBackendRefreshToken("")
         settings.setBackendPrivateKey("")
         settings.setBackendContentKey("")
+        // The wrapped-device record is cleared on sign-out so the next account
+        // starts with no inherited approvals.
+        clearWrappedDevices()
     }
 
     private fun unwrap(wrap: PersonalKeyWrap, privateKey: ByteArray): ByteArray? {

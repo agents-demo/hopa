@@ -63,6 +63,7 @@ class BackendSignInTest {
         pushToken: () -> String? = { "push-token-secret" },
         refresh: suspend () -> TokenRefresh = { TokenRefresh.Refused },
         credentialGate: Mutex = Mutex(),
+        clearWrappedDevices: suspend () -> Unit = {},
         pollIntervalMs: Long = 10L,
         dispatcher: CoroutineDispatcher = Dispatchers.IO,
     ) = BackendSignIn(
@@ -73,6 +74,7 @@ class BackendSignInTest {
         pushToken = pushToken,
         refreshAccessToken = refresh,
         credentialGate = credentialGate,
+        clearWrappedDevices = clearWrappedDevices,
         exchangeFactory = { ExchangeClient(it) },
         keyWrapFactory = { KeyWrapClient(it) },
         dispatcher = dispatcher,
@@ -530,6 +532,64 @@ class BackendSignInTest {
         assertEquals("", settings.snapshot.backendDeviceId)
         assertEquals("", settings.snapshot.backendGroupId)
         assertEquals(1, signedOut.get())
+    }
+
+    @Test
+    fun `sign-out clears the wrapped-device record`() = runBlocking {
+        val settings = SessionFixtures.FakeSettings().paired("ws://x/v1/gateway")
+        settings.setBackendContentKey(Base64.getEncoder().encodeToString(ByteArray(32) { 9 }))
+        val wrapped = InMemoryWrappedDeviceRecord()
+        wrapped.add("h1", "d2")
+        val auth = auth(settings, clearWrappedDevices = { wrapped.clear() })
+        awaitCondition { auth.status() == BackendStatus.SIGNED_IN(keyHeld = true) }
+        auth.signOut()
+        assertTrue(wrapped.list("h1").isEmpty())
+    }
+
+    @Test
+    fun `an account change during sign-in clears the wrapped-device record`() = runBlocking {
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.method == "POST" && request.path == "/v1/session/exchange") {
+                    val body = jsonBody(request)
+                    return if (body["selfWrappedKey"] == null) {
+                        MockResponse().setResponseCode(409).setBody("""{"code":"E_FIRST_DEVICE"}""")
+                    } else {
+                        MockResponse().setResponseCode(200).setBody(
+                            exchangeResponse(
+                                provisioned = true,
+                                keyState = "held",
+                                deviceId = "d2",
+                                groupId = "g2",
+                                suffix = "2",
+                            ),
+                        )
+                    }
+                }
+                return MockResponse().setResponseCode(404)
+            }
+        }
+        server.start()
+        try {
+            val settings = SessionFixtures.FakeSettings().paired("ws://x/v1/gateway")
+            val wrapped = InMemoryWrappedDeviceRecord()
+            wrapped.add("h1", "d2")
+            val auth = auth(settings, clearWrappedDevices = { wrapped.clear() })
+            auth.configure(
+                BackendConfig(
+                    baseUrl = server.url("/").toString(),
+                    assertions = AssertionProvider { "assertion-change" },
+                ),
+            )
+            val callbacks = CopyOnWriteArrayList<BackendStatus>()
+            auth.signIn { callbacks += it }
+            awaitCondition { callbacks.lastOrNull() == BackendStatus.SIGNED_IN(keyHeld = true) }
+            assertTrue(wrapped.list("h1").isEmpty())
+            assertTrue(wrapped.list("g2").isEmpty())
+        } finally {
+            server.shutdown()
+        }
     }
 
     @Test

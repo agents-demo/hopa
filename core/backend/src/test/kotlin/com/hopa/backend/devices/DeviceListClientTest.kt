@@ -106,6 +106,65 @@ class DeviceListClientTest {
         }
     }
 
+    @Test
+    fun `revoking a device deletes the route with its bearer and accepts 204`() {
+        withServer(MockResponse().setResponseCode(204)) { server ->
+            runBlocking {
+                DeviceListClient(http = OkHttpClient())
+                    .revoke(server.gatewayUrl(), "token-1", "pc-1")
+            }
+
+            val request = server.takeRequest()
+            assertEquals("DELETE", request.method)
+            assertEquals("/v1/devices/pc-1", request.path)
+            assertEquals("Bearer token-1", request.getHeader("Authorization"))
+        }
+    }
+
+    @Test
+    fun `a refused revoke keeps the server's stable code`() {
+        withServer(
+            MockResponse().setResponseCode(404)
+                .setBody("""{"code":"E_TENANT","message":"no such device in this group"}"""),
+        ) { server ->
+            val failure = assertThrows(DeviceListException::class.java) {
+                runBlocking {
+                    DeviceListClient(http = OkHttpClient())
+                        .revoke(server.gatewayUrl(), "token", "pc-1")
+                }
+            }
+
+            assertEquals("E_TENANT", failure.code)
+            assertEquals(404, failure.status)
+        }
+    }
+
+    @Test
+    fun `a revoke with a bad id reports E_SCHEMA and an unreachable server reports E_SYNC`() {
+        withServer(
+            MockResponse().setResponseCode(400)
+                .setBody("""{"code":"E_SCHEMA","message":"device id must be a uuid"}"""),
+        ) { server ->
+            val failure = assertThrows(DeviceListException::class.java) {
+                runBlocking {
+                    DeviceListClient(http = OkHttpClient())
+                        .revoke(server.gatewayUrl(), "token", "bad-id")
+                }
+            }
+            assertEquals("E_SCHEMA", failure.code)
+            assertEquals(400, failure.status)
+        }
+        val down = MockWebServer().apply { start() }
+        val url = down.gatewayUrl()
+        down.shutdown()
+        val offline = assertThrows(DeviceListException::class.java) {
+            runBlocking {
+                DeviceListClient(http = OkHttpClient()).revoke(url, "token", "pc-1")
+            }
+        }
+        assertEquals("E_SYNC", offline.code)
+    }
+
     private fun withServer(response: MockResponse, block: (MockWebServer) -> Unit) {
         val server = MockWebServer()
         server.enqueue(response)

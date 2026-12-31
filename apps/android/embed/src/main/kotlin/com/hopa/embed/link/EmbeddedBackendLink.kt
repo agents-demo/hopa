@@ -2,8 +2,10 @@ package com.hopa.embed.link
 
 import com.hopa.approval.UiApprovalGateway
 import com.hopa.backend.crypto.KeyWrapClient
+import com.hopa.backend.devices.DeviceListClient
 import com.hopa.backend.link.BackendClient
 import com.hopa.backend.link.BackendLink
+import com.hopa.backend.link.BackendState
 import com.hopa.backend.link.FileFields
 import com.hopa.backend.link.ProcessedTaskLog
 import com.hopa.backend.pairing.BackendCredentials
@@ -60,6 +62,8 @@ class EmbeddedBackendLink internal constructor(
     },
     exchangeFactory: (String) -> ExchangeClient = { ExchangeClient(it) },
     keyWrapFactory: (String) -> KeyWrapClient = { KeyWrapClient(it) },
+    wrappedDevices: WrappedDeviceRecord = InMemoryWrappedDeviceRecord(),
+    deviceListFactory: (String) -> DeviceListClient = { DeviceListClient() },
     authDispatcher: CoroutineDispatcher = Dispatchers.IO,
     authPollIntervalMs: Long = 5_000L,
 ) {
@@ -76,15 +80,31 @@ class EmbeddedBackendLink internal constructor(
         pushTokenFetch = ports.pushTokenFetch,
     )
 
+    /** Device approval (D6): waiting checks, Allow wraps and Deny revokes. */
+    internal val deviceApprovals = DeviceApprovals(
+        settings = settings,
+        wrapped = wrappedDevices,
+        onlinePeers = {
+            (session.state.value as? BackendState.Live)?.peers?.toSet().orEmpty()
+        },
+        deviceListFactory = deviceListFactory,
+        keyWrapFactory = keyWrapFactory,
+        dispatcher = authDispatcher,
+    )
+
     /** DigitalMate sign-in above the same settings, session and host ports. */
     internal val auth = BackendSignIn(
         settings = settings,
-        onSignedIn = { session.onSignedIn() },
+        onSignedIn = {
+            session.onSignedIn()
+            deviceApprovals.onSignedIn()
+        },
         onSignedOut = { session.disconnect() },
         deviceName = deviceName,
         pushToken = { ports.pushToken.current() },
         refreshAccessToken = { session.refreshAccessToken() },
         credentialGate = session.credentialGate,
+        clearWrappedDevices = { wrappedDevices.clear() },
         exchangeFactory = exchangeFactory,
         keyWrapFactory = keyWrapFactory,
         dispatcher = authDispatcher,
@@ -138,6 +158,7 @@ class EmbeddedBackendLink internal constructor(
     )
 
     init {
+        session.onDevicesChanged = { deviceApprovals.onGatewayDevicesChanged() }
         session.onTask = { task -> remoteRunner.handle(task) }
         session.onApproval = { task -> remoteApproval.handle(task) }
         // A diagnostic is plaintext and not goal-bearing; the session acks it.

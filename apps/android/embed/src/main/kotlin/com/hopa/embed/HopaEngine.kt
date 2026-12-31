@@ -25,6 +25,7 @@ class HopaEngine private constructor(
     private val floating: FloatingEntry?,
     private val backendLinkProvider: (() -> EmbeddedBackendLink)? = null,
     private val backendAuthProvider: () -> BackendAuth = { UnavailableBackendAuth() },
+    private val backendDevicesProvider: () -> BackendDevices = { UnavailableBackendDevices() },
 ) {
     /** The floating entry facade (v1 contract); one per process. */
     fun floatingEntry(): FloatingEntry =
@@ -61,6 +62,39 @@ class HopaEngine private constructor(
     /** Cancels sign-in/polling and forgets the backend identity, tokens and keys. */
     fun signOut() {
         backendAuthProvider().signOut()
+    }
+
+    /**
+     * Lists the signed-in account's live devices. `hasKey` comes from this
+     * phone's wrapped-device record, `reachable` from the gateway's live
+     * presence. The callback runs on the backend dispatcher (not necessarily
+     * Android's main thread) and receives an empty list when signed out or the
+     * list cannot be read.
+     */
+    fun devices(callback: (List<DeviceView>) -> Unit) {
+        backendDevicesProvider().devices(callback)
+    }
+
+    /**
+     * Wraps the personal key to [deviceId] and records it (contract rule 2).
+     * Call only after the person tapped Allow on a screen naming the device.
+     */
+    fun allowDevice(deviceId: String) {
+        backendDevicesProvider().allow(deviceId)
+    }
+
+    /** Revokes [deviceId] on the backend and forgets its local wrap record. */
+    fun denyDevice(deviceId: String) {
+        backendDevicesProvider().deny(deviceId)
+    }
+
+    /**
+     * Installs the backend event listener; null removes it. Setting a listener
+     * runs a waiting-device check, and a device already announced in this app
+     * run is not announced again.
+     */
+    fun setBackendListener(listener: BackendListener?) {
+        backendDevicesProvider().setListener(listener)
     }
 
     /** Synchronous and network-free; hiddenScreen answers a health ping only. */
@@ -157,6 +191,7 @@ class HopaEngine private constructor(
                 floating = FloatingEntry(runtime, store),
                 backendLinkProvider = { runtime.link },
                 backendAuthProvider = { runtime.link.auth },
+                backendDevicesProvider = { runtime.link.deviceApprovals },
             )
         }
 
@@ -167,6 +202,7 @@ class HopaEngine private constructor(
             floating: FloatingEntry? = null,
             backendLinkProvider: (() -> EmbeddedBackendLink)? = null,
             backendAuth: BackendAuth? = null,
+            backendDevices: BackendDevices? = null,
         ): HopaEngine {
             val auth = backendAuth ?: UnavailableBackendAuth()
             return HopaEngine(
@@ -176,6 +212,10 @@ class HopaEngine private constructor(
                 floating,
                 backendLinkProvider,
                 backendAuthProvider = { auth },
+                backendDevicesProvider = {
+                    backendDevices ?: backendLinkProvider?.invoke()?.deviceApprovals
+                        ?: UnavailableBackendDevices()
+                },
             )
         }
     }

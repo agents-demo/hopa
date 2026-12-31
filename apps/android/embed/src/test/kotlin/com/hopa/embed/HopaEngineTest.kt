@@ -260,6 +260,7 @@ class HopaEngineTest {
         policy: () -> ApprovalPolicy = { ApprovalPolicy() },
         system: SystemPort? = null,
         backendAuth: BackendAuth? = null,
+        backendDevices: BackendDevices? = null,
     ): Fixture {
         val clock = FakeClock()
         val recorder = InMemoryRunRecorder()
@@ -323,6 +324,7 @@ class HopaEngineTest {
             statusSource = status,
             host = host,
             backendAuth = backendAuth,
+            backendDevices = backendDevices,
         )
         return Fixture(engine, host, gate, fakeDevice, recorder, status, gateway)
     }
@@ -1152,5 +1154,50 @@ class HopaEngineTest {
         assertEquals(listOf(BackendStatus.ERROR("NO_ISSUER")), callbacks)
         fixture.engine.signOut()
         assertEquals(BackendStatus.SIGNED_OUT, fixture.engine.backendStatus())
+    }
+
+    @Test
+    fun `HopaEngine delegates device approval methods to its backend devices seam`() = runTest {
+        val view = DeviceView("d2", "Studio", "windows", false, false, true)
+        var devicesCallback: ((List<DeviceView>) -> Unit)? = null
+        val allowed = mutableListOf<String>()
+        val denied = mutableListOf<String>()
+        var installed: BackendListener? = null
+        val devices = object : BackendDevices {
+            override fun devices(callback: (List<DeviceView>) -> Unit) {
+                devicesCallback = callback
+            }
+
+            override fun allow(deviceId: String) {
+                allowed += deviceId
+            }
+
+            override fun deny(deviceId: String) {
+                denied += deviceId
+            }
+
+            override fun setListener(listener: BackendListener?) {
+                installed = listener
+            }
+        }
+        val fixture = fixture(backendDevices = devices)
+        val observed = mutableListOf<List<DeviceView>>()
+        fixture.engine.devices { observed += it }
+        devicesCallback!!.invoke(listOf(view))
+        assertEquals(listOf(listOf(view)), observed)
+
+        fixture.engine.allowDevice("d2")
+        assertEquals(listOf("d2"), allowed)
+        fixture.engine.denyDevice("d2")
+        assertEquals(listOf("d2"), denied)
+
+        val backendListener = object : BackendListener {
+            override fun onDeviceWaiting(device: DeviceView) = Unit
+            override fun onRemoteTask(taskId: String, from: DeviceView, state: String, summary: String?) = Unit
+        }
+        fixture.engine.setBackendListener(backendListener)
+        assertEquals(backendListener, installed)
+        fixture.engine.setBackendListener(null)
+        assertEquals(null, installed)
     }
 }

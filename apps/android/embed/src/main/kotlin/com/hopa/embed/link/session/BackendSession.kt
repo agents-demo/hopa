@@ -99,6 +99,14 @@ class BackendSession(
     @Volatile
     var onError: (suspend (BackendEnvelope) -> Unit)? = null
 
+    /**
+     * The gateway led this phone into `Live` or re-emitted it with a new
+     * presence roster (`device.hello.ack`, `presence`): the account's devices
+     * may have changed, so the host re-checks waiting devices.
+     */
+    @Volatile
+    var onDevicesChanged: (() -> Unit)? = null
+
     /** The live socket, for the runner that answers a delivery on it. */
     fun currentLink(): BackendLink? = link
 
@@ -422,7 +430,14 @@ class BackendSession(
         }
         link = created
         refresh.onConnected()
-        stateJob = scope.launch { created.state.collect { publish(it) } }
+        stateJob = scope.launch {
+            created.state.collect { next ->
+                publish(next)
+                if (next is BackendState.Live) {
+                    runCatching { onDevicesChanged?.invoke() }
+                }
+            }
+        }
         created.start(scope)
         publish(created.state.value)
     }

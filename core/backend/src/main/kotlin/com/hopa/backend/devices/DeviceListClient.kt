@@ -49,6 +49,32 @@ class DeviceListClient(
         }
     }
 
+    /**
+     * `DELETE /v1/devices/{id}` with the caller's bearer. The server answers
+     * 204 on success, 404 `E_TENANT` for a device not in this group and 4xx
+     * codes with their own body; each failure is a stable [DeviceListException].
+     */
+    suspend fun revoke(gatewayUrl: String, accessToken: String, deviceId: String) {
+        withContext(dispatcher) {
+            val request = Request.Builder()
+                .url("${BackendUrls.httpBase(gatewayUrl)}/v1/devices/$deviceId")
+                .header("Authorization", "Bearer $accessToken")
+                .delete()
+                .build()
+            val response = try {
+                http.newCall(request).execute()
+            } catch (failed: IOException) {
+                throw DeviceListException("E_SYNC")
+            }
+            response.use { answer ->
+                val text = answer.body?.string().orEmpty()
+                if (!answer.isSuccessful) {
+                    throw DeviceListException(codeOf(text, answer.code), answer.code)
+                }
+            }
+        }
+    }
+
     /** Null for a body that is not an array; ids that are not strings are skipped. */
     private fun parse(text: String): List<GroupDevice>? = runCatching {
         Json.parseToJsonElement(text).jsonArray.mapNotNull { element ->

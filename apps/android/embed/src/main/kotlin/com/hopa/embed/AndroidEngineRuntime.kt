@@ -27,6 +27,7 @@ import com.hopa.contracts.turn.ComparisonRow
 import com.hopa.data.catalog.AssetCatalogSource
 import com.hopa.data.database.HopaDatabase
 import com.hopa.data.store.DataStoreSettingsRepository
+import com.hopa.data.store.DataStoreWrappedDevices
 import com.hopa.data.store.DbDecisionTrail
 import com.hopa.data.store.DbDecisionVoteSink
 import com.hopa.data.store.DbPendingApprovalStore
@@ -49,6 +50,7 @@ import com.hopa.embed.link.remote.ProcessedTaskStore
 import com.hopa.embed.link.remote.ReceivedFileOffer
 import com.hopa.embed.link.remote.RemoteFileOutcome
 import com.hopa.embed.link.remote.RemoteFileReceiver
+import com.hopa.embed.link.WrappedDeviceRecord
 import com.hopa.inference.choice.ProviderChoiceRules
 import com.hopa.inference.client.ModelFactory
 import com.hopa.runlog.record.RunRecordFactory
@@ -81,6 +83,15 @@ internal class AndroidEngineRuntime(
         secrets = KeystoreSecretStore(context),
     )
     internal val database = HopaDatabase.build(context)
+    private val wrappedDevicesStore = DataStoreWrappedDevices(context)
+    private val wrappedDevices = object : WrappedDeviceRecord {
+        override suspend fun list(account: String): Set<String> = wrappedDevicesStore.list(account)
+        override suspend fun add(account: String, deviceId: String) = wrappedDevicesStore.add(account, deviceId)
+        override suspend fun remove(account: String, deviceId: String) =
+            wrappedDevicesStore.remove(account, deviceId)
+
+        override suspend fun clear() = wrappedDevicesStore.clear()
+    }
     private val clock = AndroidClock()
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -217,6 +228,7 @@ internal class AndroidEngineRuntime(
             ports = linkPorts,
             deviceName = linkPorts.deviceName.ifBlank { Build.MODEL ?: "HOPA" },
             appVersion = linkPorts.appVersion,
+            wrappedDevices = wrappedDevices,
         )
     }
 
