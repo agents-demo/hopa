@@ -2,6 +2,7 @@
 
 ## Unreleased - app
 
+- Delete-list goals now run through either the deterministic `list-delete` path or anchors, never both: goals owned by `list-delete` skip planner/anchor routing, and anchor fallback model steps disable the `list-delete` rung. This prevents an anchor mission fallback from deleting rows for the whole task and later timing out on already-deleted anchors.
 - Offline graph-only fallback now triggers only when the phone has no working
   network at all (both Wi-Fi and mobile data unavailable), and restores an
   `auto` + planner-first configuration as soon as any internet-capable network

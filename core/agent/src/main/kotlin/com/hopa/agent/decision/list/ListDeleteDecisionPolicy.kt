@@ -117,24 +117,6 @@ class ListDeleteDecisionPolicy : DecisionPolicy {
         return act(Action(kind = "ui.back", timeoutMs = 3000))
     }
 
-    private fun parseTask(goal: String): Task? {
-        val lower = goal.lowercase()
-        if (!lower.contains("delete")) return null
-        if (Regex("""\bduplicates?\b""").containsMatchIn(lower)) {
-            return Task(duplicates = true, targets = emptyList())
-        }
-        val deleteAt = lower.indexOf("delete")
-        val colon = goal.indexOf(':', deleteAt)
-        if (colon < 0) return null
-        val names = goal.substring(colon + 1)
-            .trim()
-            .trimEnd('.')
-            .split(',')
-            .map { it.trim().removePrefix("and ").trim() }
-            .filter { it.isNotEmpty() }
-        return names.takeIf { it.isNotEmpty() }?.let { Task(duplicates = false, targets = it) }
-    }
-
     private fun parseRows(observation: Observation): List<Row> {
         val flat = flatten(observation.tree)
         val rows = mutableListOf<Row>()
@@ -229,4 +211,27 @@ class ListDeleteDecisionPolicy : DecisionPolicy {
     }
 
     private data class Flat(val node: ObservationNode, val parent: Flat?)
+
+    companion object {
+        /** True when this policy can own the goal (a named delete list or duplicate cleanup). */
+        fun covers(goal: String): Boolean = parseTask(goal) != null
+
+        private fun parseTask(goal: String): Task? {
+            val lower = goal.lowercase()
+            if (!lower.contains("delete")) return null
+            if (Regex("""\bduplicates?\b""").containsMatchIn(lower)) {
+                return Task(duplicates = true, targets = emptyList())
+            }
+            val deleteAt = lower.indexOf("delete")
+            val colon = goal.indexOf(':', deleteAt)
+            if (colon < 0) return null
+            val names = goal.substring(colon + 1)
+                .trim()
+                .trimEnd('.')
+                .split(',')
+                .map { it.trim().removePrefix("and ").trim() }
+                .filter { it.isNotEmpty() }
+            return names.takeIf { it.isNotEmpty() }?.let { Task(duplicates = false, targets = it) }
+        }
+    }
 }

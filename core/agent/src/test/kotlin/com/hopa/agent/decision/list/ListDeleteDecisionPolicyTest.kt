@@ -8,6 +8,7 @@ import com.hopa.contracts.wire.ObservationNode
 import com.hopa.contracts.wire.ScreenSize
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -176,5 +177,21 @@ class ListDeleteDecisionPolicyTest {
         val scroll = policy.decide(list).decision as Decision.Act
         assertEquals("ui.scroll", scroll.action.kind)
         assertEquals("down", scroll.action.direction)
+    }
+
+    @Test
+    fun covers_named_delete_lists_and_duplicate_cleanup_only() {
+        assertTrue(
+            ListDeleteDecisionPolicy.covers(
+                "Delete the following expenses from pro expense: Tuition Fees, Dinner Party.",
+            ),
+        )
+        assertTrue(
+            ListDeleteDecisionPolicy.covers(
+                "Delete all but one of any expenses in Pro Expense that are exact duplicates.",
+            ),
+        )
+        assertFalse(ListDeleteDecisionPolicy.covers("Open Pro Expense and read the log"))
+        assertFalse(ListDeleteDecisionPolicy.covers("Delete the note named strong_jacket"))
     }
 }

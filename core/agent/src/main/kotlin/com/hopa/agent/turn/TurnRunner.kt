@@ -346,9 +346,15 @@ class TurnRunner(
         } == true
         val planApproved = request.planApproved ||
             request.appPlan?.state == com.hopa.agent.plan.PlanState.APPROVED
+        // A delete-list goal belongs to ListDeleteDecisionPolicy, not to the
+        // planner/anchors: running both on one goal made list-delete remove the
+        // whole task's rows during a single anchor mission. Keep the two
+        // mechanisms mutually exclusive; anchors still own goals they cover
+        // directly (and their fallback loop below has no list-delete rung).
+        val listDeleteOwns = ListDeleteDecisionPolicy.covers(request.goal) && !coveredByAnchors(request.goal)
         // A goal a graph covers needs no plan: its steps are written already.
         if (!graphOnly && request.planFirst && !planApproved && known == null && !commandCanAnswer &&
-            anchor == null
+            anchor == null && !listDeleteOwns
         ) {
             return plan(request, started)
         }
@@ -428,7 +434,7 @@ class TurnRunner(
         // the remaining goals.
         val deterministic = recipe != null || known != null || commandCanAnswer
         if (planner != null && request.scenarioPlans && request.useGraphs && !graphOnly &&
-            (request.plannerFirst || !deterministic)
+            !listDeleteOwns && (request.plannerFirst || !deterministic)
         ) {
             // An approved plan is the plan: run its steps as written instead
             // of asking the planner to write the same plan again.
@@ -481,7 +487,7 @@ class TurnRunner(
                     command,
                     CameraVideoDecisionPolicy(),
                     ColorCanvasDecisionPolicy(),
-                    ListDeleteDecisionPolicy(),
+                    if (anchorRung == null) ListDeleteDecisionPolicy() else null,
                     CredentialLoginDecisionPolicy(),
                     hybrid ?: tree,
                     model,
@@ -587,8 +593,14 @@ class TurnRunner(
             modelStep = ModelStepRunner { sub, goal, gate, cancelled ->
                 modelStep(sub, goal, tables, gate, cancelled, skipHybrid = false)
             },
+            modelStepNoListDelete = ModelStepRunner { sub, goal, gate, cancelled ->
+                modelStep(sub, goal, tables, gate, cancelled, skipHybrid = false, allowListDelete = false)
+            },
             modelStepNoHybrid = ModelStepRunner { sub, goal, gate, cancelled ->
                 modelStep(sub, goal, tables, gate, cancelled, skipHybrid = true)
+            },
+            modelStepNoHybridNoListDelete = ModelStepRunner { sub, goal, gate, cancelled ->
+                modelStep(sub, goal, tables, gate, cancelled, skipHybrid = true, allowListDelete = false)
             },
             fallbackFor = anchorFallback ?: { policy -> policy },
             taskTool = taskTool,
@@ -697,6 +709,7 @@ class TurnRunner(
         beforeStep: suspend () -> StepGate,
         isCancelled: () -> Boolean,
         skipHybrid: Boolean = false,
+        allowListDelete: Boolean = true,
     ): com.hopa.contracts.turn.TurnResult? {
         val cloud = fallbackSteps
             ?.takeIf { request.cloudFallback }
@@ -732,7 +745,7 @@ class TurnRunner(
                 command,
                 CameraVideoDecisionPolicy(),
                 ColorCanvasDecisionPolicy(),
-                ListDeleteDecisionPolicy(),
+                if (allowListDelete) ListDeleteDecisionPolicy() else null,
                 CredentialLoginDecisionPolicy(),
                 hybrid ?: if (skipHybrid) null else tree,
                 model,

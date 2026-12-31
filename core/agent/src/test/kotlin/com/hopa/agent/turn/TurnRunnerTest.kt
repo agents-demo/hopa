@@ -1450,4 +1450,48 @@ class TurnRunnerTest {
                 "handoffs=${outcome.handoffs} steps=${outcome.stepSources}",
         )
     }
+
+    @Test
+    fun a_list_delete_goal_runs_list_delete_without_the_planner_or_an_anchor() = runBlocking {
+        val plannerCalls = mutableListOf<String>()
+        val planner = StepPlanner { _, _, _ ->
+            plannerCalls += "planned"
+            com.hopa.agent.plan.PlanDecision(PlannedStep.Done("the planner must not run"))
+        }
+        val row = ObservationNode(
+            type = "View",
+            clickable = true,
+            bounds = listOf(0, 0, 1080, 180),
+            children = listOf(
+                ObservationNode(text = "Tuition Fees"),
+                ObservationNode(text = "2023 Oct 9"),
+                ObservationNode(text = "417.55"),
+                ObservationNode(text = "$"),
+                ObservationNode(
+                    ref = "del1",
+                    type = "ImageView",
+                    description = "delete icon",
+                    clickable = true,
+                    bounds = listOf(925, 50, 1017, 140),
+                ),
+                ObservationNode(text = "Delete"),
+            ),
+        )
+        val confirm = ObservationNode(ref = "confirm", type = "Button", text = "CONFIRM", clickable = true)
+        val harness = Harness(
+            screens = listOf(observation(row), observation(confirm)),
+            anchors = AnchorCatalog.load(listOf("pro_expense")),
+            planner = planner,
+        )
+
+        val outcome = harness.runner.run(
+            harness.request("Delete the following expenses from pro expense: Tuition Fees."),
+        )
+
+        assertEquals(0, plannerCalls.size)
+        assertEquals(0, harness.policy.calls)
+        assertEquals(listOf("del1", "confirm"), harness.device.taps)
+        assertTrue(outcome.stepSources.values.any { it == "list-delete" }, outcome.stepSources.toString())
+        assertTrue(outcome.answer.contains("Deleted the requested rows"), outcome.answer)
+    }
 }

@@ -76,12 +76,16 @@ class ScenarioOrchestrator(
     private val planner: StepPlanner? = null,
     /** The general loop for an app the anchors do not cover; null fails the step honestly. */
     private val modelStep: ModelStepRunner? = null,
+    /** Same, without the list-delete rung (anchor fallback must not also delete lists). */
+    private val modelStepNoListDelete: ModelStepRunner? = null,
     /**
      * Same as [modelStep], but skips Tier 2 Hybrid — used when an anchor step
      * already escalated out of Hybrid so Hybrid does not run a second time
      * before the remote model. Falls back to [modelStep] when null.
      */
     private val modelStepNoHybrid: ModelStepRunner? = null,
+    /** Same as [modelStepNoHybrid], without the list-delete rung. */
+    private val modelStepNoHybridNoListDelete: ModelStepRunner? = null,
     /**
      * Wraps an anchor step's policy with the on-device decision-model fallback
      * (anchor error, timeout or ASK_MODEL latches to the tree ranker); the
@@ -645,7 +649,15 @@ class ScenarioOrchestrator(
         val approvalInvolved = anchorOut.result.error?.code == ErrorCodes.REFUSED ||
             anchorOut.result.records.any { it.error == ErrorCodes.REFUSED || it.approved != null }
         if (approvalInvolved) return anchorOut
-        val fallback = modelStepOrNull(request, goal, index, beforeStep, isCancelled, skipHybrid = hybridRan) ?: return anchorOut
+        val fallback = modelStepOrNull(
+            request,
+            goal,
+            index,
+            beforeStep,
+            isCancelled,
+            skipHybrid = hybridRan,
+            allowListDelete = false,
+        ) ?: return anchorOut
         val first = anchorOut.result
         val second = fallback.result
         val base = (first.stepSources.keys + first.handoffs.keys).maxOrNull()?.plus(1) ?: 0
@@ -669,8 +681,15 @@ class ScenarioOrchestrator(
         beforeStep: suspend () -> StepGate,
         isCancelled: () -> Boolean,
         skipHybrid: Boolean = false,
+        allowListDelete: Boolean = true,
     ): StepOut? {
-        val runner = (if (skipHybrid) modelStepNoHybrid else null) ?: modelStep ?: return null
+        val runner = when {
+            skipHybrid && !allowListDelete ->
+                modelStepNoHybridNoListDelete ?: modelStepNoListDelete ?: modelStepNoHybrid ?: modelStep
+            skipHybrid -> modelStepNoHybrid ?: modelStep
+            !allowListDelete -> modelStepNoListDelete ?: modelStep
+            else -> modelStep
+        } ?: return null
         val result = runner.run(request, goal, beforeStep, isCancelled) ?: return null
         return StepOut(result, emptyMap(), pending = false)
     }
