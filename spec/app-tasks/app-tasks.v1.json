@@ -2105,7 +2105,7 @@
         },
         {
           "id": "delete_newest_note",
-          "description": "Delete the newest note in Markor (asks for approval).",
+          "description": "Delete the newest note in Markor.",
           "anchor": {
             "kind": "delete_newest_note",
             "mission": "Delete the newest note"
@@ -2113,7 +2113,7 @@
         },
         {
           "id": "delete_all_notes",
-          "description": "Delete all notes in Markor (asks for approval).",
+          "description": "Delete all notes in Markor.",
           "anchor": {
             "kind": "delete_all_notes",
             "mission": "Delete all notes in Markor."
@@ -2121,13 +2121,13 @@
         },
         {
           "id": "delete_note",
-          "description": "Delete a Markor note by name (asks for approval).",
+          "description": "Delete a Markor note by name.",
           "params": {
             "file_name": {
               "type": "text",
               "required": true,
-              "description": "Note file name to delete.",
-              "example": "film.md"
+              "description": "Note exact file name to delete.",
+              "example": "film"
             }
           },
           "anchor": {

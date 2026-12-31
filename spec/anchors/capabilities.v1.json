@@ -2649,7 +2649,7 @@
         },
         {
           "kind": "delete_all_notes",
-          "description": "Delete all notes in Markor (asks for approval).",
+          "description": "Delete all notes in Markor.",
           "fields": {},
           "choices": {},
           "defaults": {},
@@ -2663,7 +2663,7 @@
         },
         {
           "kind": "delete_newest_note",
-          "description": "Delete the newest note in Markor (asks for approval).",
+          "description": "Delete the newest note in Markor.",
           "fields": {},
           "choices": {},
           "defaults": {},
@@ -2677,7 +2677,7 @@
         },
         {
           "kind": "delete_note",
-          "description": "Delete a Markor note by name (asks for approval).",
+          "description": "Delete a Markor note by name.",
           "fields": {
             "filename": "text"
           },
@@ -2882,25 +2882,25 @@
         },
         {
           "id": "delete_newest_note",
-          "description": "Delete the newest note in Markor (asks for approval).",
+          "description": "Delete the newest note in Markor.",
           "params": {}
         },
         {
           "id": "delete_all_notes",
-          "description": "Delete all notes in Markor (asks for approval).",
+          "description": "Delete all notes in Markor.",
           "params": {}
         },
         {
           "id": "delete_note",
-          "description": "Delete a Markor note by name (asks for approval).",
+          "description": "Delete a Markor note by name.",
           "params": {
             "file_name": {
               "type": "text",
               "required": true,
-              "description": "Note file name to delete.",
+              "description": "Note exact file name to delete.",
               "values": [],
               "default": "",
-              "example": "film.md"
+              "example": "film"
             }
           }
         },

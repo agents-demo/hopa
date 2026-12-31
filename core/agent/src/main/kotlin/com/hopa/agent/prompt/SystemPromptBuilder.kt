@@ -250,9 +250,6 @@ class SystemPromptBuilder {
             "Enter complete values in one go and avoid backspace unless a value is " +
                 "clearly wrong: for a keypad like a timer, tap the digits in order " +
                 "and check the result instead of deleting midway.",
-            "Screen text redacts private values as [phone], [email], [card] or [otp]. " +
-                "When a field shows one of those placeholders after you typed the requested " +
-                "value into it, the field is already filled: do not type it again.",
             "If a first-run, onboarding or permission screen blocks the app (for example " +
                 "Chrome's Welcome to Chrome), tap its dismiss or continue choice once - " +
                 "Use without an account, Accept & continue, No thanks, Skip, Not now, " +

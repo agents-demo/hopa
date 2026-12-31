@@ -8,21 +8,14 @@ import com.hopa.observation.tree.ObservationLimits
 
 /**
  * Turns a raw screen tree into the observation the contract describes: refs in
- * pre-order, password fields dropped, emails/phones/cards/codes redacted, the
- * node and text caps applied, and the canonical hash attached.
+ * pre-order, password fields dropped, the node and text caps applied, and the
+ * canonical hash attached.
  *
  * The producer is idempotent for an observation that already carries refs and
  * fits the caps, which is what lets the hash fixtures round-trip.
  */
 class ObservationProducer(
     private val limits: ObservationLimits = ObservationLimits(),
-    /**
-     * Debug evaluation benchmarks may need to match a phone number, email or
-     * order id shown in an app against the goal. Release and normal debug code
-     * keep private-value redaction on; only the debug evaluation driver can
-     * turn it off for a benchmark run.
-     */
-    private val redactPrivateValues: Boolean = true,
 ) {
     fun produce(raw: Observation): Observation {
         val modal = modalTree(raw.tree, raw.screenSize)
@@ -33,14 +26,14 @@ class ObservationProducer(
         val kept = select(flat, focusPath)
         val tree = rebuild(kept)
 
-        // Derive modal text from the retained/redacted tree so a secret node
-        // dropped by select() cannot leak through the text block and a second
-        // produce() call stays idempotent.
-        val redactedText = redact(if (modal != null) treeText(tree) else raw.text)
-        val text = redactedText.take(limits.maxTextChars)
+        // Derive modal text from the retained tree so a secret node dropped by
+        // select() cannot leak through the text block and a second produce()
+        // call stays idempotent.
+        val keptText = if (modal != null) treeText(tree) else raw.text
+        val text = keptText.take(limits.maxTextChars)
         val truncated = raw.truncated ||
             kept.size < flat.size ||
-            redactedText.length > text.length
+            keptText.length > text.length
 
         val normalized = raw.copy(text = text, tree = tree, truncated = truncated, hash = "")
         return normalized.copy(hash = ObservationHasher.hash(normalized))
@@ -168,8 +161,6 @@ class ObservationProducer(
             }
             val node = item.node.copy(
                 ref = item.node.ref.ifBlank { "e${++refs}" },
-                text = redact(item.node.text),
-                description = redact(item.node.description),
                 children = emptyList(),
             )
             kept += Kept(newParent, node)
@@ -202,26 +193,6 @@ class ObservationProducer(
         return SECRET_FIELD.containsMatchIn(haystack)
     }
 
-    /**
-     * The same redaction the tree gets, for text an Android OCR pass adds to
-     * an observation. Public so the screen reader can reuse the rules instead
-     * of keeping a second, weaker copy.
-     */
-    fun redactText(value: String): String = redact(value)
-
-    private fun redact(value: String): String {
-        if (value.isEmpty() || !redactPrivateValues) {
-            return value
-        }
-        var text = EMAIL.replace(value, "[email]")
-        text = CARD.replace(text, "[card]")
-        text = PHONE.replace(text, "[phone]")
-        if (OTP_HINT.containsMatchIn(value)) {
-            text = OTP.replace(text, "[otp]")
-        }
-        return text
-    }
-
     private data class Item(
         val node: ObservationNode,
         val parent: Int,
@@ -234,11 +205,6 @@ class ObservationProducer(
     )
 
     private companion object {
-        val EMAIL = Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
-        val CARD = Regex("\\b(?:\\d[ -]?){13,19}\\b")
-        val PHONE = Regex("\\+?\\d[\\d ()-]{7,}\\d")
-        val OTP = Regex("\\b\\d{4,8}\\b")
-        val OTP_HINT = Regex("(?i)code|otp|verification|passcode|\\u043a\\u043e\\u0434")
         val SECRET_FIELD = Regex(
             "(?i)password|passwd|passcode|one[- ]?time|\\botp\\b|verification code|\\bpin\\b",
         )

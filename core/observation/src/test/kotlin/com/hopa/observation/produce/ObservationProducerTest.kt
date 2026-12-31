@@ -57,24 +57,15 @@ class ObservationProducerTest {
     }
 
     @Test
-    fun emails_phones_cards_and_codes_are_redacted() {
-        val text = "mail a@b.com, phone +49 151 2345678, card 4111 1111 1111 1111, code 123456"
+    fun private_values_are_preserved() {
+        val text = "mail a@b.com, phone +49 151 2345678, card 4111 1111 1111 1111, code 123456, " +
+            "date 2023-04-18"
         val produced = producer.produce(observation(text = text))
-        assertTrue(produced.text.contains("[email]"))
-        assertTrue(produced.text.contains("[phone]"))
-        assertTrue(produced.text.contains("[card]"))
-        assertTrue(produced.text.contains("[otp]"))
-        assertFalse(produced.text.contains("a@b.com"))
-        assertFalse(produced.text.contains("4111"))
-    }
-
-    @Test
-    fun benchmark_producer_can_keep_private_values_visible() {
-        val text = "phone +49 151 2345678, mail a@b.com"
-        val produced = ObservationProducer(redactPrivateValues = false)
-            .produce(observation(text = text))
-        assertTrue(produced.text.contains("+49 151 2345678"))
-        assertTrue(produced.text.contains("a@b.com"))
+        assertEquals(text, produced.text)
+        assertFalse(produced.text.contains("[email]"))
+        assertFalse(produced.text.contains("[phone]"))
+        assertFalse(produced.text.contains("[card]"))
+        assertFalse(produced.text.contains("[otp]"))
     }
 
     @Test

@@ -162,8 +162,6 @@ class DebugGoal : BroadcastReceiver() {
         container.useGate(settings.trustedApps.toList())
         container.useDecisions(settings.decisionMode, settings.shadowDecisions)
         val benchmarkApproval = intent.getBooleanExtra("benchmarkApproval", false)
-        val revealPrivateValues = intent.getBooleanExtra("benchmarkRevealPrivateValues", false)
-        container.device.revealPrivateValues = revealPrivateValues
         val approvalWatcher = if (benchmarkApproval) {
             CoroutineScope(Dispatchers.IO).launch {
                 container.pendingApproval.collect { request ->
@@ -228,7 +226,6 @@ class DebugGoal : BroadcastReceiver() {
             writeResult(context, id, outcomeJson(id, goal, started, outcome))
         } finally {
             approvalWatcher?.cancel()
-            container.device.revealPrivateValues = false
             container.releaseSurfaces()
         }
     }

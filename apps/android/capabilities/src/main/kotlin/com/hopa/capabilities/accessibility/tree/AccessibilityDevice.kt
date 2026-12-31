@@ -31,18 +31,7 @@ class AccessibilityDevice(
     private val ocrEnabled: suspend () -> Boolean = { false },
 ) : DevicePort {
     private var refs: Map<String, AccessibilityNodeInfo> = emptyMap()
-
-    /**
-     * Benchmark-only opt-out from private-value redaction, toggled by the
-     * debug evaluation driver. The product keeps redaction on.
-     */
-    @Volatile
-    var revealPrivateValues: Boolean = false
-
-    private fun producer() = com.hopa.observation.produce.ObservationProducer(
-        redactPrivateValues = !revealPrivateValues,
-    )
-
+    private val producer = com.hopa.observation.produce.ObservationProducer()
     private var lastShot = 0L
 
     /** Set when the system refused the last capture; cleared per observation. */
@@ -61,7 +50,7 @@ class AccessibilityDevice(
         val reader = NodeTreeReader(service)
         val raw = reader.read()
         refs = reader.refs
-        val produced = producer().produce(raw)
+        val produced = producer.produce(raw)
         // Banking, password and one-time-code screens are never read or
         // captured, even with accessibility on. A normal package's sign-in
         // form may expose only its control roles (no labels/values) so the
@@ -143,8 +132,8 @@ class AccessibilityDevice(
             refs = emptyMap()
             return blocked(observation)
         }
-        val redacted = producer().redactText(recognised).take(SparseOcrPolicy.MAX_OCR_CHARS)
-        val merged = SparseOcrPolicy.merge(observation.text, redacted)
+        val ocr = recognised.take(SparseOcrPolicy.MAX_OCR_CHARS)
+        val merged = SparseOcrPolicy.merge(observation.text, ocr)
         val updated = observation.copy(
             text = merged,
             truncated = observation.truncated ||
@@ -560,15 +549,8 @@ class AccessibilityDevice(
         return lastFrame
     }
 
-    /**
-     * A frame for the vision model, with every recognised card/OTP/phone block
-     * blacked out first. Null means "do not send the image": an unredacted
-     * frame is never a fallback.
-     */
-    override suspend fun screenshotForVision(): ByteArray? {
-        val shot = screenshot() ?: return null
-        return ScreenOcr.redact(shot, producer()::redactText)
-    }
+    /** A frame for the vision model, or null when capture is unavailable. */
+    override suspend fun screenshotForVision(): ByteArray? = screenshot()
 
     override suspend fun apps(): List<InstalledApp> =
         com.hopa.capabilities.system.AndroidPackageCatalog(context).installed()

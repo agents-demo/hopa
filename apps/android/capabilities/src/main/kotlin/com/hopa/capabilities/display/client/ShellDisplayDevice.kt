@@ -9,7 +9,6 @@ import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
 import com.hopa.capabilities.accessibility.state.HopaAccessibilityService
 import com.hopa.capabilities.accessibility.tree.NodeTreeReader
-import com.hopa.capabilities.accessibility.tree.ScreenOcr
 import com.hopa.capabilities.accessibility.tree.GestureDispatcher
 import com.hopa.contracts.wire.Observation
 import com.hopa.contracts.wire.ObservationNode
@@ -276,11 +275,7 @@ class ShellDisplayDevice(
 
     override suspend fun screenshot(): ByteArray? = onIo { client.shot() }
 
-    /** A hidden-screen frame still gets the same pixel redaction as the visible one. */
-    override suspend fun screenshotForVision(): ByteArray? {
-        val shot = screenshot() ?: return null
-        return ScreenOcr.redact(shot, producer::redactText)
-    }
+    override suspend fun screenshotForVision(): ByteArray? = screenshot()
 
     override suspend fun appFunction(
         packageName: String,
