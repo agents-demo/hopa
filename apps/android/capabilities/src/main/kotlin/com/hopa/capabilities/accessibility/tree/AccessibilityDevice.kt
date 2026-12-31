@@ -549,6 +549,16 @@ class AccessibilityDevice(
         return lastFrame
     }
 
+    /** The frame the model/observation last saw, for read-after-view continuity. */
+    override fun lastScreenshot(): ByteArray? = lastFrame
+
+    /** A fresh frame, waiting out the system's one-per-second capture window. */
+    override suspend fun screenshotFresh(): ByteArray? {
+        val since = System.currentTimeMillis() - lastShot
+        if (since in 0 until 1_000) delay(1_000 - since + 50)
+        return screenshot()
+    }
+
     /** A frame for the vision model, or null when capture is unavailable. */
     override suspend fun screenshotForVision(): ByteArray? = screenshot()
 

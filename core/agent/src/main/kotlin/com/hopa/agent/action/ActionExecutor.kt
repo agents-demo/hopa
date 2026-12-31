@@ -9,6 +9,7 @@ import com.hopa.contracts.ports.BrowserPort
 import com.hopa.contracts.ports.Clock
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.ports.SandboxPort
+import com.hopa.contracts.ports.ScreenReaderPort
 import com.hopa.contracts.ports.SystemPort
 import com.hopa.contracts.turn.ExecutionResult
 import com.hopa.contracts.turn.ProviderCallPort
@@ -45,6 +46,8 @@ class ActionExecutor(
     private val onFallback: (String) -> Unit = {},
     /** The provider API channel; null when the host has no registry or keystore. */
     private val providerCalls: ProviderCallPort? = null,
+    /** Local/multimodal screen reading; null when this host has no VLM. */
+    private val screenReader: ScreenReaderPort? = null,
 ) {
     suspend fun execute(
         runId: String,
@@ -196,7 +199,7 @@ class ActionExecutor(
                     // value; some apps do not expose that value back in the
                     // accessibility tree, so a same-hash observation must not
                     // mark a successful text entry as a no-op.
-                    "ui.type", "ui.observe", "ui.wait", "ui.back", "ui.home", "ui.stop",
+                    "ui.type", "ui.observe", "ui.readScreen", "ui.wait", "ui.back", "ui.home", "ui.stop",
                 ) || changed
                 val record = factory.draft(
                     runId = runId,
@@ -337,7 +340,12 @@ class ActionExecutor(
         }
     }
 
-    private suspend fun executeAction(action: Action, before: Observation, runId: String, step: Int): String {
+    private suspend fun executeAction(
+        action: Action,
+        before: Observation,
+        runId: String,
+        step: Int,
+    ): String {
         // The same table the parser uses: an incomplete step is a mistake, not a
         // gesture at a guess.
         action.kindOrNull()?.let { kind ->
@@ -345,6 +353,19 @@ class ActionExecutor(
         }
         when (action.kind) {
             "ui.observe" -> return ""
+            "ui.readScreen" -> {
+                val reader = screenReader
+                    ?: throw UnsupportedOperationException(
+                        "screen reading needs a local or configured vision model",
+                    )
+                return reader.readScreen(
+                    question = action.text.orEmpty(),
+                    frames = action.frames ?: 1,
+                    intervalMs = action.intervalMs ?: 1_500,
+                    waitForChange = action.waitForChange == true,
+                    seedImage = device.lastScreenshot(),
+                )
+            }
             "ui.tap" -> device.tap(action.ref, action.x, action.y)
             "ui.doubleTap" -> device.doubleTap(action.ref, action.x, action.y)
             "ui.longPress" -> device.longPress(action.ref, action.x, action.y)

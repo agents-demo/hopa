@@ -309,6 +309,27 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
      * Checks weight presence per call so models pushed/downloaded to `filesDir/models/`
      * are picked up without restarting the app, and fails closed if missing.
      */
+    /** VLM-backed screen reading for model/perception calls (eval HTTP or local JNI). */
+    private val vlmImageDescriber by lazy {
+        com.hopa.app.hybrid.VlmImageDescriber(
+            remoteUrl = { evalHybridVlmUrl },
+            localEngine = hybridVlmEngine,
+            localAvailable = {
+                com.hopa.engine.llama.LlamaVlmEngine.libraryLoaded &&
+                    localVlmModelFile.isFile &&
+                    localVlmMmprojFile.isFile
+            },
+            onEvent = { line -> android.util.Log.i("HopaVlmScreenRead", line) },
+        )
+    }
+
+    private val screenReader: com.hopa.contracts.ports.ScreenReaderPort by lazy {
+        com.hopa.agent.action.VlmScreenReader(
+            capture = { device.screenshotFresh() },
+            describe = { image, question -> vlmImageDescriber.read(image, question) },
+        )
+    }
+
     fun hybridVlmPort(): com.hopa.agent.decision.hybrid.HybridVlmPort =
         com.hopa.app.hybrid.AndroidLlamaHybridVlmPort(
             engine = hybridVlmEngine,
@@ -1376,6 +1397,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
                     },
                 )
             },
+            screenReader = screenReader,
             anchorFallback = { anchor ->
                 val treeFallback = com.hopa.agent.decision.anchor.AnchorWithTreeFallbackPolicy(
                     anchor = anchor,

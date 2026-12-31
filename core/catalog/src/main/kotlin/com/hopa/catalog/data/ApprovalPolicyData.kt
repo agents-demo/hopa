@@ -71,6 +71,7 @@ object ApprovalPolicyData {
         "ui.launch",
         "ui.wait",
         "ui.observe",
+        "ui.readScreen",
         "system.setAlarm",
         "system.addEvent",
         "system.openLink",

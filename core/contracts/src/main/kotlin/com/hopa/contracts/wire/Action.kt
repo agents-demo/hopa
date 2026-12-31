@@ -16,6 +16,12 @@ data class Action(
     val app: String? = null,
     val url: String? = null,
     val direction: String? = null,
+    /** Number of frames a VLM screen read samples. */
+    val frames: Int? = null,
+    /** Delay between sampled screen frames, in milliseconds. */
+    val intervalMs: Int? = null,
+    /** Wait until the screen is visibly moving before sampling (videos/animations). */
+    val waitForChange: Boolean? = null,
     @SerialName("timeoutMs") val timeoutMs: Int = 3000,
 ) {
     fun kindOrNull(): ActionKind? = ActionKind.fromWire(kind)
@@ -23,6 +29,7 @@ data class Action(
 
 enum class ActionKind(val wire: String) {
     UI_OBSERVE("ui.observe"),
+    UI_READ_SCREEN("ui.readScreen"),
     UI_TAP("ui.tap"),
     UI_DOUBLE_TAP("ui.doubleTap"),
     UI_LONG_PRESS("ui.longPress"),

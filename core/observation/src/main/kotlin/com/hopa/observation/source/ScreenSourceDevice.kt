@@ -77,6 +77,10 @@ class ScreenSourceDevice(
 
     override suspend fun screenshot(): ByteArray? = device().screenshot()
 
+    override fun lastScreenshot(): ByteArray? = device().lastScreenshot()
+
+    override suspend fun screenshotFresh(): ByteArray? = device().screenshotFresh()
+
     override suspend fun screenshotForVision(): ByteArray? = device().screenshotForVision()
 
     /** Typed calls go through the helper when it answers, whatever the screen. */

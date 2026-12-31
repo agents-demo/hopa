@@ -22,6 +22,7 @@ object ActionKindRules {
      */
     val READ_ONLY: Set<ActionKind> = setOf(
         ActionKind.UI_OBSERVE,
+        ActionKind.UI_READ_SCREEN,
         ActionKind.UI_WAIT,
         ActionKind.UI_BACK,
         ActionKind.UI_SCROLL,
@@ -126,6 +127,7 @@ object ActionKindRules {
             }
 
         ActionKind.UI_OBSERVE,
+        ActionKind.UI_READ_SCREEN,
         ActionKind.UI_BACK,
         ActionKind.UI_HOME,
         ActionKind.UI_WAIT,

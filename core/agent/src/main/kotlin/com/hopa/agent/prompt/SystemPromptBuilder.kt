@@ -48,13 +48,23 @@ class SystemPromptBuilder {
                 "{\"schemaVersion\":\"1\",\"kind\":\"ui.tap\",\"ref\":\"<ref>\",\"timeoutMs\":3000}; " +
                 "{\"schemaVersion\":\"1\",\"kind\":\"ui.type\",\"ref\":\"<ref>\"," +
                 "\"text\":\"...\",\"timeoutMs\":3000}; " +
+                "{\"schemaVersion\":\"1\",\"kind\":\"ui.readScreen\"," +
+                "\"text\":\"read the visible caption\",\"frames\":1,\"timeoutMs\":3000}; " +
                 "{\"schemaVersion\":\"1\",\"kind\":\"system.setTimer\"," +
                 "\"text\":\"20m Tea\",\"timeoutMs\":3000}.",
             "The only screen action kinds are ui.launch (app), ui.tap and ui.doubleTap and " +
                 "ui.longPress (ref, or x and y), ui.type (text, optional ref), ui.swipe " +
                 "(x, y, toX, toY), ui.scroll (direction down, up, left or right; or x, y), " +
-                "ui.back, ui.home, ui.wait and ui.observe. Always use the ui. prefix: " +
-                "write ui.tap, never tap, click, press, input or keyevent.",
+                "ui.back, ui.home, ui.wait, ui.observe and ui.readScreen. Always use the ui. " +
+                "prefix: write ui.tap, never tap, click, press, input or keyevent.",
+            "ui.readScreen asks a local vision model to read fresh screenshots of the phone " +
+                "and returns raw per-frame readings for you to interpret. Use it when text is " +
+                "only in pixels (a photo, canvas, game or video) or SCREEN TREE/OCR TEXT is " +
+                "unclear; never rely on a fixed word list or guess. For a video or changing " +
+                "screen, sample with frames and intervalMs covering the content (for example " +
+                "frames=12, intervalMs=3000, waitForChange=true), then read the returned frames " +
+                "in order, collapse repeated readings, and resolve obvious OCR ambiguity from " +
+                "context and the attached screenshot.",
             "When the task is complete, stop acting and reply with one short plain-text " +
                 "sentence (no JSON, no Markdown) saying what you did or answering the " +
                 "question from the screen.",
@@ -265,12 +275,17 @@ class SystemPromptBuilder {
                 "take one photo or video, tap the shutter or record control once and do " +
                 "not repeat it or open the gallery unless the goal asks.",
             "For a task that asks you to watch/transcribe a video, open the named video " +
-                "once in the player, then use ui.wait/ui.observe repeatedly to read the " +
-                "text shown on each frame; do not tap Back or reopen the same video while " +
-                "it is playing. Record only the main message string(s) displayed in the " +
-                "video content itself (usually a person's name), ignoring player controls, " +
-                "status bars, timestamps, watermarks and short mixed-case debug codes. " +
-                "Collect the frame texts in order, then create the requested output file once.",
+                "once in the player, then call ui.readScreen once with waitForChange=true " +
+                "and frames/intervalMs covering the clip (for example frames=16, intervalMs=1500) " +
+                "to read the captions; do not reopen or resample the same video repeatedly. " +
+                "The reader includes the frame you saw when calling it, and its report may " +
+                "repeat captions or include folder/player/debug text after the clip ends: " +
+                "collapse repeats, ignore non-caption text and app chrome, and keep the " +
+                "content captions in first-seen order. Record only the main message string(s) " +
+                "displayed in the video content itself (usually a person's name), ignoring " +
+                "player controls, status bars, timestamps, watermarks and short mixed-case " +
+                "debug codes. Trust the reader's content readings and use context to correct " +
+                "obvious look-alike glyphs, then create the requested output file once.",
             "Use element refs from ELEMENTS. Never invent coordinates. When a menu item's " +
                 "text is shown on a non-clickable TextView, tap its clickable row/container " +
                 "(the LinearLayout or Button with that label) instead of the plain text.",

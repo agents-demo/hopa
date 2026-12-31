@@ -28,6 +28,7 @@ class ScreenSourceDeviceTest {
         var acted = mutableListOf<String>()
         var observed = 0
         var functions = mutableListOf<String>()
+        var shot: ByteArray? = "frame".toByteArray()
 
         override suspend fun observe(): Observation {
             observed++
@@ -61,7 +62,11 @@ class ScreenSourceDeviceTest {
 
         override suspend fun foreground(): String = ""
 
-        override suspend fun screenshot(): ByteArray? = null
+        override suspend fun screenshot(): ByteArray? = shot
+
+        override fun lastScreenshot(): ByteArray? = shot
+
+        override suspend fun screenshotFresh(): ByteArray? = shot
 
         override suspend fun appFunction(packageName: String, function: String, parameters: String): String {
             functions += "$packageName#$function $parameters"
@@ -109,6 +114,20 @@ class ScreenSourceDeviceTest {
         )
 
         assertEquals("accessibility", device.observe().id)
+    }
+
+    @Test
+    fun `screenshot helpers go to the source that observed`() = runBlocking {
+        val accessibility = FakeDevice("accessibility")
+        val device = ScreenSourceDevice(
+            listOf(ScreenSource("accessibility", accessibility, 1_000)),
+            FakeDevice("fallback"),
+        )
+
+        device.observe()
+
+        assertEquals("frame", device.lastScreenshot()?.decodeToString())
+        assertEquals("frame", device.screenshotFresh()?.decodeToString())
     }
 
     @Test

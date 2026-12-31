@@ -23,6 +23,7 @@ import com.hopa.contracts.ports.BrowserPort
 import com.hopa.contracts.ports.Clock
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.ports.InstalledApp
+import com.hopa.contracts.ports.ScreenReaderPort
 import com.hopa.contracts.ports.SystemPort
 import com.hopa.contracts.turn.ComparisonPort
 import com.hopa.contracts.turn.ProviderCallPort
@@ -72,6 +73,7 @@ class EngineContainer(
     private val planner: suspend () -> StepPlanner? = { null },
     private val anchorFallback: ((AnchorDecisionPolicy) -> DecisionPolicy)? = null,
     private val taskTool: AppTaskTool? = null,
+    private val screenReader: ScreenReaderPort? = null,
 ) {
     private val runnerLock = Mutex()
 
@@ -125,6 +127,7 @@ class EngineContainer(
         clock = clock,
         selector = selector,
         providerCalls = providerCalls,
+        screenReader = screenReader,
     )
 
     /**

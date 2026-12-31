@@ -203,8 +203,8 @@ class ModelDecisionPolicy(
                     "user",
                     "That reply was not one valid JSON action (${parsed.error.message}). " +
                         "Reply with exactly one JSON object whose \"kind\" is ui.launch, ui.tap, " +
-                        "ui.type, ui.scroll, ui.back, ui.home, ui.wait or ui.observe, or with " +
-                        "plain text only when the task is finished.",
+                        "ui.type, ui.scroll, ui.back, ui.home, ui.wait, ui.observe or " +
+                        "ui.readScreen, or with plain text only when the task is finished.",
                 )
                 continue
             }

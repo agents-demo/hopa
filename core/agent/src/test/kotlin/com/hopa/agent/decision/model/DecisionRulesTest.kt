@@ -83,6 +83,14 @@ class DecisionRulesTest {
     }
 
     @Test
+    fun a_screen_read_needs_no_target_fields() {
+        assertNull(error(Action(kind = "ui.readScreen")))
+        assertNull(
+            error(Action(kind = "ui.readScreen", text = "read the caption", frames = 4, intervalMs = 1000)),
+        )
+    }
+
+    @Test
     fun an_unknown_kind_is_named_in_the_failure() {
         val result = DecisionRules.validate(step(Action(kind = "ui.teleport")))
         assertEquals(ErrorCodes.SCHEMA, result.errorCode)

@@ -69,6 +69,7 @@ export const ALLOWED_KINDS: string[] = [
   "ui.launch",
   "ui.wait",
   "ui.observe",
+  "ui.readScreen",
   "system.setAlarm",
   "system.addEvent",
   "system.openLink",

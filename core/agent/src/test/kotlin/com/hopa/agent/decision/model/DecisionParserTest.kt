@@ -54,6 +54,20 @@ class DecisionParserTest {
     }
 
     @Test
+    fun parses_a_vlm_screen_read_with_its_sampling_fields() {
+        val outcome = parser.parse(
+            """{"kind":"ui.readScreen","text":"Read the caption","frames":12,"intervalMs":3000,"waitForChange":true}""",
+        )
+        assertNull(outcome.error)
+        val action = outcome.decision?.action
+        assertEquals("ui.readScreen", action?.kind)
+        assertEquals("Read the caption", action?.text)
+        assertEquals(12, action?.frames)
+        assertEquals(3000, action?.intervalMs)
+        assertEquals(true, action?.waitForChange)
+    }
+
+    @Test
     fun plain_text_is_text() {
         val outcome = parser.parse("The answer is 4.")
         assertEquals("The answer is 4.", outcome.text)

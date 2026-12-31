@@ -109,6 +109,9 @@ class DecisionParser {
                 app = obj["app"]?.asString(),
                 url = obj["url"]?.asString(),
                 direction = obj["direction"]?.asString(),
+                frames = obj["frames"]?.asInt(),
+                intervalMs = obj["intervalMs"]?.asInt(),
+                waitForChange = obj["waitForChange"]?.asBoolean(),
                 timeoutMs = obj["timeoutMs"]?.asInt() ?: 3000,
             ),
         )
@@ -165,6 +168,9 @@ class DecisionParser {
             app = params["app"],
             url = params["url"],
             direction = params["direction"],
+            frames = params["frames"]?.toIntOrNull(),
+            intervalMs = params["intervalMs"]?.toIntOrNull(),
+            waitForChange = params["waitForChange"]?.toBooleanStrictOrNull(),
             timeoutMs = params["timeoutMs"]?.toIntOrNull() ?: 3000,
         )
         return ParseOutcome(
@@ -194,6 +200,14 @@ class DecisionParser {
         jsonPrimitive.intOrNull
     }.getOrNull()
 
+    private fun JsonElement.asBoolean(): Boolean? = runCatching {
+        when (val value = jsonPrimitive.contentOrNull?.trim()?.lowercase()) {
+            "true" -> true
+            "false" -> false
+            else -> null
+        }
+    }.getOrNull()
+
     private companion object {
         /** Common short spellings a provider may invent for the same screen action. */
         val KIND_ALIASES = mapOf(
@@ -211,6 +225,8 @@ class DecisionParser {
             "openApp" to "ui.launch",
             "wait" to "ui.wait",
             "observe" to "ui.observe",
+            "readScreen" to "ui.readScreen",
+            "screenshot" to "ui.readScreen",
         )
     }
 }

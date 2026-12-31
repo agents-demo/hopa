@@ -41,6 +41,14 @@ class SystemPromptTest {
     }
 
     @Test
+    fun ui_read_screen_is_offered_as_a_vlm_perception_tool() {
+        val prompt = SystemPromptBuilder().build(vision = true)
+        assertTrue(prompt.contains("ui.readScreen"))
+        assertTrue(prompt.contains("frames"))
+        assertTrue(prompt.contains("intervalMs"))
+    }
+
+    @Test
     fun a_missing_surface_forbids_screen_actions() {
         val prompt = SystemPromptBuilder().build(surfaceAvailable = false)
         assertTrue(prompt.contains("No screen is available"))

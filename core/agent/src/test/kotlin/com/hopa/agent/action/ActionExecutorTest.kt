@@ -90,6 +90,50 @@ class ActionExecutorTest {
     }
 
     @Test
+    fun a_screen_read_returns_the_vlm_reading_without_approval() = runBlocking {
+        var asked = 0
+        var framesArg = 0
+        var intervalArg = 0
+        var waitArg = false
+        val reader = object : com.hopa.contracts.ports.ScreenReaderPort {
+            override suspend fun readScreen(
+                question: String,
+                frames: Int,
+                intervalMs: Int,
+                waitForChange: Boolean,
+                seedImage: ByteArray?,
+            ): String {
+                asked++
+                framesArg = frames
+                intervalArg = intervalMs
+                waitArg = waitForChange
+                return "Screen read (VLM, 4 frame(s)):\n[0 ms] Ian"
+            }
+        }
+        val harness = Harness(allow = false, screenReader = reader)
+
+        val result = harness.execute(
+            Action(
+                kind = "ui.readScreen",
+                text = "Read the caption",
+                frames = 4,
+                intervalMs = 1000,
+                waitForChange = true,
+            ),
+        )
+
+        assertEquals("Screen read (VLM, 4 frame(s)):\n[0 ms] Ian", result.text)
+        assertEquals(1, asked)
+        assertEquals(4, framesArg)
+        assertEquals(1000, intervalArg)
+        assertTrue(waitArg)
+        assertTrue(result.record.executed)
+        assertTrue(result.record.verified)
+        assertEquals("read", result.record.classification)
+        assertEquals(0, harness.approval.asked)
+    }
+
+    @Test
     fun an_approved_payment_runs_and_is_recorded_as_payment() = runBlocking {
         val harness = Harness(allow = true)
         val result = harness.execute(Action(kind = "payment.pay", ref = "e1", text = "42.00"))
@@ -409,6 +453,7 @@ class ActionExecutorTest {
         changingTap: Boolean = false,
         providers: ProviderCallPort? = null,
         trusted: Set<String> = emptySet(),
+        screenReader: com.hopa.contracts.ports.ScreenReaderPort? = null,
     ) {
         val approval = FakeApproval(allow)
         private val clock = FakeClock()
@@ -432,6 +477,7 @@ class ActionExecutorTest {
             factory = RunRecordFactory(clock),
             clock = clock,
             providerCalls = providers,
+            screenReader = screenReader,
         )
 
         suspend fun execute(action: Action): ExecutionResult = executor.execute(

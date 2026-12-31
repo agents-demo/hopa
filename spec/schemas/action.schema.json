@@ -11,6 +11,7 @@
       "type": "string",
       "enum": [
         "ui.observe",
+        "ui.readScreen",
         "ui.tap",
         "ui.doubleTap",
         "ui.longPress",
@@ -56,6 +57,9 @@
     "app": { "type": "string" },
     "url": { "type": "string" },
     "direction": { "type": "string", "enum": ["up", "down", "left", "right"] },
+    "frames": { "type": "integer", "minimum": 1 },
+    "intervalMs": { "type": "integer", "minimum": 0 },
+    "waitForChange": { "type": "boolean" },
     "timeoutMs": { "type": "integer", "minimum": 0, "default": 3000 }
   },
   "additionalProperties": false,

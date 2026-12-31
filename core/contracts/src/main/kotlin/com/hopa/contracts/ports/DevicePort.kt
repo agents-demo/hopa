@@ -33,6 +33,15 @@ interface DevicePort {
 
     suspend fun screenshot(): ByteArray?
 
+    /** The most recent captured frame, if it is still cached (for read-after-view). */
+    fun lastScreenshot(): ByteArray? = null
+
+    /**
+     * A frame captured after the system's one-per-second window has passed,
+     * so it cannot be a stale cached frame from before the last action.
+     */
+    suspend fun screenshotFresh(): ByteArray? = screenshot()
+
     /**
      * The frame a vision model may see. Null unless the adapter can black out
      * the cards, codes and phone numbers it recognises: a raw screenshot is
