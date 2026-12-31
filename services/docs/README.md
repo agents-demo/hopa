@@ -1,8 +1,9 @@
 # HOPA services documentation
 
 This folder documents everything that lives under `services/`: the device plane,
-the cloud relay, the shared wire package, the brain, the evaluation suite and the
-service tools. All of it moves together when the services get their own repository
+the cloud relay, the shared wire package, the brain, the backend, the DigitalMate
+link host and plugin, the evaluation suite and the service tools. All of it moves
+together when the services get their own repository
 (ADR-0013), which is why these documents sit here rather than in `docs/`.
 
 App and product documentation is in [`docs/`](../../docs/README.md) and is not

@@ -173,7 +173,8 @@ failure makes the exchange reject the assertion as 401 `E_AUTH`.
 
 The backend container is distroless and cannot reach the WSL loopback address of
 the dev issuer. Mount the issuer's `jwks.json` read-only into the container and
-point `HOPA_DM_JWKS_FILE` at it, for example:
+point `HOPA_DM_JWKS_FILE` at it, for example (paths under `/home/amir` are
+examples; substitute your own user directory):
 
 ```yaml
 # docker-compose override (local, not committed)

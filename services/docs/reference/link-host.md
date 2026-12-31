@@ -10,7 +10,8 @@ model.
 It is built on `core/backend` (`ExchangeClient`, `KeyWrapClient`,
 `BackendLink`, `DeviceListClient`). The decision record is
 [ADR-0038](../../../docs/design/decisions/0038-digitalmate-as-identity-provider.md);
-the wire contract is the feature 003 `link-host-protocol.md` (dm-handover).
+the wire contract is the feature 003 `link-host-protocol.md`, which lives in
+the dm-handover spec package outside this repository.
 
 ## Build and run
 
@@ -73,11 +74,13 @@ For local bring-up keep the directory outside git (for example
    `hello` (`protocol: 1`, `signedIn`, `keyHeld`) before sign-in starts.
 2. With no session, sign in with `POST /v1/session/exchange` using
    `platform: "digitalmate-server"`, `--name`, the device public key and no
-   `selfWrappedKey`. On `E_FIRST_DEVICE` (no phone has signed in yet) or a
-   network error the host stays up with `signedIn: false` and retries every
-   30 s. On `E_AUTH` it stays up and retries with a fresh assertion every 60 s,
-   naming the reason on stderr. A stored session refreshes its token before
-   expiry.
+   `selfWrappedKey`. On `E_FIRST_DEVICE` (no phone has signed in yet), a
+   network error, `E_RATE` or a 5xx answer the host stays up with
+   `signedIn: false` and retries every 30 s. On `E_AUTH`, any other refusal, or
+   an unavailable assertion source (unreadable file, unreachable issuer) it
+   stays up and retries after 60 s, fetching a fresh assertion for each attempt
+   when it can; the reason goes to stderr. A stored session refreshes its token
+   before expiry.
 3. Without the personal key, poll `GET /v1/personal-key-wraps` every 5 s; on
    `200` unwrap the key with the device key, store `personal.key` and emit
    `key.ready`.
