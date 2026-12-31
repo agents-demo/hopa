@@ -120,6 +120,25 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `files move-file goals route to the files anchor`() {
+        assertEquals(
+            "Files",
+            AnchorCatalog.target(
+                apps,
+                "Move the file sample_pdf.pdf from Documents to Downloads",
+            )?.name,
+        )
+        assertEquals(
+            "Files",
+            AnchorCatalog.target(
+                apps,
+                "Move the file holiday_photos.jpg from Podcasts within the sdk_gphone_x86_64 storage area " +
+                    "to the DCIM within the same sdk_gphone_x86_64 storage area in the Android filesystem.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `AndroidWorld camera capture goals route to the camera anchor`() {
         assertEquals("Camera", AnchorCatalog.target(apps, "Take one photo.")?.name)
         assertEquals("Camera", AnchorCatalog.target(apps, "Take one video.")?.name)

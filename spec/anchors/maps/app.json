@@ -51,7 +51,7 @@
   "missions": [
     {
       "kind": "navigate",
-      "pattern": "^(?!.*\\bOpenTracks\\b)(?!.*\\bcovered\\b).*?\\bfrom (?P<src>(?!\\d{1,2}[/\\-.]\\d{1,2}[/\\-.]\\d{2,4}).+?) to (?P<dst>(?!\\d{1,2}[/\\-.]\\d{1,2}[/\\-.]\\d{2,4}).+?)(?:\\s+(?:on|in)\\s+google\\s+maps)?(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$"
+      "pattern": "^(?!.*\\bOpenTracks\\b)(?!.*\\bcovered\\b)(?!.*\\bmove\\s+(?:the\\s+)?file\\b).*?\\bfrom (?P<src>(?!\\d{1,2}[/\\-.]\\d{1,2}[/\\-.]\\d{2,4}).+?) to (?P<dst>(?!\\d{1,2}[/\\-.]\\d{1,2}[/\\-.]\\d{2,4}).+?)(?:\\s+(?:on|in)\\s+google\\s+maps)?(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$"
     },
     {
       "kind": "search",

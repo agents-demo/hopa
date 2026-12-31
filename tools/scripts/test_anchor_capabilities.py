@@ -43,6 +43,15 @@ def test_manifest_has_clean_mission_shapes_and_no_regexes() -> None:
     assert files["delete_file"]["templates"] == [
         "Delete the file {filename} from the Android filesystem located in the {subfolder} folder"
     ]
+    assert files["move_file"]["templates"] == [
+        "Move the file {file_name} from {source_folder} to {destination_folder}"
+    ]
+    assert files["move_file"]["fields"] == {
+        "filename": "text",
+        "source": "text",
+        "destination": "text",
+    }
+    assert "Move the file sample_pdf.pdf from Documents to Downloads" in files["move_file"]["examples"]
     camera_video = next(task for task in apps["camera"]["tasks"] if task["id"] == "take_video")
     assert camera_video["params"]["seconds"]["default"] == "30"
     maps = {mission["kind"]: mission for mission in apps["maps"]["missions"]}

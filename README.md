@@ -241,6 +241,10 @@ address in one tap.
   Auto also has **Planner first** (default on), so the planner runs before
   deterministic recipe, graph and command shortcuts, or turn it off for
   deterministic-first.
+- On Android, **Files** is covered by an anchor too: deleting a named file from a
+  folder walks the Files list to the confirmation dialog, which still asks the
+  person before deleting; moving a named file between folders uses the selection
+  overflow menu's Move to… picker and proves the file in the destination folder.
 - On Android, **Contacts** is covered by an anchor too: creating a contact with a
   name and phone number, or filling a new-contact draft (names, phone, Home/Work
   label) without saving, runs through the app's screens without the model.

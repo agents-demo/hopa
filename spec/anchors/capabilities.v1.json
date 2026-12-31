@@ -1364,6 +1364,40 @@
             "Delete the file sample.pdf from the Android filesystem located in the Downloads folder",
             "Delete the file report final.docx from the Android filesystem located in the Documents folder"
           ]
+        },
+        {
+          "kind": "move_file",
+          "description": "Move a file from one folder to another in the Android Files app.",
+          "fields": {
+            "filename": "text",
+            "source": "text",
+            "destination": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Move the file {file_name} from {source_folder} to {destination_folder}"
+          ],
+          "examples": [
+            "Move the file sample_pdf.pdf from Documents to Downloads",
+            "Move the file \"my notes.txt\" from Documents to Downloads"
+          ]
+        },
+        {
+          "kind": "move_file_storage",
+          "description": "Move file storage",
+          "fields": {
+            "filename": "text",
+            "source": "text",
+            "destination": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Move the file holiday_photos.jpg from Podcasts within the sdk_gphone_x86_64 storage area to the DCIM within the same sdk_gphone_x86_64 storage area in the Android filesystem.",
+            "Move the file \"my notes.txt\" from Documents within the sdk_gphone_x86_64 storage area to the Downloads within the same sdk_gphone_x86_64 storage area in the Android filesystem."
+          ]
         }
       ],
       "tasks": [
@@ -1383,6 +1417,36 @@
               "type": "text",
               "required": true,
               "description": "Folder root shown in the Files app.",
+              "values": [],
+              "default": "",
+              "example": "Downloads"
+            }
+          }
+        },
+        {
+          "id": "move_file",
+          "description": "Move a file from one folder to another in the Android Files app.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "File name as shown in the source folder.",
+              "values": [],
+              "default": "",
+              "example": "sample_pdf.pdf"
+            },
+            "source_folder": {
+              "type": "text",
+              "required": true,
+              "description": "Folder shown in the Files app that currently holds the file.",
+              "values": [],
+              "default": "",
+              "example": "Documents"
+            },
+            "destination_folder": {
+              "type": "text",
+              "required": true,
+              "description": "Folder shown in the Files app to move the file into.",
               "values": [],
               "default": "",
               "example": "Downloads"

@@ -7,6 +7,17 @@
   network at all (both Wi-Fi and mobile data unavailable), and restores an
   `auto` + planner-first configuration as soon as any internet-capable network
   returns.
+- **Files anchor move mission** (`move_file`): "Move the file {file_name} from
+  {source_folder} to {destination_folder}" (for example `sample_pdf.pdf` from
+  `Documents` to `Downloads`) is parsed into the Files anchor. The UI flow opens
+  the roots drawer, enters the source folder, selects the file, uses the
+  selection overflow menu's Move to… picker, chooses the destination folder,
+  taps MOVE, returns to the source folder, and proves the moved file in the
+  destination folder (`s8` terminal after the `s10d` picker step). The
+  AndroidWorld storage-area move prompt is covered by the same graph with its
+  own mission kind, and Maps navigate no longer claims move-the-file goals. The
+  single-app catalog exposes `files.move_file`, the prompt/case fixtures are
+  updated, and `spec/anchors/capabilities.v1.json` is regenerated.
 - **Tasks anchor date handling**: the date field is validated generically and
   the app's due-date labels (Today, Yest, Tmrw, weekday, month-day) plus the
   next-week group-header regex are derived from the device date. The fixed

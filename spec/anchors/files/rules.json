@@ -1,18 +1,20 @@
 {
   "name": "Files - next-state rules",
-  "provenance": "Rules hand-written for the Files mission template 'Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder', anchored on graph.json captured from live uiautomator dumps of com.google.android.documentsui (Files 17) on an Android 12 device. Flow: s3 (requested folder with the file) -> s4 (long-press selects it) -> s5 (Delete opens the 'Delete forever?' dialog) -> s6 (OK, approval-gated, then done). A folder list of another folder s1 -> s2 (roots drawer) -> s3 (requested root). A missing file reaches s6 and the rules abstain (the model is asked). Probabilities are ILLUSTRATIVE: assigned by hand from the graph transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state.",
+  "provenance": "Rules hand-written for the Files missions in app.json: 'Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder' (delete_file), 'Move the file ${filename} from ${source} to ${destination}' (move_file) and the AndroidWorld storage-area move variant (move_file_storage), anchored on graph.json captured from live uiautomator dumps of com.google.android.documentsui on Android 12 and the AndroidWorld Android 13 emulator. Flow: s3 (source/requested folder with the file) -> s4 (long-press selects it) -> s5 (Delete opens the confirmation dialog) -> s6 (OK, approval-gated, then done). A direct-root folder list is s1 -> s2 (roots drawer) -> s3 (requested/source root); the AndroidWorld storage-area move opens the storage root first (s7). A missing file reaches s6 and the rules abstain (the model is asked). move_file adds the Move to… picker flow (s13 -> s10 -> s11 -> s10d or s10d directly when the destination root is already open) and the post-move destination proof s2/s7 -> s8; move_file_storage walks s13 -> s10 -> s11 -> s12 -> s10d -> s6. Probabilities are ILLUSTRATIVE: assigned by hand from the graph transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state.",
   "rules": [
     {
       "id": "r01-open-roots",
       "decision": "s2",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "delete_file"
+        "delete_file",
+        "move_file",
+        "move_file_storage"
       ],
       "progress_kind": "last_call",
       "progress_value": "s1",
       "probability": 0.95,
-      "description": "delete mission while a different folder is open -> tap Show roots"
+      "description": "mission while a different folder is open -> tap Show roots"
     },
     {
       "id": "r02-pick-folder",
@@ -24,19 +26,21 @@
       "progress_kind": "last_call",
       "progress_value": "s2",
       "probability": 0.95,
-      "description": "roots drawer open -> tap the ${subfolder} root"
+      "description": "roots drawer open (delete mission) -> tap the ${subfolder} root"
     },
     {
       "id": "r03-select-file",
       "decision": "s4",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "delete_file"
+        "delete_file",
+        "move_file",
+        "move_file_storage"
       ],
       "progress_kind": "last_call",
       "progress_value": "s3",
       "probability": 0.95,
-      "description": "requested folder lists the target file -> long-press the file row to select it"
+      "description": "requested/source folder lists the target file -> long-press the file row to select it"
     },
     {
       "id": "r04-open-delete-dialog",
@@ -48,7 +52,7 @@
       "progress_kind": "last_call",
       "progress_value": "s4",
       "probability": 0.95,
-      "description": "selection bar shows 1 selected -> tap Delete (opens the confirmation dialog; nothing is deleted yet)"
+      "description": "selection bar shows 1 selected (delete mission) -> tap Delete (opens the confirmation dialog; nothing is deleted yet)"
     },
     {
       "id": "r05-confirm-delete",
@@ -60,7 +64,173 @@
       "progress_kind": "last_call",
       "progress_value": "s5",
       "probability": 0.97,
-      "description": "Delete forever? dialog -> tap OK (approval-gated; the dialog names the file; the transition finishes the mission)"
+      "description": "delete confirmation dialog -> tap OK (approval-gated; the dialog names the file; the transition finishes the mission)"
+    },
+    {
+      "id": "r06-move-storage-root",
+      "decision": "s7",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_file",
+        "move_file_storage"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.95,
+      "description": "roots drawer open (move mission) -> tap the internal storage root (sdk_gphone...) so the source folder is listed from storage"
+    },
+    {
+      "id": "r08-reveal-file",
+      "decision": "s3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_file"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s6",
+      "probability": 0.5,
+      "description": "requested folder list with the target file below the fold -> swipe up the list to reveal it (s3); a completed deletion ends via s5's then"
+    },
+    {
+      "id": "r09-move-source-folder",
+      "decision": "s3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_file",
+        "move_file_storage"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s7",
+      "probability": 0.93,
+      "description": "before the move: internal storage root -> open source folder"
+    },
+    {
+      "id": "r10-move-selection-menu",
+      "decision": "s13",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_file",
+        "move_file_storage"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4",
+      "probability": 0.95,
+      "description": "file selected -> open the selection overflow menu"
+    },
+    {
+      "id": "r11-move-menu-to-picker",
+      "decision": "s10",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_file",
+        "move_file_storage"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s13",
+      "probability": 0.95,
+      "description": "selection overflow menu -> tap Move to…"
+    },
+    {
+      "id": "r12-move-picker-open-roots",
+      "decision": "s11",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_file",
+        "move_file_storage"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.95,
+      "description": "destination picker folder list -> tap Show roots"
+    },
+    {
+      "id": "r13-move-picker-storage-root",
+      "decision": "s12",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_file",
+        "move_file_storage"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s11",
+      "probability": 0.95,
+      "description": "picker roots drawer (move mission) -> tap internal storage root"
+    },
+    {
+      "id": "r14-move-picker-destination",
+      "decision": "s10d",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_file",
+        "move_file_storage"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s12",
+      "probability": 0.95,
+      "description": "picker storage root -> open destination folder"
+    },
+    {
+      "id": "r15-move-confirm",
+      "decision": "s6",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_file",
+        "move_file_storage"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10d",
+      "probability": 0.95,
+      "description": "picker on destination folder -> tap MOVE (returns to source folder without the file)"
+    },
+    {
+      "id": "r16-move-reveal-file",
+      "decision": "s3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_file",
+        "move_file_storage"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s6",
+      "probability": 0.95,
+      "description": "source folder list without the target visible before the move -> swipe to reveal the file"
+    },
+    {
+      "id": "r17-move-open-destination-storage",
+      "decision": "s8",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_file_storage"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "s10d",
+      "probability": 0.94,
+      "description": "after MOVE (storage-area move mission) -> from storage root open destination folder (beats opening the source folder again; below the storage-root pick so s2 still opens s7 first)"
+    },
+    {
+      "id": "r19-move-after-move-roots",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_file",
+        "move_file_storage"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "s10d",
+      "probability": 0.97,
+      "description": "after MOVE -> source folder without the file: open roots instead of scrolling for it"
+    },
+    {
+      "id": "r22-move-direct-open-destination",
+      "decision": "s8",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_file"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "s10d",
+      "probability": 0.97,
+      "description": "after MOVE (direct-root move mission) -> from roots drawer open destination folder to prove the file"
     }
   ]
 }

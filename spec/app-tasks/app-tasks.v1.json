@@ -1664,6 +1664,34 @@
           }
         },
         {
+          "id": "move_file",
+          "description": "Move a file from one folder to another in the Android Files app.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "File name as shown in the source folder.",
+              "example": "sample_pdf.pdf"
+            },
+            "source_folder": {
+              "type": "text",
+              "required": true,
+              "description": "Folder shown in the Files app that currently holds the file.",
+              "example": "Documents"
+            },
+            "destination_folder": {
+              "type": "text",
+              "required": true,
+              "description": "Folder shown in the Files app to move the file into.",
+              "example": "Downloads"
+            }
+          },
+          "anchor": {
+            "kind": "move_file",
+            "mission": "Move the file {file_name} from {source_folder} to {destination_folder}"
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

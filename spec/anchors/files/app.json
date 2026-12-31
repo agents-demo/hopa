@@ -45,32 +45,90 @@
         "file_name": "filename"
       },
       "engine_task": "delete file"
+    },
+    {
+      "kind": "move_file_storage",
+      "pattern": "^(?:please\\s+)?move\\s+(?:the\\s+)?file\\s+\"(?P<filename>[^\"]+)\"\\s+from\\s+(?:the\\s+)?(?P<source>[^\"]+?)\\s+within\\s+(?:the\\s+)?[A-Za-z0-9_]+\\s+storage\\s+area\\s+to\\s+(?:the\\s+)?(?P<destination>[^\"]+?)\\s+within\\s+(?:the\\s+)?same\\s+[A-Za-z0-9_]+\\s+storage\\s+area(?:\\s+in\\s+(?:the\\s+)?android\\s+filesystem)?[.!]?$",
+      "fields": {
+        "filename": "text",
+        "source": "text",
+        "destination": "text"
+      },
+      "engine_task": "move file"
+    },
+    {
+      "kind": "move_file_storage",
+      "pattern": "^(?:please\\s+)?move\\s+(?:the\\s+)?file\\s+(?P<filename>[^\"]+?)\\s+from\\s+(?:the\\s+)?(?P<source>[^\"]+?)\\s+within\\s+(?:the\\s+)?[A-Za-z0-9_]+\\s+storage\\s+area\\s+to\\s+(?:the\\s+)?(?P<destination>[^\"]+?)\\s+within\\s+(?:the\\s+)?same\\s+[A-Za-z0-9_]+\\s+storage\\s+area(?:\\s+in\\s+(?:the\\s+)?android\\s+filesystem)?[.!]?$",
+      "fields": {
+        "filename": "text",
+        "source": "text",
+        "destination": "text"
+      },
+      "engine_task": "move file"
+    },
+    {
+      "kind": "move_file",
+      "pattern": "^(?:please\\s+)?move\\s+(?:the\\s+)?file\\s+\"(?P<filename>[^\"]+)\"\\s+from\\s+(?:the\\s+)?(?P<source>[^\"]+?)\\s+to\\s+(?:the\\s+)?(?P<destination>[^\"]+?)(?:\\s+(?:on|in)\\s+(?:the\\s+)?(?:files|file\\s+manager)(?:\\s+app)?)?[.!]?$",
+      "fields": {
+        "filename": "text",
+        "source": "text",
+        "destination": "text"
+      },
+      "engine_task": "move file"
+    },
+    {
+      "kind": "move_file",
+      "pattern": "^(?:please\\s+)?move\\s+(?:the\\s+)?file\\s+(?P<filename>[^\"]+?)\\s+from\\s+(?:the\\s+)?(?P<source>[^\"]+?)\\s+to\\s+(?:the\\s+)?(?P<destination>[^\"]+?)(?:\\s+(?:on|in)\\s+(?:the\\s+)?(?:files|file\\s+manager)(?:\\s+app)?)?[.!]?$",
+      "fields": {
+        "filename": "text",
+        "source": "text",
+        "destination": "text"
+      },
+      "engine_task": "move file"
     }
   ],
   "mask_vars": [
+    "destination",
     "filename",
+    "source",
     "subfolder"
   ],
   "task_mask": true,
   "label_cues": {
     "delete_file": [
       "delete"
+    ],
+    "move_file": [
+      "move"
+    ],
+    "move_file_storage": [
+      "move"
     ]
   },
   "kind_terminals": {
     "delete_file": [
       "s6"
+    ],
+    "move_file": [
+      "s8"
+    ],
+    "move_file_storage": [
+      "s8"
     ]
   },
   "requires_typed": {
-    "delete_file": "s5"
+    "delete_file": "s5",
+    "move_file": "s10d",
+    "move_file_storage": "s10d"
   },
   "finish_states": [
-    "s6"
+    "s6",
+    "s8"
   ],
   "out_of_scope_vars": {},
   "error_texts": [
     "Couldn't delete",
+    "Couldn't move",
     "Something went wrong"
   ],
   "evidence_prefix": "files"
