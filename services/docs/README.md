@@ -16,7 +16,9 @@ repeated here.
 | [`services/relay`](../relay/README.md) | Cloud half: forwards a remote phone to a linked PC | [pc-bridge](guides/pc-bridge.md) |
 | [`services/wire`](../wire/README.md) | WebSocket + tunnel framing shared by bridge and relay | [protocols](reference/protocols.md) |
 | [`services/brain`](../brain/README.md) | Kotlin knowledge router | [brain](reference/brain.md), [knowledge](reference/knowledge.md), [skills](reference/skills.md) |
-| `services/backend` | Reserved for the server loop (ADR-0011); no package yet | — |
+| [`services/backend`](../backend/README.md) | Kotlin/Ktor gateway, accounts, device gateway and admin console; standalone or DigitalMate sign-in | [backend README](../backend/README.md), [backend-deploy](guides/backend-deploy.md) |
+| [`services/link-host`](../link-host) | JVM link host: a DigitalMate server joins as a HOPA device over NDJSON stdio | [link-host](reference/link-host.md) |
+| [`services/dm-plugin`](../dm-plugin) | `dm-hopa` DigitalMate plugin and the local identity assertion dev issuer | [dm-plugin](reference/dm-plugin.md) |
 | [`services/evals`](../evals) | `bench` (tasks, scoring) and `baseline` (reference driver) | [bench](product/bench.md), [results](product/bench-results-v0.md) |
 | [`services/tools`](../tools) | Scripts and checks that drive the services | — |
 
@@ -36,6 +38,8 @@ repeated here.
 | [brain.md](reference/brain.md) | What is the brain service? |
 | [knowledge.md](reference/knowledge.md) | How is app/site knowledge written? |
 | [skills.md](reference/skills.md) | How are skills written? |
+| [link-host.md](reference/link-host.md) | What is the link host, how do I build it and speak its NDJSON protocol? |
+| [dm-plugin.md](reference/dm-plugin.md) | How is the `dm-hopa` plugin installed and configured, and how do I run the dev issuer? |
 
 ## Benchmark
 
