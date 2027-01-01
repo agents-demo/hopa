@@ -1,22 +1,23 @@
 # AndroidWorld × HOPA — per-prompt verification report (Ladder)
 
-- Generated: 2026-12-31T21:31:10
+- Generated: 2027-01-01T08:47:34
 - Device(s): 4 AndroidWorld emulator clones on ports 5554/5556/5558/5560 (one shard each; `emulator-5554`, `emulator-5556`, `emulator-5558`, `emulator-5560`)
-- HOPA build: `0.1.0-261231-1116` (current repo HEAD `15217fbf`, `./gradlew :app:assembleDebug -Phopa.fastDebug=true -Phopa.abi=x86_64`; installed on all 4 emulators); `FilesMoveFile` retested after the Files move anchor was added on `0.1.0-261231-1602` (HEAD `cc7cfd7d`, installed on emulator-5554); `MarkorCreateNoteFromClipboard` retested on `0.1.0-261231-1602`; `MarkorDeleteNote` retested after the `capabilities.v1.json` fix on `0.1.0-261231-1924` (installed on emulator-5554, seed 30); `MarkorTranscribeReceipt` retested after removing private-value redaction on `0.1.0-261231-2110` (installed on emulator-5554, seed 30).
+- HOPA build: `0.1.0-261231-1116` (current repo HEAD `15217fbf`, `./gradlew :app:assembleDebug -Phopa.fastDebug=true -Phopa.abi=x86_64`; installed on all 4 emulators); `FilesMoveFile` retested after the Files move anchor was added on `0.1.0-261231-1602` (HEAD `cc7cfd7d`, installed on emulator-5554); `MarkorCreateNoteFromClipboard` retested on `0.1.0-261231-1602`; `MarkorDeleteNote` retested after the `capabilities.v1.json` fix on `0.1.0-261231-1924` (installed on emulator-5554, seed 30); `MarkorTranscribeReceipt` retested after removing private-value redaction on `0.1.0-261231-2110` (installed on emulator-5554, seed 30); `MarkorTranscribeVideo` retested after adding the generic `ui.readScreen` VLM tool on `0.1.0-270101-0013` (HEAD `bb83002b`, installed on emulator-5554, seed 30)
 - Anchor set in APK: 26 app anchors from `spec/anchors` (`app.json`, `graph.json`, `rules.json`, `capabilities.v1.json` identical; `cases.json` / `prompts.json` are test fixtures, not packaged).
 - Hybrid stack: mmBERT CPU (:18081, host `scorer_server` built from patched llama.cpp b12534 + `c1_last_f32.gguf`, floor 0.55) -> Holo-3.1-4B Q4_K_M VLM (CUDA :18080, `Holo-3.1-4B.mmproj-Q8_0.gguf`, 608x1280 JPEG q88, 10 steps / 2 cycles / A-B-A-B) -> deepseek-flash via logging proxy (:18082–18085)
 - Driver: `tools/cuda_hybrid/run_hopa_aw.py` (plus raw/model-call capture; plannerFirst=true, stepSource=auto, hybridLadder=true, hybridMmbertEnabled=true, hybridVlmEnabled=true, replaySkills=false, benchmarkApproval=true, maxSteps=50, maxTokens=400000, budgetMs=360000, seed=30)
 - Post-fix retest: `FilesMoveFile` passed `1.0` on `0.1.0-261231-1602` with `files/move_file_storage` parsed from the goal and the exact `setup_exe.exe` moved; `MarkorDeleteNote` passed `1.0` on `0.1.0-261231-1924` after the `capabilities.v1.json` fix changed the `delete_note` example from `film.md` to `film` and asked for the exact file name; the planner kept `copy_cool_snake` verbatim and the anchor deleted the exact target row (`desc=file copy_cool_snake`) while the noise file `2023_04_06_copy_cool_snake.md` remained.
 - Transient-failure retest: `MarkorCreateNoteFromClipboard` passed `1.0` on `0.1.0-261231-1602` at seed 30. The earlier failure was a one-off model-side empty `ui.type` on the extension field, leaving the default `.md` extension instead of `.txt`; the retest sent `.txt` and created the exact note with the pasted clipboard text.
 - `MarkorTranscribeReceipt` retest: passed `1.0` on `0.1.0-261231-2110` in `55.24s` with `37,955` tokens after removing private-value redaction. Previously the ISO dates in the receipt were redacted as `[phone]`, so the model could not transcribe them (and the original ladder run looped in the general model loop until `E_BUDGET`); the retest read the receipt and created `receipt.md` through the Markor `create_note` anchor with the exact transaction dates.
+- `MarkorTranscribeVideo` retest: passed `1.0` on `0.1.0-270101-0013` in `100.11s` with `62,268` tokens after adding the generic `ui.readScreen` VLM screen reader (samples fresh frames, waits for video motion, includes the decision frame before the model call, and returns raw readings for the model to interpret — no app-specific regex). The model step opened VLC, sampled the video once, and reported `Ian, Omar, Alejandro, Oscar`; the planner then wrote the exact content through the Markor `create_note` anchor. Previously the model loop could not read the captions (noisy OCR and stale early frames) and looped for 32 model steps until `E_BUDGET`.
 - Prompts run: 116
-- Passed AndroidWorld scoring (reward > 0.5): **96/116 (82.8%)** (full `1.0`: 96, partial: 1, fail: 19)
-- HOPA `ok=true`: 101/116; source counts: MODEL=1, SCENARIO=115
-- Error counts: E_BLOCKED=2, E_BUDGET=12, E_TIMEOUT=1
+- Passed AndroidWorld scoring (reward > 0.5): **97/116 (83.6%)** (full `1.0`: 97, partial: 1, fail: 18)
+- HOPA `ok=true`: 102/116; source counts: MODEL=1, SCENARIO=115
+- Error counts: E_BLOCKED=2, E_BUDGET=11, E_TIMEOUT=1
 - Anchor-only runs (every step on `anchors`): 46/116
-- Turnover: 69/116 tasks used more than one tier; tasks touched each tier: `anchors` 77/116 (68 pass) · `mmbert` 21/116 (15 pass) · `vlm` 69/116 (54 pass) · `hybrid-det` 45/116 (35 pass) · `hybrid-esc` 20/116 (16 pass) · `model` 67/116 (53 pass) · `other` 6/116 (6 pass)
-- Runtime / DeepSeek tokens (Tier 3 only): sum wall `199.6m` (avg `103.2s`/task), `12,771,400` tokens
-- Latency (from captured `hybrid_logs` tail): VLM median `605 ms`, p90 `838 ms`, max `1262 ms` (n=193); mmBERT median `135 ms`, p90 `336 ms`, max `467 ms` (n=114); preprocess n=0
+- Turnover: 69/116 tasks used more than one tier; tasks touched each tier: `anchors` 78/116 (69 pass) · `mmbert` 20/116 (15 pass) · `vlm` 69/116 (55 pass) · `hybrid-det` 45/116 (36 pass) · `hybrid-esc` 20/116 (16 pass) · `model` 67/116 (54 pass) · `other` 6/116 (6 pass)
+- Runtime / DeepSeek tokens (Tier 3 only): sum wall `197.3m` (avg `102.1s`/task), `12,427,909` tokens
+- Latency (from captured `hybrid_logs` tail): VLM median `615 ms`, p90 `838 ms`, max `1262 ms` (n=194); mmBERT median `137 ms`, p90 `336 ms`, max `467 ms` (n=113); preprocess n=0
 
 ## Tier combination matrix
 
@@ -25,17 +26,17 @@
 | **Anchor** | **Anchor only** | 46 | 42 | 0 | 4 | 91.3% | 867,607 | 52.2s |
 | **Anchor** | **Anchor + VLM** | 1 | 0 | 0 | 1 | 0.0% | 11,347 | 73.7s |
 | **Anchor** | **Anchor + VLM + Other** | 1 | 1 | 0 | 0 | 100.0% | 14,932 | 81.5s |
-| **Anchor** | **Anchor + VLM + Remote** | 14 | 12 | 0 | 2 | 85.7% | 1,683,976 | 117.6s |
+| **Anchor** | **Anchor + VLM + Remote** | 15 | 13 | 0 | 2 | 86.7% | 1,746,244 | 116.4s |
 | **Anchor** | **Anchor + VLM + Remote + Other** | 1 | 1 | 0 | 0 | 100.0% | 32,862 | 49.1s |
 | **Anchor** | **Anchor + mmBERT + VLM + Remote** | 12 | 10 | 0 | 2 | 83.3% | 2,255,423 | 169.0s |
 | **Anchor** | **Anchor + mmBERT + VLM + Remote + Other** | 2 | 2 | 0 | 0 | 100.0% | 543,084 | 236.4s |
-| *Subtotal* | *All Anchor* | *77* | *68* | *0* | *9* | *88.3%* | *5,409,231* | *87.7s* |
+| *Subtotal* | *All Anchor* | *78* | *69* | *0* | *9* | *88.5%* | *5,471,499* | *87.8s* |
 | **Hybrid (no Anchor)** | **VLM + Remote** | 29 | 23 | 1 | 5 | 79.3% | 5,378,166 | 119.1s |
 | **Hybrid (no Anchor)** | **VLM + Remote + Other** | 2 | 2 | 0 | 0 | 100.0% | 63,686 | 87.7s |
-| **Hybrid (no Anchor)** | **mmBERT + VLM + Remote** | 7 | 3 | 0 | 4 | 42.9% | 1,920,317 | 173.9s |
-| *Subtotal* | *All Hybrid (no Anchor)* | *38* | *28* | *1* | *9* | *73.7%* | *7,362,169* | *127.5s* |
+| **Hybrid (no Anchor)** | **mmBERT + VLM + Remote** | 6 | 3 | 0 | 3 | 50.0% | 1,514,558 | 163.8s |
+| *Subtotal* | *All Hybrid (no Anchor)* | *37* | *28* | *1* | *8* | *75.7%* | *6,956,410* | *124.6s* |
 | **Other / None** | **None (0 steps / E_TIMEOUT)** | 1 | 0 | 0 | 1 | 0.0% | 0 | 379.0s |
-| **Grand Total** | **All 116 tasks** | **116** | **96** | **1** | **19** | **82.8%** | **12,771,400** | **103.2s** |
+| **Grand Total** | **All 116 tasks** | **116** | **97** | **1** | **18** | **83.6%** | **12,427,909** | **102.1s** |
 
 ## Hybrid task turnover checks
 
@@ -44,15 +45,15 @@ Step-source transitions are consecutive changes inside each task's stepSources s
 | Transition | Count | Example tasks |
 | --- | ---: | --- |
 | `vlm → model` | 49 | AudioRecorderRecordAudio, AudioRecorderRecordAudioWithFileName, BrowserDraw, BrowserMaze |
-| `hybrid-det → vlm` | 35 | AudioRecorderRecordAudio, AudioRecorderRecordAudioWithFileName, ExpenseAddMultipleFromGallery, ExpenseAddMultipleFromMarkor |
+| `hybrid-det → vlm` | 36 | AudioRecorderRecordAudio, AudioRecorderRecordAudioWithFileName, ExpenseAddMultipleFromGallery, ExpenseAddMultipleFromMarkor |
 | `vlm → hybrid-esc` | 26 | ExpenseDeleteDuplicates, ExpenseDeleteMultiple, ExpenseDeleteSingle, FilesDeleteFile |
 | `hybrid-esc → model` | 24 | ExpenseDeleteDuplicates, ExpenseDeleteMultiple, FilesDeleteFile, FilesMoveFile |
-| `mmbert → vlm` | 24 | BrowserDraw, BrowserMaze, BrowserMultiply, ClockStopWatchPausedVerify |
+| `mmbert → vlm` | 23 | BrowserDraw, BrowserMaze, BrowserMultiply, ClockStopWatchPausedVerify |
 | `anchors → vlm` | 20 | ExpenseDeleteDuplicates, ExpenseDeleteMultiple, ExpenseDeleteSingle, FilesDeleteFile |
-| `hybrid-det → mmbert` | 14 | BrowserMultiply, ClockStopWatchPausedVerify, ClockStopWatchRunning, ClockTimerEntry |
+| `hybrid-det → mmbert` | 13 | BrowserMultiply, ClockStopWatchPausedVerify, ClockStopWatchRunning, ClockTimerEntry |
 | `anchors → hybrid-det` | 6 | ClockStopWatchPausedVerify, ClockStopWatchRunning, ClockTimerEntry, MarkorCreateNoteAndSms |
+| `model → anchors` | 6 | ExpenseAddMultipleFromGallery, ExpenseDeleteMultiple, FilesMoveFile, MarkorTranscribeReceipt |
 | `anchors → mmbert` | 5 | BrowserMaze, ExpenseDeleteMultiple, MarkorDeleteNewestNote, RetroPlaylistDuration |
-| `model → anchors` | 5 | ExpenseAddMultipleFromGallery, ExpenseDeleteMultiple, FilesMoveFile, MarkorTranscribeReceipt |
 | `model → list-delete` | 5 | ExpenseDeleteDuplicates, ExpenseDeleteDuplicates2, ExpenseDeleteMultiple, ExpenseDeleteMultiple2 |
 | `model → mmbert` | 5 | BrowserMultiply, VlcCreatePlaylist, VlcCreateTwoPlaylists |
 | `vlm → list-delete` | 4 | ExpenseDeleteDuplicates2, ExpenseDeleteMultiple2 |
@@ -71,22 +72,21 @@ Step-source transitions are consecutive changes inside each task's stepSources s
 | `vlm → mmbert` | 1 | SportsTrackerActivitiesOnDate |
 
 - **Full ladder turnover (`anchors -> mmbert -> vlm -> model` in one task):** 14 tasks — BrowserDraw (1.0), BrowserMaze (1.0), ClockStopWatchPausedVerify (1.0), ClockStopWatchRunning (1.0), ClockTimerEntry (1.0), ExpenseDeleteMultiple (1.0), MarkorDeleteNewestNote (1.0), RetroPlaylistDuration (0.0), SimpleSmsSend (1.0), SimpleSmsSendClipboardContent (0.0), SportsTrackerActivitiesOnDate (1.0), TasksHighPriorityTasksDueOnDate (1.0), VlcCreatePlaylist (1.0), VlcCreateTwoPlaylists (1.0)
-- **Handoff reasons:** `hybrid: no_progress_loop` × 643 · `anchors+hybrid: anchor_no_path` × 63 · `anchors+hybrid: anchor_error` × 60 · `hybrid: cycle_detected` × 54 · `hybrid: premature_done` × 20 · `anchors+hybrid: ask_model` × 14 · `hybrid: step_limit` × 2
-- **Steps after a `model` step that used another tier:** BrowserMultiply (mmbert, vlm); ExpenseAddMultipleFromGallery (anchors); ExpenseAddMultipleFromMarkor (hybrid-det, vlm); ExpenseDeleteMultiple (anchors, hybrid-det, hybrid-esc, mmbert, vlm); FilesMoveFile (anchors); MarkorTranscribeReceipt (anchors); TasksDueOnDate (anchors); VlcCreatePlaylist (hybrid-esc, mmbert, vlm); VlcCreateTwoPlaylists (hybrid-esc, mmbert, vlm) (multi-step tasks can start a fresh planner subtask/turn on anchors; the ladder latch is per turn)
+- **Handoff reasons:** `hybrid: no_progress_loop` × 615 · `anchors+hybrid: anchor_no_path` × 63 · `anchors+hybrid: anchor_error` × 60 · `hybrid: cycle_detected` × 54 · `hybrid: premature_done` × 20 · `anchors+hybrid: ask_model` × 14 · `hybrid: step_limit` × 2
+- **Steps after a `model` step that used another tier:** BrowserMultiply (mmbert, vlm); ExpenseAddMultipleFromGallery (anchors); ExpenseAddMultipleFromMarkor (hybrid-det, vlm); ExpenseDeleteMultiple (anchors, hybrid-det, hybrid-esc, mmbert, vlm); FilesMoveFile (anchors); MarkorTranscribeReceipt (anchors); MarkorTranscribeVideo (anchors); TasksDueOnDate (anchors); VlcCreatePlaylist (hybrid-esc, mmbert, vlm); VlcCreateTwoPlaylists (hybrid-esc, mmbert, vlm) (multi-step tasks can start a fresh planner subtask/turn on anchors; the ladder latch is per turn)
 
 | Tier | Tasks touched | Passed | Pass rate |
 | --- | ---: | ---: | ---: |
-| `anchors` | 77 | 68 | 88.3% |
-| `mmbert` | 21 | 15 | 71.4% |
-| `vlm` | 69 | 54 | 78.3% |
-| `hybrid-det` | 45 | 35 | 77.8% |
+| `anchors` | 78 | 69 | 88.5% |
+| `mmbert` | 20 | 15 | 75.0% |
+| `vlm` | 69 | 55 | 79.7% |
+| `hybrid-det` | 45 | 36 | 80.0% |
 | `hybrid-esc` | 20 | 16 | 80.0% |
-| `model` | 67 | 53 | 79.1% |
+| `model` | 67 | 54 | 80.6% |
 | `other` | 6 | 6 | 100.0% |
 
-## Failures & Partials (20)
+## Failures & Partials (19)
 
-- **MarkorTranscribeVideo** [mmBERT + VLM + Remote]: reward=0.0, source=SCENARIO, err=E_BUDGET (per-turn token budget reached), handoffs=[hybrid: no_progress_loop], answer=Step 1 (model): I stopped: this turn reached its 400000-token budget.
 - **OsmAndTrack** [mmBERT + VLM + Remote]: reward=0.0, source=SCENARIO, err=E_BUDGET (per-turn token budget reached), handoffs=[hybrid: no_progress_loop], answer=Step 1 (model): I stopped: this turn reached its 400000-token budget.
 - **RecipeAddMultipleRecipes** [mmBERT + VLM + Remote]: reward=0.0, source=SCENARIO, err=E_BUDGET (per-turn token budget reached), handoffs=[hybrid: no_progress_loop], answer=Step 1 (model): I stopped: this turn reached its 400000-token budget.
 - **RecipeAddMultipleRecipesFromImage** [VLM + Remote]: reward=0.0, source=SCENARIO, err=none, handoffs=[hybrid: no_progress_loop], answer=Step 1 (model): I opened recipes.jpg in Simple Gallery Pro, but the image contains no recipes — it's a screenshot of a color-drawing puzzle showing "Available Colors:", "Clear", "…
@@ -147,7 +147,7 @@ Step-source transitions are consecutive changes inside each task's stepSources s
 | MarkorMergeNotes | markor: Merge the contents of copy_cool_snake.txt with backup_sharp_yacht.txt t… → markor: Merge th… | markor/merge_notes, markor/merge_notes | Anchor | SCENARIO, a=24, m=0, mm=0, v=0, exec=22 | 101.8s / 27,729 tok | 1.0 |
 | MarkorMoveNote | markor: Move the note final_good_banana.md from TravelItineraries to MeetingMin… → done: The note f… | markor/move_note | Anchor | SCENARIO, a=10, m=0, mm=0, v=0, exec=9 | 46.9s / 15,649 tok | 1.0 |
 | MarkorTranscribeReceipt | model: In Simple Gallery, open receipt.png and read the receipt; report every t… → markor: Create n… | markor/create_note | Anchor + VLM + Remote | SCENARIO, a=7, m=2, mm=0, v=1, exec=9 | 55.2s / 37,955 tok | 1.0 |
-| MarkorTranscribeVideo | model: Open the VLC app, find and play the video file moment_33_HD_2023_07_12.m… | model loop / none | mmBERT + VLM + Remote | SCENARIO, a=0, m=32, mm=1, v=1, exec=35 [E_BUDGET] | 234.3s / 405,759 tok | 0.0 |
+| MarkorTranscribeVideo | model: Open VLC, play the video Download/moment_33_HD_2023_07_12.mp4, and read … → markor: Create n… | markor/create_note | Anchor + VLM + Remote | SCENARIO, a=7, m=4, mm=0, v=2, exec=12 | 100.1s / 62,268 tok | 1.0 |
 | NotesIsTodo | model: Open the Joplin app and check whether the note titled 'Budget Spreadshee… → done: False | model loop / none | VLM + Remote | SCENARIO, a=0, m=5, mm=0, v=1, exec=6 | 51.0s / 57,410 tok | 1.0 |
 | NotesMeetingAttendeeCount | model: Open the Joplin app, find the note titled 'Project Status Update', and r… → done: 50 | model loop / none | VLM + Remote | SCENARIO, a=0, m=5, mm=0, v=4, exec=9 | 55.2s / 60,723 tok | 1.0 |
 | NotesRecipeIngredientCount | model: Open the Joplin app, find the recipe note titled 'Tacos', and read the i… → done: 1/4 cup | model loop / none | VLM + Remote | SCENARIO, a=0, m=4, mm=0, v=2, exec=6 | 45.1s / 50,032 tok | 1.0 |
@@ -2215,7 +2215,7 @@ Date, Item, Amount
 **Prompt:** Transcribe the contents of video moment_33_HD_2023_07_12.mp4 by watching it in VLC player (located in Download) and writing the sequence of strings shown on each frame to the text file moment_33_HD_2023_07_12_transcription.txt in Markor as a comma separated list. For example, if the first frame shows the text "edna" and the second frame shows the text "pineapple", then the text file should contain only the following text: "edna, pineapple".
 
 **First prompt:**
-- system 19857 chars; user 828 chars; first model call 4852 prompt + 223 completion = 5075 tokens (4480 cached).
+- system 19932 chars; user 828 chars; first model call 4867 prompt + 257 completion = 5124 tokens (4733 cached).
 - first user prompt:
 
 ```text
@@ -2228,66 +2228,43 @@ PLAN THE NEXT STEP.
 
 **Plan:**
 - planning round 1:
-  - planner decision: `model: Open the VLC app, find and play the video file moment_33_HD_2023_07_12.mp4 in the Download folder, watch it through to the end (pause or step through frames if needed), and report the text strings shown on each frame in order as a comma separated list.` — 4852+223 tokens
+  - planner decision: `model: Open VLC, play the video Download/moment_33_HD_2023_07_12.mp4, and read the string shown on each frame in order; return the sequence as a comma-separated list.` — 4867+257 tokens
+- planning round 2 (step 1 (model): SUCCESS — The video showed these strings in order: Ian, Omar, Alejandro, Oscar. [mission: Open VLC, play the video Download/moment_33_HD_2023_07_12.mp4, and read the string shown on each frame in order; return the sequence as a comma-separated list.]):
+  - planner lookup: `lookup: markor` (capability reply 4634 chars)
+  - planner decision: `markor: Create new note moment_33_HD_2023_07_12_transcription.txt with content "Ian, Omar, Alejandro, Oscar"` — 6166+124 tokens
+- planning round 3 (step 1 (model): SUCCESS — The video showed these strings in order: Ian, Omar, Alejandro, Oscar. [mission: Open VLC, play the video Download/moment_33_HD_2023_07_12.mp4, and read the string shown on each frame in order; return the sequence as a comma-separated list.]; step 2 (markor): SUCCESS — Done: Note editor saved with the requested content. [mission: Create new note moment_33_HD_2023_07_12_transcription.txt with content "Ian, Omar, Alejandro, Oscar"]):
+  - planner decision: `done: The video's frames showed, in order: Ian, Omar, Alejandro, Oscar. The transcription was saved to moment_33_HD_2023_07_12_transcription.txt with the content "Ian, Omar, Alejandro, Oscar".` — 5015+68 tokens
 
 **Anchor input:**
-- none — the planner routed the step to the general model loop (`model: ...`) or answered `done`.
-- general-loop model calls captured: 36
+- round 2: app `markor`, mission `Create new note moment_33_HD_2023_07_12_transcription.txt with content "Ian, Omar, Alejandro, Oscar"`
+  - parsed: kind `create_note`; vars `filename`=`moment_33_HD_2023_07_12_transcription.txt`, `stem`=`moment_33_HD_2023_07_12_transcription`, `ext`=`.txt`, `content`=`Ian, Omar, Alejandro, Oscar`, `file_name`=`moment_33_HD_2023_07_12_transcription.txt`
+- general-loop model calls captured: 4
 
 **Tier & Hybrid trace:**
-- path: `mmBERT + VLM + Remote`; `tier_counts`: anchors=0, mmbert=1, vlm=1, hybrid-det=1, hybrid-esc=0, hybrid=0, model=32, other=0
-- `stepSources`: 0:hybrid-det → 1:mmbert → 2:vlm → 3–34:model
-- handoffs (32):
-  - step 3: `hybrid: no_progress_loop | hybrid_summary: steps=2/10 det=1 elapsed=11643ms mutations=2 noop=1 waits=0 dup=1 cycles=0; recent=[open org.videolan.vlc; OK | ok_button; skip dup launch org.videolan.vlc]`
+- path: `Anchor + VLM + Remote`; `tier_counts`: anchors=7, mmbert=0, vlm=2, hybrid-det=1, hybrid-esc=0, hybrid=0, model=4, other=0
+- `stepSources`: 0:hybrid-det → 1–2:vlm → 3–6:model → 7–13:anchors
+- handoffs (4):
+  - step 3: `hybrid: no_progress_loop | hybrid_summary: steps=2/10 det=1 elapsed=13297ms mutations=3 noop=0 waits=0 dup=1 cycles=0; recent=[open org.videolan.vlc; short reason; skip dup launch org.videolan.vlc]`
   - step 4: `hybrid: no_progress_loop`
   - step 5: `hybrid: no_progress_loop`
   - step 6: `hybrid: no_progress_loop`
-  - step 7: `hybrid: no_progress_loop`
-  - step 8: `hybrid: no_progress_loop`
-  - step 9: `hybrid: no_progress_loop`
-  - step 10: `hybrid: no_progress_loop`
-  - step 11: `hybrid: no_progress_loop`
-  - step 12: `hybrid: no_progress_loop`
-  - step 13: `hybrid: no_progress_loop`
-  - step 14: `hybrid: no_progress_loop`
-  - step 15: `hybrid: no_progress_loop`
-  - step 16: `hybrid: no_progress_loop`
-  - step 17: `hybrid: no_progress_loop`
-  - step 18: `hybrid: no_progress_loop`
-  - step 19: `hybrid: no_progress_loop`
-  - step 20: `hybrid: no_progress_loop`
-  - step 21: `hybrid: no_progress_loop`
-  - step 22: `hybrid: no_progress_loop`
-  - step 23: `hybrid: no_progress_loop`
-  - step 24: `hybrid: no_progress_loop`
-  - step 25: `hybrid: no_progress_loop`
-  - step 26: `hybrid: no_progress_loop`
-  - step 27: `hybrid: no_progress_loop`
-  - step 28: `hybrid: no_progress_loop`
-  - step 29: `hybrid: no_progress_loop`
-  - step 30: `hybrid: no_progress_loop`
-  - step 31: `hybrid: no_progress_loop`
-  - step 32: `hybrid: no_progress_loop`
-  - step 33: `hybrid: no_progress_loop`
-  - step 34: `hybrid: no_progress_loop`
 - hybrid_logs (key events, tail):
 ```text
-10-15 15:34:25.051 I/HopaHybridFallback( 1613): hybrid open_app: org.videolan.vlc
-10-15 15:34:29.858 I/HopaHybridMmbert( 1613): http mmbert cands=9 serverMs=91.45 rttMs=103
-10-15 15:34:29.860 I/HopaHybridFallback( 1613): mmbert act: OK | ok_button p=0.78 logit=-7.68
-10-15 15:34:32.844 I/HopaHybridMmbert( 1613): http mmbert cands=15 serverMs=152.27 rttMs=158
-10-15 15:34:33.660 I/HopaHybridVlm( 1613): http vlm step=2 ms=767 len=91 raw=<think>
-10-15 15:34:36.691 I/HopaHybridVlm( 1613): http vlm step=3 ms=378 len=104 raw=<think>
-10-15 15:34:36.692 I/HopaHybridFallback( 1613): escalate:no_progress_loop step=3
+10-15 15:34:26.491 I/HopaHybridFallback( 2075): hybrid open_app: org.videolan.vlc
+10-15 15:34:32.070 I/HopaHybridMmbert( 2075): http mmbert cands=25 serverMs=245.25 rttMs=256
+10-15 15:34:32.872 I/HopaHybridVlm( 2075): http vlm step=1 ms=751 len=74 raw=<think>
+10-15 15:34:32.879 I/HopaHybridFallback( 2075): vlm act: ui.tap
+10-15 15:34:36.612 I/HopaHybridVlm( 2075): http vlm step=2 ms=647 len=125 raw=<think>
+10-15 15:34:39.775 I/HopaHybridVlm( 2075): http vlm step=3 ms=682 len=126 raw=<think>
+10-15 15:34:39.777 I/HopaHybridFallback( 2075): escalate:no_progress_loop step=3
 ```
 
 **Result:**
-- reward `0.0` ❌; HOPA `ok=False` `source=SCENARIO`; steps=35 (stepSources: hybrid-det=1, mmbert=1, vlm=1, model=32); executed=35 verified=30; handoffs=32; pendingPlan=0.
-- wall 234.34s (run 218629 ms); tokens 405,759 (prompt 392,535, completion 13,224).
-- error: `E_BUDGET` — per-turn token budget reached
-- answer: `Step 1 (model): I stopped: this turn reached its 400000-token budget.`
-- narration: Open org.videolan.vlc → Tap e15 → Scroll the screen → Tap e34 → Tap e22 → Tap e68 → Tap e9 → Go back → Tap e68 → Tap e6 → Tap e14 → Tap e14 → Tap e14 → Tap e68 → Tap e6 → Tap e14 → Tap e14 → Tap e14 → Tap e14 → Tap e68 → Go back → Tap e68 → Tap the screen → Tap e14 → Tap e14 → Tap e14 → Tap e14 → Tap e68 → Tap the screen → Tap e14 → Tap e14 → Go back → Go back → Tap e22 → Tap e68
-- executed steps: ui.launch; ui.tap e15 [Button|text=ok|id=org.videolan.vlc:id/ok_button]; ui.scroll; ui.tap e34 [FrameLayout|desc=browse|id=org.videolan.vlc:id/nav_directories]; ui.tap e22 [CardView|desc=favorite: download, 10 media files|id=org.videolan.vlc:id/browser_container]; ui.tap e68 [ViewGroup|desc=file: moment_33_hd_2023_07_12.mp4, file size: 18.56 mb|id=org.videolan.vlc:id/browser_container]; ui.tap e9 [ImageView|desc=close|id=org.videolan.vlc:id/close]; ui.back; ui.tap e68 [ViewGroup|desc=file: moment_33_hd_2023_07_12.mp4, file size: 18.56 mb|id=org.videolan.vlc:id/browser_container]; ui.tap e6 [FrameLayout|desc=video player. tap to show controls. tap the back button to hide them|id=org.videolan.vlc:id/player_root]; ui.tap e14 [ImageView|desc=pause|id=org.videolan.vlc:id/player_overlay_play]; ui.tap e14 [ImageView|desc=pause|id=org.videolan.vlc:id/player_overlay_play]; ui.tap e14 [ImageView|desc=pause|id=org.videolan.vlc:id/player_overlay_play]; ui.tap e68 [ViewGroup|desc=file: moment_33_hd_2023_07_12.mp4, file size: 18.56 mb|id=org.videolan.vlc:id/browser_container]; ui.tap e6 [FrameLayout|desc=video player. tap to show controls. tap the back button to hide them|id=org.videolan.vlc:id/player_root]; ui.tap e14 [ImageView|desc=pause|id=org.videolan.vlc:id/player_overlay_play]; ui.tap e14 [ImageView|desc=pause|id=org.videolan.vlc:id/player_overlay_play]; ui.tap e14 [ImageView|desc=pause|id=org.videolan.vlc:id/player_overlay_play]; ui.tap e14 [ImageView|desc=pause|id=org.videolan.vlc:id/player_overlay_play]; ui.tap e68 [ViewGroup|desc=file: moment_33_hd_2023_07_12.mp4, file size: 18.56 mb|id=org.videolan.vlc:id/browser_container]; ui.back; ui.tap e68 [ViewGroup|desc=file: moment_33_hd_2023_07_12.mp4, file size: 18.56 mb|id=org.videolan.vlc:id/browser_container]; ui.tap; ui.tap e14 [ImageView|desc=pause|id=org.videolan.vlc:id/player_overlay_play]; ui.tap e14 [ImageView|desc=pause|id=org.videolan.vlc:id/player_overlay_play]; ui.tap e14 [ImageView|desc=pause|id=org.videolan.vlc:id/player_overlay_play]; ui.tap e14 [ImageView|desc=pause|id=org.videolan.vlc:id/player_overlay_play]; ui.tap e68 [ViewGroup|desc=file: moment_33_hd_2023_07_12.mp4, file size: 18.56 mb|id=org.videolan.vlc:id/browser_container]; ui.tap; ui.tap e14 [ImageView|desc=pause|id=org.videolan.vlc:id/player_overlay_play]; ui.tap e14 [ImageView|desc=pause|id=org.videolan.vlc:id/player_overlay_play]; ui.back; ui.back; ui.tap e22 [CardView|desc=favorite: download, 10 media files|id=org.videolan.vlc:id/browser_container]; ui.tap e68 [ViewGroup|desc=file: moment_33_hd_2023_07_12.mp4|id=org.videolan.vlc:id/browser_container]
+- reward `1.0` ✅; HOPA `ok=True` `source=SCENARIO`; steps=14 (stepSources: hybrid-det=1, vlm=2, model=4, anchors=7); executed=12 verified=12; handoffs=4; pendingPlan=0.
+- wall 100.11s (run 83321 ms); tokens 62,268 (prompt 61,443, completion 825).
+- answer: `Step 1 (model): The video showed these strings in order: Ian, Omar, Alejandro, Oscar. Step 2 (markor): Done: Note editor saved with the requested content. The video's frames showed, in order: Ian, Omar, Alejandro, Oscar. The transcription was saved to moment_33_HD_2023_07_12_transcription.txt with the content "Ian, Omar, Alejandro, Oscar".`
+- narration: Open org.videolan.vlc → Tap e49 → Scroll the screen → Tap e39 → Tap e67 → ui.readScreen → Open net.gsantner.markor → Tap e31 → Type into e13 → Tap e27 → Type into e20 → Tap e14
+- executed steps: ui.launch; ui.tap e49 [CardView|desc=folder: internal memory, 14 subfolders|id=org.videolan.vlc:id/browser_container]; ui.scroll; ui.tap e39 [ViewGroup|desc=folder: download, 10 media files|id=org.videolan.vlc:id/browser_container]; ui.tap e67 [ViewGroup|desc=file: moment_33_hd_2023_07_12.mp4|id=org.videolan.vlc:id/browser_container]; ui.readScreen 'read the string shown on each frame of the video in order'; ui.launch; ui.tap e31 [ImageButton|desc=create a new file or folder|id=net.gsantner.markor:id/fab_add_new_item]; ui.type e13 'moment_33_HD_2023_07_12_transcription' [EditText|text=my_note|id=net.gsantner.markor:id/new_file_dialog__name]; ui.tap e27 [Button|text=ok|id=android:id/button1]; ui.type e20 'Ian, Omar, Alejandro, Oscar' [EditText|id=net.gsantner.markor:id/document__fragment__edit__highlighting_editor]; ui.tap e14 [TextView|desc=save|id=net.gsantner.markor:id/action_save]
 
 
 ## NotesIsTodo
